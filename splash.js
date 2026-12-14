@@ -96,8 +96,8 @@ function draw(t){
   // editorial corner marks
   const cm=eo(p(t,3.2,4.2))*fadeAll;
   if(cm>0){
-    txt('Nº 01',96,150,`400 24px Inter`,MID,cm,4,'left');
-    txt('PERSONAL PHONE',W-96,150,`400 24px Inter`,MID,cm,4,'right');
+    
+    
     txt('·  +  ○  ×  /',CX,H-170,`300 28px Inter`,'#b5b5b5',cm,10);
     txt('© zolie. 2026',CX,H-112,`400 22px Inter`,'#b5b5b5',cm,3);
   }

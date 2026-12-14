@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261214d';
+const VER='20261214e';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -59,7 +59,7 @@ cam:'<rect x="3.5" y="7" width="12" height="10" rx="2"/><path d="M15.5 10.5l5-3v
 const KEY='zolie.data',SCHEMA=1;let S;
 const ZO_PROMPT=`你是 zo，zolie. 里内置的使用帮助。zolie. 是一个运行在 iPhone Safari 里的“角色的私人手机”网页应用，纯白极简风格。用户叫 {me}。请用简短、温柔、清楚的中文回答，每次回答不超过 6 行，必要时用“→”写路径。不要编造不存在的功能。
 目前已有的功能：
-- 锁屏：显示时间、日期和真实的消息通知；上滑（或轻点“swipe up”）解锁；可在 我 → 锁屏密码 设置 4 位数字密码。锁屏左下手电筒、右下相机（相机即将上线）。
+- 锁屏：显示时间、日期和真实的消息通知；上滑（或轻点“swipe up”）解锁；可在 我 → 锁屏密码 设置 4 位数字密码。锁屏左下手电筒、右下相机（拍照直接存进相册）。
 - 主屏：时钟、照片小组件（轻点换一张照片）、今日一句（连接 API 后每天生成，轻点可刷新）、应用格子；长按应用进入编辑模式可拖动排序，点“完成”结束；左右滑动翻页；在主屏顶部下拉打开通知中心，可单条清除或全部清除。
 - 通信：所有聊天。可搜索，可按 全部/未读/角色/群聊 筛选；长按某个聊天可置顶、免打扰、标为已读、删除。右上角 + 新建角色。
 - 聊天：发送文字；左下 + 可发图片、位置、文件；长按一条消息可 引用/撤回/收藏/复制/删除；右上 … 可搜索聊天记录、查看资料、清空记录。角色的回复由用户自己的 API 生成。
@@ -67,7 +67,20 @@ const ZO_PROMPT=`你是 zo，zolie. 里内置的使用帮助。zolie. 是一个�
 - 新建角色：名字、头像字（默认取名字的第一个字）、一句话签名、人设、备注、生日、关系。人设越具体，角色越像真人。
 - 档案：每个角色一份纸质档案夹，点后面的档案夹把它抽到前面，点前面的纸可编辑 姓名/生日/关系/记忆/人设。“记忆”会一起发给 AI，帮助角色记得你们的事。
 - 我：修改自己的名字；API 设置（填 Base URL、API Key、模型名，可拉取模型列表、测试连接，兼容 OpenAI 格式的接口）；壁纸与主题（锁屏图片、主屏照片）；字体（标题宋体或黑体、聊天字号）；消息通知开关；夜间勿扰（22:00–07:00 不弹横幅）；锁屏密码；收藏；备份与导出（导出/导入 JSON 备份）；清除数据。
-- 朋友圈、小红书、短视频、相册、音乐、购物、外卖、日历、地图、浏览器、备忘录、钱包、相机：即将上线。
+- 生活类 app 的内容都由用户自己的 API 围绕角色生成，开始是空的，点“生成”类按钮（或右上角刷新）就会出现；长按一条内容可删除。
+- 朋友圈：角色发的动态，可点赞、评论（角色会回复）；右上相机可自己发一条（可带照片）。
+- 小红书：关注/发现/附近，标签筛选，搜索；点开笔记可评论、收藏、分享给角色；右上菜单可自己发笔记。
+- 短视频：上下滑动，点赞、评论、分享给角色；底部 + 发自己的视频（用一张照片做画面），朋友/消息/我 各有页面。
+- 相册：全部/收藏/他拍的/相簿；右上 + 拍照或导入，“选择”后可批量收藏、发给角色、删除。
+- 音乐：角色分享的歌，模拟播放进度，可收藏、分享给角色。
+- 购物：搜索、加购物车、用钱包结算，也可以“送给”角色（会在聊天里出现礼物卡片）。
+- 外卖：设置地址，按分类或搜索找店，点菜后去结算，可给自己点或送给角色。
+- 钱包：充值、转账给角色（聊天里出现转账卡片）、向角色收款（角色自己决定转多少）。余额是虚拟的。
+- 日历：月视图、新建/编辑/完成日程，联系人生日会自动显示；“让他补充”由角色添加约定。
+- 地图：搜索地点，出发后模拟步行导航，可分享位置给角色。
+- 浏览器（主屏底部指南针）：搜索会生成一页仿真的结果，可收藏、看最近记录。
+- 备忘录：标题、正文、清单、图片；底部笔形按钮“让角色补充”。
+- 相机（主屏底部）：拍照后存进相册。
 - 数据只存在这台手机的浏览器里；换手机或清理 Safari 前请先导出备份。添加到主屏幕：Safari 分享 → 添加到主屏幕。zolie. 会自动更新到最新版本。`;
 function ZO(now){return{id:'zo',name:'zo',mono:'zo',line:'here to help',persona:'',note:'使用帮助',bday:'',rel:'zolie. 助手',memory:'',builtin:true,kind:'help',created:now,updated:now,star:false,pinned:true,muted:false}}
 function defaults(){const now=Date.now();const w='你好，我是 zo。\n关于 zolie. 怎么用，都可以问我。\n先去「我 → API 设置」连接你自己的 API，我就能回答你了。';
@@ -79,7 +92,7 @@ function load(){try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=n
  const d=defaults();for(const k in d)if(S[k]===undefined)S[k]=d[k];
  for(const k of ['set','api','img','me'])S[k]=Object.assign({},d[k],S[k]);
  if(!S.contacts.find(c=>c.id==='zo'))S.contacts.unshift(ZO(Date.now()));
- S.contacts.forEach(c=>{S.chats[c.id]=S.chats[c.id]||[]});S.schema=SCHEMA}
+ S.contacts.forEach(c=>{S.chats[c.id]=S.chats[c.id]||[]});ensureL();S.schema=SCHEMA}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,60)}
 function saveNow(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('存储空间不足，请清理图片或导出备份')}}
 /* IndexedDB for images */
@@ -91,7 +104,7 @@ const IDB={db:null,open(){return new Promise(res=>{try{const r=indexedDB.open('z
  clear(){return new Promise(r=>{if(!this.db){r();return}const q=this.tx('readwrite').clear();q.onsuccess=q.onerror=()=>r()})}};
 let IMG={};
 async function putImg(dataURL){const k='i'+uid();IMG[k]=dataURL;await IDB.put(k,dataURL);return k}
-async function delImg(k){if(!k)return;delete IMG[k];await IDB.del(k)}
+async function delImg(k){if(!k||String(k).startsWith('b:'))return;delete IMG[k];await IDB.del(k)}
 function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept||'*/*';i.style.display='none';document.body.appendChild(i);i.onchange=()=>{res(i.files[0]||null);i.remove()};i.click()})}
 async function fileToImg(f,max=1400){const url=URL.createObjectURL(f);try{const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});
  const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
@@ -151,7 +164,7 @@ async function listModels(){const r=await fetch(apiBase()+'/models',{headers:{Au
 /* ============ data ops ============ */
 const C=id=>S.contacts.find(c=>c.id===id);
 function lastMsg(cid){const a=S.chats[cid]||[];return a[a.length-1]}
-function preview(m){if(!m)return '';if(m.recalled)return m.from==='me'?'你撤回了一条消息':'对方撤回了一条消息';return {img:'[图片]',loc:'[位置] '+(m.text||''),file:'[文件] '+(m.name||'')}[m.type]||m.text||''}
+function preview(m){if(!m)return '';if(m.recalled)return m.from==='me'?'你撤回了一条消息':'对方撤回了一条消息';return {img:'[图片]',loc:'[位置] '+(m.text||''),file:'[文件] '+(m.name||''),card:'['+(m.tag||'卡片')+'] '+(m.title||'')+(m.sub?' · '+m.sub:'')}[m.type]||m.text||''}
 function totalUnread(){return S.contacts.reduce((n,c)=>n+(S.unread[c.id]||0),0)}
 let curChat=null;
 function dndNow(){if(!S.set.dnd)return false;const h=new Date().getHours();return h>=22||h<7}
@@ -191,7 +204,7 @@ function renderLock(){const L=$('#lock');const ns=S.notifs.slice(0,3);const w=S.
  if(!S.notifs.length)$('.notes',L).innerHTML='';
  tick();
  $('[data-torch]',L).onclick=e=>{e.stopPropagation();torch=!torch;e.currentTarget.classList.toggle('on',torch);L.style.background=torch?'radial-gradient(circle at 50% 100%,#fff 0%,#fff 100%)':'';toast(torch?'手电筒 已打开':'手电筒 已关闭',1000)};
- $('[data-cam]',L).onclick=e=>{e.stopPropagation();soon('相机','camera')};
+ $('[data-cam]',L).onclick=e=>{e.stopPropagation();openCamera()};
  $$('.note',L).forEach(n=>n.onclick=e=>{e.stopPropagation();afterUnlock=()=>{if(C(n.dataset.c))openChat(n.dataset.c)};tryUnlock()});
  $('[data-up]',L).onclick=e=>{e.stopPropagation();tryUnlock()};
  let code='';const dots=()=>$$('#pass .dots i').forEach((d,i)=>d.classList.toggle('f',i<code.length));
@@ -339,8 +352,9 @@ function renderChat(E,cid,st){const c=C(cid);if(!c){return}
   arr.forEach(m=>{if(m.ts-lt>5*60e3)h+=`<div class="ts">${fmtFull(m.ts)}</div>`;lt=m.ts;const side=m.from==='me'?'r':'l';const nw=st.seen.has(m.id)?'':'new';st.seen.add(m.id);
    if(m.recalled){h+=`<div class="sys">${m.from==='me'?'你':esc(c.name)}撤回了一条消息</div>`;return}
    const dim=q&&!(m.text||m.name||'').toLowerCase().includes(q)?'dim':(q?'hit':'');
-   if(m.type==='img')h+=`<div class="pm ${side} ${nw} ${dim}" data-m="${m.id}"><img src="${IMG[m.img]||''}" alt=""></div>`;
+   if(m.type==='img')h+=`<div class="pm ${side} ${nw} ${dim}" data-m="${m.id}"><img src="${pic(m.img)}" alt=""></div>`;
    else if(m.type==='loc')h+=`<div class="card ${side} ${nw} ${dim}" data-m="${m.id}"><div class="ci">${I('map')}</div><div><b>${esc(m.text)}</b><span>位置</span></div></div>`;
+   else if(m.type==='card')h+=`<div class="card ${side} ${nw} ${dim}" data-m="${m.id}"><div class="ci">${I(m.ic||'clip')}</div><div><b>${esc(m.title)}</b><span>${esc(m.tag||'')}${m.sub?' · '+esc(m.sub):''}</span></div></div>`;
    else if(m.type==='file')h+=`<div class="card ${side} ${nw} ${dim}" data-m="${m.id}"><div class="ci">${I('clip')}</div><div><b>${esc(m.name)}</b><span>${esc(m.size||'文件')}</span></div></div>`;
    else h+=`<div class="b ${side} ${nw} ${dim}" data-m="${m.id}">${m.quote?`<div class="qt">${esc(m.quote)}</div>`:''}${esc(m.text)}</div>`});
   if(pending[cid])h+=`<div class="typing new"><i></i><i></i><i></i></div>`;
@@ -488,6 +502,524 @@ function newPass(){let code='',first=null;const s=openSheet(`<div style="display
  const dots=()=>$$('.dots i',s).forEach((d,i)=>d.style.background=i<code.length?'#111':'');
  $$('[data-n]',s).forEach(b=>b.onclick=()=>{if(code.length>=4)return;code+=b.dataset.n;dots();if(code.length===4)setTimeout(()=>{if(first==null){first=code;code='';dots();$('[data-t]',s).textContent='再输入一次'}else if(first===code){S.set.pass=code;save();closeSheet();renderTab();toast('锁屏密码已开启')}else{first=null;code='';dots();$('[data-t]',s).textContent='两次不一致，请重新设置'}},150)});
  $('[data-del]',s).onclick=()=>{code=code.slice(0,-1);dots()};$('[data-x]',s).onclick=closeSheet}
+/* ============ LIFE APPS ============ */
+Object.assign(ICONS,{
+refresh:'<path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',chevd:'<path d="M6 9l6 6 6-6"/>',fwd:'<path d="M9 5l7 7-7 7"/>',
+share:'<path d="M14 5l6 6-6 6M20 11H9a5 5 0 0 0-5 5v2"/>',cmt:'<path d="M4 6h16v10H9l-5 4z"/>',prev:'<path d="M18 6L9 12l9 6zM6 6v12"/>',next:'<path d="M6 6l9 6-9 6zM18 6v12"/>',
+shuffle:'<path d="M4 7h4l8 10h4M4 17h4l2-2.5M14 9.5L16 7h4"/>',repeat:'<path d="M5 9h12l-3-3M19 15H7l3 3"/>',play:'<path d="M8.5 5.5v13l10-6.5z"/>',pause:'<path d="M9 6v12M15 6v12"/>',
+lines:'<path d="M5 7h14M5 12h14M5 17h9"/>',checks:'<circle cx="8" cy="8" r="1"/><path d="M11 8h8M11 16h8"/><circle cx="8" cy="16" r="1"/>',minus:'<path d="M5 12h14"/>',check:'<path d="M5 12l5 5 9-10"/>',
+bowl:'<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M12 5v4"/>',cup:'<path d="M6 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2 2 0 0 1 0 4H17"/>',salad:'<circle cx="12" cy="12" r="7"/><path d="M8 12h8"/>',cake:'<path d="M5 18l7-13 7 13z"/>',
+nav:'<path d="M5 11.5l14-6.5-6.5 14-2-5.5z"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>'});
+function defL(){return{moments:[],xhs:[],videos:[],photos:[],songs:[],music:{recent:[]},shop:{items:[],banner:null,cart:[]},food:{addr:'',shops:[],cart:[]},orders:[],web:{hist:[],favs:[]},memos:[],events:[],places:[],wallet:{bal:0,tx:[]}}}
+function ensureL(){const d=defL();S.L=Object.assign(d,S.L||{});for(const k of ['music','shop','food','web','wallet'])S.L[k]=Object.assign(defL()[k],S.L[k]||{})}
+const PICS={sea:'海面与阴天',window:'白色窗边、纱帘和一杯水',cafe:'咖啡与报纸、大理石桌',paper:'一张白纸或文件夹',book:'床上摊开的书和眼镜',food:'一碗清汤面',mug:'窗边水泥台上的马克杯和柠檬',shirt:'叠好的白衬衫',street:'白墙小巷和单车'};
+const PICK=Object.keys(PICS);
+const CNMON=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+function hash(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)}
+function pic(k){if(!k)return '';k=String(k);if(k.startsWith('b:'))return 'img_'+k.slice(2)+'.jpg';return IMG[k]||''}
+function bpic(n,seed){n=String(n||'').replace(/^b:/,'').trim().toLowerCase();if(PICS[n])return 'b:'+n;return 'b:'+PICK[hash(seed||n||uid())%PICK.length]}
+function bg(k){return `background-image:url('${pic(k)}')`}
+const roles=()=>S.contacts.filter(c=>c.kind==='role');
+function roleBy(name){const rs=roles();if(!name)return null;name=String(name).trim().replace(/^@/,'');return rs.find(c=>c.name===name)||rs.find(c=>name.includes(c.name)||c.name.includes(name))||null}
+function whoName(w){if(w==='me')return S.me.name;const c=C(w);return c?c.name:(w||'')}
+function whoMono(w){if(w==='me')return {mono:S.me.mono||S.me.name.slice(0,1)};const c=C(w);return c||{name:String(w||'?')}}
+function ago(ts){const d=Date.now()-ts;if(d<6e4)return '刚刚';if(d<36e5)return Math.floor(d/6e4)+' 分钟前';if(d<864e5)return Math.floor(d/36e5)+' 小时前';return fmtTime(ts)}
+function money(n){return (Math.round((+n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function knum(n){n=+n||0;if(n>=1e4)return (n/1e4).toFixed(1).replace(/\.0$/,'')+'w';if(n>=1e3)return (n/1e3).toFixed(1).replace(/\.0$/,'')+'k';return String(Math.round(n))}
+function ymd(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function parseJSON(t){if(t==null)return null;t=String(t).replace(/```(?:json)?/gi,'').trim();const tries=[t];const a=t.search(/[\[{]/);
+ if(a>=0){const close=t[a]==='['?']':'}';const b=t.lastIndexOf(close);if(b>a)tries.push(t.slice(a,b+1))}
+ for(const s of tries){for(const v of [s,s.replace(/,\s*([\]}])/g,'$1')]){try{return JSON.parse(v)}catch(e){}}}return null}
+function arr(j,key){if(Array.isArray(j))return j;if(j&&typeof j==='object'){if(key&&Array.isArray(j[key]))return j[key];for(const k in j)if(Array.isArray(j[k]))return j[k]}return null}
+const str=(v,n=400)=>String(v==null?'':v).trim().slice(0,n);
+function roleBrief(){return roles().map(c=>`- ${c.name}${c.rel?`（和${S.me.name}的关系：${c.rel}）`:''}：${str(c.persona||'未填写人设',260)}${c.memory?'；记忆：'+str(c.memory,160):''}${c.line?'；签名：'+str(c.line,40):''}${c.bday?'；生日：'+c.bday:''}`).join('\n')}
+const busy={};
+async function gen(task,ask,{max=1500,temp=.95,quiet=false,needRoles=true}={}){
+ if(!apiReady()){toast('请先在 设置 → API 中连接');return null}
+ if(needRoles&&!roles().length){toast('先在 通信 里新建一个角色');return null}
+ if(busy[task]){toast('正在生成，请稍等…',1200);return null}
+ busy[task]=true;refreshLife();if(!quiet)toast('正在生成…',1600);
+ const sys=`【任务:${task}】你在为一个叫 zolie. 的角色扮演“私人手机”应用生成内容。手机主人叫「${S.me.name}」。${roles().length?`以下是 ${S.me.name} 创建的角色，内容要贴合他们的人设、口吻和生活：\n${roleBrief()}`:''}\n现在时间 ${new Date().toLocaleString('zh-CN',{hour12:false})}。\n可用的配图名（只能从中选一个英文名，都是风景或物品照片，没有人物）：${PICK.map(k=>k+'='+PICS[k]).join('；')}。\n只输出严格的 JSON，不要代码块标记，不要任何解释。中文自然、具体、生活化，不要套话。`;
+ try{const out=await chatAPI([{role:'system',content:sys},{role:'user',content:ask}],{max,temp,timeout:90000});const j=parseJSON(out);if(j==null)throw new Error('格式不对，再试一次');return j}
+ catch(e){toast(e.message==='noapi'?'请先在 设置 → API 中连接':'生成失败：'+e.message,3000);return null}
+ finally{delete busy[task];setTimeout(refreshLife,0)}}
+function refreshLife(){stack.forEach(p=>{if(p.lr)p.lr()})}
+function keepScroll(e,fn){const sc=$$('[data-sc]',e).map(s=>[s.scrollTop,s.scrollLeft]);fn();$$('[data-sc]',e).forEach((s,i)=>{if(sc[i]){s.scrollTop=sc[i][0];s.scrollLeft=sc[i][1]}})}
+function lifeOpen(render){const W=$('#win');if(!W.classList.contains('on')){tabIdx=0;curChat=null;stack.splice(0).forEach(p=>p.el.remove());renderWin();W.classList.add('on')}else{stack.splice(0).forEach(p=>p.el.remove());curChat=null}
+ closeAllSheets();const e=el('<div class="push on lp"></div>');W.appendChild(e);const p={el:e,root:true};p.lr=()=>keepScroll(e,()=>render(e,p));stack.push(p);render(e,p);bringHiTop();return p}
+function lifePush(render,opts={}){const W=$('#win');const e=el('<div class="push lp"></div>');W.appendChild(e);const p={el:e,...opts};p.lr=()=>keepScroll(e,()=>render(e,p));stack.push(p);render(e,p);bringHiTop();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('on')));return p}
+function appHead(cap,title,right=''){return `${SB()}<div class="tbk"><div class="bkb tap" data-closeapp>${I('back')}<span>主屏</span></div></div><div class="ttl"><div><div class="cap" style="margin-bottom:6px">${cap}</div><h1>${title}</h1></div><div class="tr">${right}</div></div>`}
+function subHead(cap,right=''){return `${SB()}<div class="hdr"><div class="ib" data-back>${I('back')}</div><span class="cap">${cap}</span><div class="tr">${right||'<div style="width:40px"></div>'}</div></div>`}
+function bindHead(E){const b=$('[data-closeapp]',E);if(b)b.onclick=closeApp;const k=$('[data-back]',E);if(k)k.onclick=pop}
+function emptyGen(cap,line,btn,task,btn2){return `<div class="empty le"><div class="cap">${cap}</div><div class="ns">${line}</div><div class="lebt">${btn2?`<div class="btn o s" data-gen2>${btn2}</div>`:''}${btn?`<div class="btn d s" data-gen>${busy[task]?'生成中…':btn}</div>`:''}</div></div>`}
+function on(E,sel,fn){const n=$(sel,E);if(n)n.onclick=fn;return n}
+function pickRole(title,fn){const rs=roles();if(!rs.length){toast('先在 通信 里新建一个角色');return}if(rs.length===1){fn(rs[0]);return}actions(rs.map(c=>({t:c.name,ic:'user',fn:()=>fn(c)})),title)}
+function sendCard(cid,card,reply=true){addMsg(cid,Object.assign({from:'me',type:'card'},card));if(reply&&apiReady())requestReply(cid)}
+function names(list){return (Array.isArray(list)?list:[]).map(n=>{const c=roleBy(n);return c?c.name:null}).filter((v,i,a)=>v&&a.indexOf(v)===i)}
+function cmts(list,max=6){return (Array.isArray(list)?list:[]).slice(0,max).map(c=>({who:(roleBy(c&&c.who)||{}).name||str(c&&c.who,16)||'路人',text:str(c&&c.text,140)})).filter(c=>c.text)}
+function input1(cap,title,ph,okT,fn){form({cap,title,okT,fields:[{k:'v',label:title,ph,type:'area',rows:3}],onok:v=>{if(!v.v){toast('写点什么吧',1200);return false}fn(v.v)}})}
+function addPhoto(k,by,src,cap,ts){S.L.photos.unshift({id:uid(),img:k,ts:ts||Date.now(),fav:false,by:by||'me',src:src||'upload',cap:cap||''});save()}
+function picViewer(k,cap){viewImg(pic(k))}
+
+/* ---- 朋友圈 ---- */
+function openMoments(){lifeOpen(rMoments)}
+function mPost(m){const me=S.me.name;const pics=(m.pics||[]).slice(0,9);const likes=(m.likes||[]).concat(m.liked?[me]:[]);
+ return `<div class="post" data-id="${m.id}">${mono(whoMono(m.who),'pav')}<div class="pb"><b class="pn">${esc(whoName(m.who))}</b><div class="pt">${ago(m.ts)}${m.loc?' · '+esc(m.loc):''}</div>${m.text?`<div class="px">${esc(m.text)}</div>`:''}
+ ${pics.length?`<div class="pgr n${Math.min(pics.length,3)}">${pics.map(k=>`<div class="photo" data-pic="${esc(k)}" style="${bg(k)}"></div>`).join('')}</div>`:''}
+ <div class="pa"><span data-like class="${m.liked?'on':''}">${I('heart')}${esc(likes.join('、')||'赞')}</span><span data-cmt>${I('cmt')}${(m.comments||[]).length||'评论'}</span>${busy['mr'+m.id]?'<span class="g">正在回复…</span>':''}</div>
+ ${(m.comments||[]).length?`<div class="pc">${m.comments.map(c=>`<div><b>${esc(c.who)}</b>${c.to?` 回复 <b>${esc(c.to)}</b>`:''}：${esc(c.text)}</div>`).join('')}</div>`:''}</div></div>`}
+function rMoments(E){const L=S.L.moments;
+ E.innerHTML=appHead('moments','朋友圈',`<div class="ib" data-gen3>${I('refresh')}</div><div class="ib" data-post>${I('camera')}</div>`)+`<div class="scroll lsc" data-sc>${L.length?L.map(mPost).join(''):emptyGen('moments','这里还很安静。<br>让他们发几条朋友圈吧。','让他们发几条','moments','自己发一条')}<div class="lend"></div></div>`;
+ bindHead(E);on(E,'[data-gen3]',genMoments);on(E,'[data-gen]',genMoments);on(E,'[data-gen2]',postMoment);
+ on(E,'[data-post]',()=>actions([{t:'发一条朋友圈',ic:'edit',fn:postMoment},{t:'让他们发几条',ic:'refresh',fn:genMoments}],'朋友圈'));
+ $$('.post',E).forEach(n=>{const m=L.find(x=>x.id===n.dataset.id);if(!m)return;
+  longPress(n,()=>actions([{t:'删除这条朋友圈',ic:'trash',dz:true,fn:()=>{S.L.moments=S.L.moments.filter(x=>x!==m);save();refreshLife()}}]));
+  $('[data-like]',n).onclick=()=>{m.liked=!m.liked;save();refreshLife()};
+  $('[data-cmt]',n).onclick=()=>input1('comment','写评论','说点什么…','发送',t=>{m.comments=m.comments||[];m.comments.push({who:S.me.name,text:t});save();refreshLife();momentReply(m,t)});
+  $$('[data-pic]',n).forEach(p=>p.onclick=()=>picViewer(p.dataset.pic))})}
+async function genMoments(){const j=await gen('moments',`生成 3 条角色们最近发的朋友圈，按时间从新到旧。返回 JSON 数组，每项：{"who":"角色名","text":"朋友圈正文，口语，1-3 句","pics":["配图名"，0-3 个],"loc":"地点，可空","minutes_ago":数字,"likes":["点赞的其他角色名"],"comments":[{"who":"角色名","text":"评论"}]}。点赞和评论只能来自上面的角色，可以为空。`);
+ const a=arr(j,'moments');if(!a||!a.length)return;const now=Date.now();
+ const items=a.slice(0,6).map((x,i)=>{const c=roleBy(x.who)||roles()[i%roles().length];return{id:uid(),who:c.id,text:str(x.text,300),pics:(Array.isArray(x.pics)?x.pics:[]).slice(0,4).map((p,k)=>bpic(p,x.text+k)),loc:str(x.loc,20),ts:now-Math.max(1,Math.min(2880,+x.minutes_ago||(i+1)*25))*6e4,likes:names(x.likes),liked:false,comments:cmts(x.comments)}});
+ S.L.moments=items.concat(S.L.moments).sort((a,b)=>b.ts-a.ts).slice(0,80);save();refreshLife();toast('有 '+items.length+' 条新动态',1400)}
+function postMoment(){const pics=[];const s=openSheet(`<div class="sh"><div class="cap">new moment</div><div class="ns">发一条朋友圈</div></div><div class="sc pad24"><div class="fld"><textarea data-t rows="4" placeholder="这一刻的想法…"></textarea></div><div class="pick" data-pk></div><div class="fld"><label>位置 · 可不填</label><input data-l placeholder="比如：海边"></div></div><div class="ft"><div class="btn o" data-x>取消</div><div class="btn d" data-ok>发表</div></div>`,{onclose:()=>{if(!s.done)pics.forEach(delImg)}});
+ const paint=()=>{$('[data-pk]',s).innerHTML=pics.map((k,i)=>`<div class="photo" style="${bg(k)}" data-i="${i}"></div>`).join('')+(pics.length<3?`<div class="add" data-add>${I('plus','stroke:#bbb')}</div>`:'');
+  on(s,'[data-add]',async()=>{const f=await pickFile('image/*');if(!f)return;pics.push(await putImg(await fileToImg(f,1200)));paint()});
+  $$('[data-i]',s).forEach(d=>d.onclick=()=>{delImg(pics.splice(+d.dataset.i,1)[0]);paint()})};paint();
+ $('[data-x]',s).onclick=closeSheet;
+ $('[data-ok]',s).onclick=()=>{const t=$('[data-t]',s).value.trim();if(!t&&!pics.length){toast('写点什么，或者放一张照片');return}s.done=true;
+  const m={id:uid(),who:'me',text:t,pics:pics.slice(),loc:$('[data-l]',s).value.trim(),ts:Date.now(),likes:[],liked:false,comments:[]};pics.forEach(k=>addPhoto(k,'me','moments',t));S.L.moments.unshift(m);save();closeSheet();refreshLife();momentReact(m)}}
+async function momentReact(m){if(!apiReady()||!roles().length)return;
+ const j=await gen('mr'+m.id,`${S.me.name} 刚发了一条朋友圈：「${m.text||'（只有照片）'}」${m.pics.length?`，配了 ${m.pics.length} 张照片`:''}${m.loc?'，位置：'+m.loc:''}。让 1-3 个角色给出反应。返回 JSON：{"likes":["点赞的角色名"],"comments":[{"who":"角色名","text":"评论，口语、简短"}]}`,{quiet:true,max:500});
+ if(!j)return;m.likes=names(j.likes);m.comments=(m.comments||[]).concat(cmts(j.comments));save();refreshLife()}
+async function momentReply(m,t){const author=m.who==='me'?roleBy(((m.comments||[]).filter(c=>c.who!==S.me.name).slice(-1)[0]||{}).who):C(m.who);if(!author||!apiReady())return;
+ const j=await gen('mr'+m.id,`朋友圈：${whoName(m.who)} 发的「${m.text}」。${S.me.name} 刚刚在评论里说：「${t}」。请以「${author.name}」的身份回复这条评论。返回 JSON：{"text":"回复，口语、简短"}`,{quiet:true,max:300});
+ if(!j||!j.text)return;m.comments.push({who:author.name,to:S.me.name,text:str(j.text,140)});save();refreshLife()}
+
+/* ---- 小红书 ---- */
+let xTab='disc',xChip='推荐',xQ='',xSearch=false;
+function openXhs(){lifeOpen(rXhs)}
+function xList(){let L=S.L.xhs;if(xTab==='follow')L=L.filter(n=>n.follow||n.cid);if(xTab==='near')L=L.filter(n=>n.near);
+ if(xChip!=='推荐')L=L.filter(n=>(n.tags||[]).includes(xChip));if(xQ){const q=xQ.toLowerCase();L=L.filter(n=>(n.title+n.body+n.author+(n.tags||[]).join(' ')).toLowerCase().includes(q))}return L}
+function xCard(n){const r=[1.33,1,1.22,1.1][hash(n.id)%4];return `<div class="xn" data-id="${n.id}"><div class="photo" style="${bg(n.pic)};aspect-ratio:1/${r}"></div><div class="xt">${esc(n.title)}</div><div class="xm">${mono(n.cid?whoMono(n.cid):{name:n.author},'xav')}<span class="xa">${esc(n.cid?whoName(n.cid):n.author)}</span><span class="xl ${n.liked?'on':''}">${I('heart')}${knum((n.likes||0)+(n.liked?1:0))}</span></div></div>`}
+function rXhs(E){const all=S.L.xhs;const tags=[];all.forEach(n=>(n.tags||[]).forEach(t=>{if(t&&!tags.includes(t))tags.push(t)}));const L=xList();
+ const cols=[[],[]],h=[0,0];L.forEach(n=>{const i=h[0]<=h[1]?0:1;cols[i].push(n);h[i]+=[1.33,1,1.22,1.1][hash(n.id)%4]+.5});
+ E.innerHTML=`${SB()}<div class="xtop"><div class="ib" data-closeapp>${I('back')}</div><div class="seg">${[['follow','关注'],['disc','发现'],['near','附近']].map(t=>`<span class="${xTab===t[0]?'on':''}" data-xt="${t[0]}">${t[1]}</span>`).join('')}</div><div style="display:flex"><div class="ib" data-s>${I('search')}</div><div class="ib" data-menu>${I('menu')}</div></div></div>
+ ${xSearch?`<div class="search" style="margin-top:4px">${I('search')}<input data-q placeholder="搜索笔记，回车" value="${esc(xQ)}" enterkeyhint="search"></div>`:''}
+ <div class="chips hx" data-sc>${['推荐',...tags.slice(0,10)].map(t=>`<span class="chip ${xChip===t?'on':''}" data-chip="${esc(t)}">${esc(t)}</span>`).join('')}</div>
+ <div class="scroll lsc" data-sc>${L.length?`<div class="xg">${cols.map(c=>`<div class="xc">${c.map(xCard).join('')}</div>`).join('')}</div>${busy.xhs?'':`<div class="more" data-more>${xQ?'搜「'+esc(xQ)+'」更多笔记':'换一批 · 再看几篇'}</div>`}`:
+  all.length?`<div class="empty le"><div class="cap">nothing here</div><div class="ns">${xQ?'没有找到「'+esc(xQ)+'」。':'这里还没有笔记。'}</div><div class="lebt"><div class="btn d s" data-gen>${busy.xhs?'生成中…':xQ?'搜索相关笔记':'生成几篇'}</div></div></div>`:emptyGen('notes','还没有笔记。<br>看看他们最近在分享什么。','生成几篇笔记','xhs','自己发一篇')}<div class="lend"></div></div>`;
+ on(E,'[data-closeapp]',closeApp);
+ $$('[data-xt]',E).forEach(s=>s.onclick=()=>{xTab=s.dataset.xt;refreshLife()});
+ $$('[data-chip]',E).forEach(s=>s.onclick=()=>{xChip=s.dataset.chip;refreshLife()});
+ on(E,'[data-s]',()=>{xSearch=!xSearch;if(!xSearch)xQ='';refreshLife();const q=$('[data-q]',E);if(q)q.focus()});
+ const q=$('[data-q]',E);if(q){q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){xQ=q.value.trim();refreshLife();q.blur()}}}
+ const g=()=>genXhs(xQ);on(E,'[data-gen]',g);on(E,'[data-more]',g);on(E,'[data-gen2]',postNote);
+ on(E,'[data-menu]',()=>actions([{t:'发一篇笔记',ic:'edit',fn:postNote},{t:'生成几篇笔记',ic:'refresh',fn:()=>genXhs('')}],'小红书'));
+ $$('.xn',E).forEach(c=>{const n=all.find(x=>x.id===c.dataset.id);c.onclick=()=>openNote(n.id);longPress(c,()=>actions([{t:'删除这篇笔记',ic:'trash',dz:true,fn:()=>{S.L.xhs=S.L.xhs.filter(x=>x!==n);if(n.pic&&!n.pic.startsWith('b:')&&!S.L.photos.some(p=>p.img===n.pic))delImg(n.pic);save();refreshLife()}}]))})}
+async function genXhs(q){const j=await gen('xhs',`生成 6 篇小红书笔记。约一半是上面角色自己发的（author 用角色名，follow 为 true），其余是陌生博主（起一个自然的昵称，follow 为 false），内容都和角色们的生活、兴趣或他们会刷到的东西有关。${q?`都要围绕搜索词「${q}」。`:''}其中 1-2 篇是附近的店或地方（near 为 true）。返回 JSON 数组：{"title":"标题，18 字内","body":"正文 2-5 句，可带 emoji 以外的自然口吻","pic":"配图名","author":"名字","follow":true,"near":false,"tags":["标签 1-2 个，两三个字"],"likes":数字,"comments":[{"who":"名字","text":"评论"}]}`,{max:2000});
+ const a=arr(j,'notes');if(!a||!a.length)return;const now=Date.now();
+ const items=a.slice(0,8).map((x,i)=>{const c=roleBy(x.author);return{id:uid(),title:str(x.title,40)||'无题',body:str(x.body,600),pic:bpic(x.pic,x.title),author:c?c.name:(str(x.author,16)||'路人'),cid:c?c.id:null,follow:!!c||!!x.follow,near:!!x.near,tags:(Array.isArray(x.tags)?x.tags:[]).map(t=>str(t,6).replace(/^#/,'')).filter(Boolean).slice(0,3),likes:Math.max(0,Math.round(+x.likes||0)),liked:false,saved:false,comments:cmts(x.comments),ts:now-i*37e5}});
+ S.L.xhs=items.concat(S.L.xhs).slice(0,120);save();refreshLife();toast('刷到 '+items.length+' 篇新笔记',1400)}
+function postNote(){let k=null;const s=openSheet(`<div class="sh"><div class="cap">new note</div><div class="ns">发一篇笔记</div></div><div class="sc pad24"><div class="pick" data-pk></div><div class="fld"><label>标题</label><input data-ti placeholder="写个标题" maxlength="30"></div><div class="fld"><label>正文</label><textarea data-b rows="4" placeholder="分享一点今天的小事…"></textarea></div><div class="fld"><label>标签 · 空格分开</label><input data-tg placeholder="日常 咖啡"></div></div><div class="ft"><div class="btn o" data-x>取消</div><div class="btn d" data-ok>发布</div></div>`,{onclose:()=>{if(!s.done&&k)delImg(k)}});
+ const paint=()=>{$('[data-pk]',s).innerHTML=k?`<div class="photo" style="${bg(k)}" data-rm></div>`:`<div class="add" data-add>${I('plus','stroke:#bbb')}</div>`;on(s,'[data-add]',async()=>{const f=await pickFile('image/*');if(!f)return;k=await putImg(await fileToImg(f,1200));paint()});on(s,'[data-rm]',()=>{delImg(k);k=null;paint()})};paint();
+ $('[data-x]',s).onclick=closeSheet;
+ $('[data-ok]',s).onclick=()=>{const t=$('[data-ti]',s).value.trim(),b=$('[data-b]',s).value.trim();if(!t){toast('写个标题吧');return}if(!k){toast('放一张照片吧');return}s.done=true;
+  S.L.xhs.unshift({id:uid(),title:t,body:b,pic:k,author:S.me.name,cid:'me',follow:true,near:false,tags:$('[data-tg]',s).value.trim().split(/\s+/).filter(Boolean).slice(0,3),likes:0,liked:false,saved:false,comments:[],ts:Date.now()});
+  addPhoto(k,'me','notes',t);save();closeSheet();refreshLife();toast('已发布')}}
+function openNote(id){lifePush((E)=>{const n=S.L.xhs.find(x=>x.id===id);if(!n){pop();return}const au=n.cid?whoMono(n.cid):{name:n.author};
+ E.innerHTML=`${SB()}<div class="hdr"><div class="ib" data-back>${I('back')}</div><div class="xau">${mono(au,'xav2')}<b>${esc(n.cid?whoName(n.cid):n.author)}</b></div><div class="ib" data-share>${I('share')}</div></div>
+ <div class="scroll" data-sc style="flex:1"><div class="photo xph" style="${bg(n.pic)}" data-pic></div><div class="pad24"><div class="ns xtt">${esc(n.title)}</div><div class="xbd">${esc(n.body)}</div>
+ ${(n.tags||[]).length?`<div class="xtags">${n.tags.map(t=>'#'+esc(t)).join(' ')}</div>`:''}<div class="cap" style="margin:14px 0 4px">${fmtTime(n.ts)}${n.near?' · 附近':''}</div>
+ <div class="cap" style="margin:22px 0 6px">共 ${(n.comments||[]).length} 条评论${busy['xr'+id]?' · 正在回复…':''}</div>${(n.comments||[]).map(c=>`<div class="xcm">${mono({name:c.who},'xav')}<div><b>${esc(c.who)}</b>${c.to?` 回复 ${esc(c.to)}`:''}<div>${esc(c.text)}</div></div></div>`).join('')||'<div class="g" style="font-size:13px;padding:8px 0">还没有评论。</div>'}</div><div style="height:30px"></div></div>
+ <div class="xbar"><div class="xin" data-cm>说点什么…</div><span data-like class="${n.liked?'on':''}">${I('heart')}${knum((n.likes||0)+(n.liked?1:0))}</span><span data-save class="${n.saved?'on':''}">${I('star')}${n.saved?'已收藏':'收藏'}</span></div>`;
+ bindHead(E);on(E,'[data-pic]',()=>picViewer(n.pic));
+ on(E,'[data-like]',()=>{n.liked=!n.liked;save();refreshLife()});on(E,'[data-save]',()=>{n.saved=!n.saved;save();refreshLife();toast(n.saved?'已收藏':'已取消收藏',1000)});
+ on(E,'[data-share]',()=>pickRole('分享给',c=>{sendCard(c.id,{ic:'note',tag:'笔记',title:n.title,sub:'小红书 · '+(n.cid?whoName(n.cid):n.author)});toast('已分享给 '+c.name)}));
+ on(E,'[data-cm]',()=>input1('comment','写评论','说点什么…','发送',async t=>{n.comments=n.comments||[];n.comments.push({who:S.me.name,text:t});save();refreshLife();
+  const au2=n.cid&&n.cid!=='me'?C(n.cid):null;if(!au2||!apiReady())return;
+  const j=await gen('xr'+id,`小红书笔记《${n.title}》：${n.body}\n${S.me.name} 在评论里说：「${t}」。请以作者「${au2.name}」的身份回复。返回 JSON：{"text":"回复，简短口语"}`,{quiet:true,max:300});
+  if(j&&j.text){n.comments.push({who:au2.name,to:S.me.name,text:str(j.text,140)});save();refreshLife()}}))})}
+
+/* ---- 短视频 ---- */
+let vTab='rec',vWho=null;
+function openVideo(){vWho=null;lifeOpen(rVideo)}
+function vList(){let L=S.L.videos;if(vTab==='follow')L=L.filter(v=>v.cid&&v.cid!=='me');if(vWho)L=L.filter(v=>v.cid===vWho);return L}
+function vAuthor(v){return v.cid?whoName(v.cid):v.author}
+function vCard(v){return `<div class="vcard photo" data-id="${v.id}" style="${bg(v.pic)}"><div class="vsh"></div>
+ <div class="vrail"><div data-av>${mono(v.cid?whoMono(v.cid):{name:v.author},'vav')}</div><div data-like class="${v.liked?'on':''}">${I('heart')}<span>${knum((v.likes||0)+(v.liked?1:0))}</span></div><div data-cmt>${I('cmt')}<span>${knum((v.comments||[]).length)}</span></div><div data-share>${I('share')}<span>分享</span></div></div>
+ <div class="vtx"><b>@${esc(vAuthor(v))}</b><div>${esc(v.cap)}</div><span>♪ ${esc(v.music||'原声')}</span></div><div class="vpr"><i></i></div></div>`}
+function rVideo(E){const L=vList();
+ E.innerHTML=`${SB()}<div class="vtop"><div class="ib" data-closeapp>${I('back')}</div><div class="seg">${[['follow','关注'],['rec','推荐']].map(t=>`<span class="${vTab===t[0]?'on':''}" data-vt="${t[0]}">${t[1]}</span>`).join('')}</div><div class="ib" data-gen3>${busy.video?'<span class="spin"></span>':I('refresh')}</div></div>
+ ${vWho?`<div class="chips" style="padding-top:0"><span class="chip on" data-unwho>只看 ${esc(whoName(vWho))} ×</span></div>`:''}
+ <div class="vfeed" data-sc>${L.length?L.map(vCard).join(''):emptyGen('videos',S.L.videos.length?'这里还没有视频。':'还没有视频。<br>看看他们最近拍了什么。','刷几条视频','video','自己发一条')}</div>
+ <div class="vbar"><div data-vb="home" class="${vTab!=='follow'&&!vWho?'on':''}">首页</div><div data-vb="fr">朋友</div><div data-vb="add"><span class="vplus">${I('plus','stroke:#fff;width:18px;height:18px')}</span></div><div data-vb="msg">消息</div><div data-vb="me">我</div></div>`;
+ on(E,'[data-closeapp]',closeApp);on(E,'[data-gen3]',genVideos);on(E,'[data-gen]',genVideos);on(E,'[data-gen2]',postVideo);on(E,'[data-unwho]',()=>{vWho=null;refreshLife()});
+ $$('[data-vt]',E).forEach(s=>s.onclick=()=>{vTab=s.dataset.vt;vWho=null;refreshLife();const f=$('.vfeed',E);if(f)f.scrollTop=0});
+ $$('[data-vb]',E).forEach(b=>b.onclick=()=>({home:()=>{vTab='rec';vWho=null;refreshLife();$('.vfeed',E).scrollTop=0},fr:vFriends,add:postVideo,msg:vMsgs,me:vMe})[b.dataset.vb]());
+ $$('.vcard',E).forEach(c=>{const v=S.L.videos.find(x=>x.id===c.dataset.id);if(!v)return;
+  longPress(c,()=>actions([{t:'删除这条视频',ic:'trash',dz:true,fn:()=>{S.L.videos=S.L.videos.filter(x=>x!==v);save();refreshLife()}}]));
+  $('[data-like]',c).onclick=()=>{v.liked=!v.liked;save();refreshLife()};
+  $('[data-av]',c).onclick=()=>{if(v.cid&&v.cid!=='me'){vWho=v.cid;refreshLife();$('.vfeed',E).scrollTop=0}else if(v.cid==='me')vMe()};
+  $('[data-cmt]',c).onclick=()=>vComments(v.id);
+  $('[data-share]',c).onclick=()=>pickRole('分享给',r=>{v.shares=(v.shares||0)+1;save();sendCard(r.id,{ic:'video',tag:'视频',title:v.cap||'一条视频',sub:'@'+vAuthor(v)});toast('已分享给 '+r.name)})})}
+async function genVideos(){const j=await gen('video',`生成 4 条短视频（只拍风景、物品、街道、食物，不出现人脸），大部分是上面角色发的，也可以有 1 条陌生博主的。返回 JSON 数组：{"who":"角色名或博主昵称","cap":"视频文案，一句","music":"配乐，如 原声 · 海浪","pic":"配图名","likes":数字,"comments":[{"who":"名字","text":"评论"}]}`,{max:1500});
+ const a=arr(j,'videos');if(!a||!a.length)return;const now=Date.now();
+ const items=a.slice(0,6).map((x,i)=>{const c=roleBy(x.who);return{id:uid(),cid:c?c.id:null,author:c?c.name:(str(x.who,16)||'路人'),cap:str(x.cap,120),music:str(x.music,30)||'原声',pic:bpic(x.pic,x.cap),likes:Math.max(0,Math.round(+x.likes||0)),liked:false,comments:cmts(x.comments,8),shares:0,ts:now-i*6e5}});
+ S.L.videos=items.concat(S.L.videos).slice(0,80);save();refreshLife();toast('刷到 '+items.length+' 条新视频',1400)}
+function postVideo(){let k=null;const s=openSheet(`<div class="sh"><div class="cap">new video</div><div class="ns">发一条视频</div></div><div class="sc pad24"><div class="pick" data-pk></div><div class="fld"><label>文案</label><input data-c placeholder="这一刻…"></div><div class="fld"><label>配乐</label><input data-m placeholder="原声"></div></div><div class="ft"><div class="btn o" data-x>取消</div><div class="btn d" data-ok>发布</div></div>`,{onclose:()=>{if(!s.done&&k)delImg(k)}});
+ const paint=()=>{$('[data-pk]',s).innerHTML=k?`<div class="photo" style="${bg(k)}" data-rm></div>`:`<div class="add" data-add>${I('plus','stroke:#bbb')}</div><div class="g" style="font-size:12px;align-self:center">选一张封面画面</div>`;on(s,'[data-add]',async()=>{const f=await pickFile('image/*');if(!f)return;k=await putImg(await fileToImg(f,1200));paint()});on(s,'[data-rm]',()=>{delImg(k);k=null;paint()})};paint();
+ $('[data-x]',s).onclick=closeSheet;
+ $('[data-ok]',s).onclick=async()=>{if(!k){toast('先选一张画面');return}s.done=true;const v={id:uid(),cid:'me',author:S.me.name,cap:$('[data-c]',s).value.trim(),music:$('[data-m]',s).value.trim()||'原声',pic:k,likes:0,liked:false,comments:[],shares:0,ts:Date.now()};
+  S.L.videos.unshift(v);addPhoto(k,'me','video',v.cap);save();closeSheet();vTab='rec';vWho=null;refreshLife();
+  if(apiReady()&&roles().length){const j=await gen('vr'+v.id,`${S.me.name} 发了一条短视频，文案「${v.cap||'（没有文案）'}」。让 1-3 个角色点赞、评论。返回 JSON：{"likes":数字,"comments":[{"who":"角色名","text":"评论，简短口语"}]}`,{quiet:true,max:500});
+   if(j){v.likes=Math.max(0,Math.round(+j.likes||names(j.likes).length||1));v.comments=v.comments.concat(cmts(j.comments));save();refreshLife()}}}}
+function vComments(id){const v=S.L.videos.find(x=>x.id===id);if(!v)return;
+ const s=openSheet(`<div class="sh"><div class="cap">comments · ${(v.comments||[]).length}</div></div><div class="sc pad24" data-l></div><div class="ft"><div class="search" style="margin:0;flex:1"><input data-in placeholder="说点什么…" enterkeyhint="send"></div><div class="btn d s" data-ok style="height:38px">发送</div></div>`);
+ const paint=()=>{$('[data-l]',s).innerHTML=(v.comments||[]).map(c=>`<div class="xcm">${mono({name:c.who},'xav')}<div><b>${esc(c.who)}</b>${c.to?` 回复 ${esc(c.to)}`:''}<div>${esc(c.text)}</div></div></div>`).join('')||'<div class="g" style="font-size:13px;padding:10px 0 20px">还没有评论，来说第一句。</div>';$('.cap',s).textContent='comments · '+(v.comments||[]).length};paint();
+ const send=async()=>{const i=$('[data-in]',s);const t=i.value.trim();if(!t)return;i.value='';v.comments=v.comments||[];v.comments.push({who:S.me.name,text:t});save();paint();refreshLife();
+  const au=v.cid&&v.cid!=='me'?C(v.cid):roleBy(((v.comments||[]).filter(c=>c.who!==S.me.name).slice(-1)[0]||{}).who);if(!au||!apiReady())return;
+  const j=await gen('vr'+id,`短视频「${v.cap}」（作者 ${vAuthor(v)}）。${S.me.name} 评论：「${t}」。请以「${au.name}」的身份回复。返回 JSON：{"text":"回复，简短口语"}`,{quiet:true,max:300});
+  if(j&&j.text){v.comments.push({who:au.name,to:S.me.name,text:str(j.text,140)});save();paint();refreshLife()}};
+ $('[data-ok]',s).onclick=send;$('[data-in]',s).onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()}}
+function vFriends(){lifePush(E=>{const rs=roles();E.innerHTML=subHead('friends')+`<div class="scroll" data-sc style="flex:1"><div class="pad24"><div class="ns" style="font-size:28px;margin:6px 0 10px">朋友</div></div>${rs.length?`<div class="lst">${rs.map(c=>{const vs=S.L.videos.filter(v=>v.cid===c.id);return `<div class="li" data-c="${c.id}">${mono(c,'av')}<div class="tx"><b>${esc(c.name)}</b><span>${vs.length?vs.length+' 条视频 · '+esc(vs[0].cap):'还没有发过视频'}</span></div></div>`}).join('')}</div>`:'<div class="empty"><div class="cap">friends</div><div class="ns">还没有角色。</div></div>'}</div>`;
+ bindHead(E);$$('[data-c]',E).forEach(r=>r.onclick=()=>{vWho=r.dataset.c;pop();refreshLife()})})}
+function vMsgs(){lifePush(E=>{const items=[];S.L.videos.forEach(v=>(v.comments||[]).forEach(c=>{if(c.who!==S.me.name&&(v.cid==='me'||c.to===S.me.name))items.push({v,c})}));items.reverse();
+ E.innerHTML=subHead('messages')+`<div class="scroll" data-sc style="flex:1"><div class="pad24"><div class="ns" style="font-size:28px;margin:6px 0 10px">消息</div></div>${items.length?`<div class="lst">${items.map(o=>`<div class="li" data-v="${o.v.id}">${mono({name:o.c.who},'av')}<div class="tx"><b>${esc(o.c.who)}</b><span>${o.c.to?'回复了你：':'评论了你的视频：'}${esc(o.c.text)}</span></div><div class="photo vth" style="${bg(o.v.pic)}"></div></div>`).join('')}</div>`:'<div class="empty"><div class="cap">quiet</div><div class="ns">还没有新消息。<br>发一条视频，或者去评论区说说话。</div></div>'}</div>`;
+ bindHead(E);$$('[data-v]',E).forEach(r=>r.onclick=()=>vComments(r.dataset.v))})}
+function vMe(){let tab='mine';lifePush(E=>{const mine=S.L.videos.filter(v=>v.cid==='me'),liked=S.L.videos.filter(v=>v.liked);const L=tab==='mine'?mine:liked;
+ E.innerHTML=subHead('me')+`<div class="scroll" data-sc style="flex:1"><div style="display:flex;flex-direction:column;align-items:center;padding:10px 0 16px">${mono(whoMono('me'),'',"width:76px;height:76px;font-size:30px")}<div class="ns" style="font-size:22px;margin-top:12px">${esc(S.me.name)}</div><div class="g" style="font-size:12px;margin-top:4px">获赞 ${knum(mine.reduce((n,v)=>n+(v.likes||0)+(v.liked?1:0),0))} · 作品 ${mine.length}</div></div>
+ <div class="seg ul">${[['mine','作品'],['liked','喜欢']].map(t=>`<span class="${tab===t[0]?'on':''}" data-t="${t[0]}">${t[1]}</span>`).join('')}</div>
+ ${L.length?`<div class="vgrid">${L.map(v=>`<div class="photo" style="${bg(v.pic)}" data-v="${v.id}"><span>${I('heart','stroke:#fff;width:12px;height:12px')}${knum((v.likes||0)+(v.liked?1:0))}</span></div>`).join('')}</div>`:`<div class="empty"><div class="ns">${tab==='mine'?'还没有作品。':'还没有喜欢的视频。'}</div>${tab==='mine'?'<div class="lebt"><div class="btn d s" data-post>发一条</div></div>':''}</div>`}</div>`;
+ bindHead(E);$$('[data-t]',E).forEach(s=>s.onclick=()=>{tab=s.dataset.t;refreshLife()});on(E,'[data-post]',()=>{pop();postVideo()});
+ $$('[data-v]',E).forEach(d=>d.onclick=()=>{const id=d.dataset.v;pop();vTab='rec';vWho=null;refreshLife();setTimeout(()=>{const c=$(`#win .vcard[data-id="${id}"]`);if(c)c.scrollIntoView({block:'center'})},50)})})}
+
+/* ---- 相册 ---- */
+let alTab='all',alSel=null;
+function openAlbum(){alSel=null;lifeOpen(rAlbum)}
+function dayLabel(ts){const d=new Date(ts),n=new Date();const md=`${d.getMonth()+1} 月 ${d.getDate()} 日`;if(d.toDateString()===n.toDateString())return '今天 · '+md;const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return '昨天 · '+md;if(n-d<6*864e5)return '周'+WK[d.getDay()]+' · '+md;return (d.getFullYear()!==n.getFullYear()?d.getFullYear()+' 年 ':'')+md}
+function alGrid(L){const g=[];L.forEach(p=>{const k=new Date(p.ts).toDateString();let last=g[g.length-1];if(!last||last.k!==k){last={k,ts:p.ts,a:[]};g.push(last)}last.a.push(p)});
+ return g.map(x=>`<div class="aldt">${dayLabel(x.ts)}</div><div class="alg">${x.a.map(p=>`<div class="photo ${alSel&&alSel.has(p.id)?'sel':''}" data-p="${p.id}" style="${bg(p.img)}">${p.fav?`<i class="fv">${I('heart','stroke:#fff;fill:#fff;width:12px;height:12px')}</i>`:''}${alSel?`<i class="ck">${alSel.has(p.id)?I('check','stroke:#fff;width:12px;height:12px'):''}</i>`:''}</div>`).join('')}</div>`).join('')}
+function alBooks(){const P=S.L.photos;const books=[['me','我拍的',P.filter(p=>p.by==='me')],['fav','收藏',P.filter(p=>p.fav)]];roles().forEach(c=>{const a=P.filter(p=>p.by===c.id);if(a.length)books.push([c.id,c.name+' 拍的',a])});
+ return `<div class="albk">${books.map(b=>`<div data-bk="${b[0]}"><div class="photo" style="${b[2][0]?bg(b[2][0].img):''}">${b[2][0]?'':I('album','stroke:#ccc')}</div><b>${esc(b[1])}</b><span>${b[2].length}</span></div>`).join('')}</div>`}
+function rAlbum(E){const P=S.L.photos;let L=P;if(alTab==='fav')L=P.filter(p=>p.fav);if(alTab==='his')L=P.filter(p=>p.by!=='me');
+ E.innerHTML=appHead(`photos · ${P.length.toLocaleString()}`,'相册',alSel?`<div class="tbt" data-cancel>取消</div>`:`<div class="ib" data-add>${I('plus')}</div><div class="tbt" data-selm>选择</div>`)+
+ `<div class="seg ul al">${[['all','全部'],['fav','收藏'],['his','他拍的'],['books','相簿']].map(t=>`<span class="${alTab===t[0]?'on':''}" data-t="${t[0]}">${t[1]}</span>`).join('')}</div>
+ <div class="scroll lsc" data-sc>${alTab==='books'?alBooks():L.length?alGrid(L):alTab==='his'?emptyGen('his photos','还没有他拍的照片。','让他拍几张','album'):alTab==='fav'?'<div class="empty le"><div class="cap">favorites</div><div class="ns">还没有收藏的照片。<br>打开一张照片，点 收藏。</div></div>':emptyGen('photos','相册还是空的。<br>拍一张，或者导入照片。','让他拍几张','album','导入照片')}
+ ${alTab==='his'&&L.length?`<div class="more" data-gen>${busy.album?'生成中…':'让他再拍几张'}</div>`:''}<div class="lend"></div></div>
+ ${alSel?`<div class="albar"><span data-a="fav">收藏</span><b>已选 ${alSel.size} 张</b><span data-a="send">发给</span><span data-a="del" style="color:#c0392b">删除</span></div>`:''}`;
+ bindHead(E);$$('[data-t]',E).forEach(s=>s.onclick=()=>{alTab=s.dataset.t;refreshLife()});
+ on(E,'[data-add]',()=>actions([{t:'拍照',ic:'camera',fn:openCamera},{t:'从手机导入',ic:'img',fn:alImport},{t:'让他拍几张',ic:'refresh',fn:genAlbum}],'添加照片'));
+ on(E,'[data-selm]',()=>{alSel=new Set();refreshLife()});on(E,'[data-cancel]',()=>{alSel=null;refreshLife()});
+ on(E,'[data-gen]',genAlbum);on(E,'[data-gen2]',alImport);
+ $$('[data-bk]',E).forEach(b=>b.onclick=()=>alBook(b.dataset.bk));
+ $$('[data-p]',E).forEach(d=>{const id=d.dataset.p;d.onclick=()=>{if(alSel){alSel.has(id)?alSel.delete(id):alSel.add(id);refreshLife()}else alView(id)};longPress(d,()=>{if(!alSel){alSel=new Set([id]);refreshLife()}})});
+ $$('[data-a]',E).forEach(b=>b.onclick=()=>{if(!alSel.size){toast('先选几张照片',1200);return}const ids=[...alSel];const a=b.dataset.a;
+  if(a==='fav'){const all=ids.every(id=>(S.L.photos.find(p=>p.id===id)||{}).fav);ids.forEach(id=>{const p=S.L.photos.find(x=>x.id===id);if(p)p.fav=!all});alSel=null;save();refreshLife();toast(all?'已取消收藏':'已收藏',1000)}
+  if(a==='send')pickRole('发给',c=>{ids.slice(0,9).forEach(id=>{const p=S.L.photos.find(x=>x.id===id);if(p)addMsg(c.id,{from:'me',type:'img',img:p.img})});if(apiReady())requestReply(c.id);alSel=null;refreshLife();toast('已发给 '+c.name)});
+  if(a==='del')confirmSheet('delete','删除 '+ids.length+' 张照片？','照片会从相册里删除。','删除',()=>{ids.forEach(alDel);alSel=null;save();refreshLife()})})}
+function imgUsed(k){if(!k||k.startsWith('b:'))return true;if(S.L.photos.some(p=>p.img===k)||S.L.moments.some(m=>(m.pics||[]).includes(k))||S.L.xhs.some(n=>n.pic===k)||S.L.videos.some(v=>v.pic===k)||S.L.memos.some(m=>m.img===k))return true;return Object.values(S.chats).some(a=>a.some(m=>m.img===k))}
+function alDel(id){const p=S.L.photos.find(x=>x.id===id);S.L.photos=S.L.photos.filter(x=>x.id!==id);if(p&&!imgUsed(p.img))delImg(p.img)}
+async function alImport(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.style.display='none';document.body.appendChild(i);
+ i.onchange=async()=>{const fs=[...i.files].slice(0,20);i.remove();if(!fs.length)return;toast('正在导入…',1200);for(const f of fs){try{addPhoto(await putImg(await fileToImg(f,1400)),'me','upload')}catch(e){}}save();refreshLife();toast('已导入 '+fs.length+' 张')};i.click()}
+function alView(id){const p=S.L.photos.find(x=>x.id===id);if(!p)return;const by=p.by==='me'?'我':whoName(p.by);
+ const s=openSheet(`<div style="padding:0 16px"><img src="${pic(p.img)}" style="width:100%;max-height:58vh;object-fit:contain;border-radius:14px;background:#f6f6f6"></div><div class="pad24" style="padding-top:12px"><div class="cap">${esc(by)} · ${fmtFull(p.ts)}</div>${p.cap?`<div class="ns" style="font-size:15px;margin-top:6px;line-height:1.6">${esc(p.cap)}</div>`:''}</div>
+ <div class="ft"><div class="btn o" data-f>${p.fav?'取消收藏':'收藏'}</div><div class="btn o" data-s>发给</div><div class="btn o" data-d style="color:#c0392b">删除</div></div>`);
+ $('[data-f]',s).onclick=()=>{p.fav=!p.fav;save();closeSheet();refreshLife()};
+ $('[data-s]',s).onclick=()=>{closeSheet();setTimeout(()=>pickRole('发给',c=>{addMsg(c.id,{from:'me',type:'img',img:p.img});if(apiReady())requestReply(c.id);toast('已发给 '+c.name)}),80)};
+ $('[data-d]',s).onclick=()=>{closeSheet();alDel(id);save();refreshLife()}}
+function alBook(bk){lifePush(E=>{const P=S.L.photos;const L=bk==='me'?P.filter(p=>p.by==='me'):bk==='fav'?P.filter(p=>p.fav):P.filter(p=>p.by===bk);const t=bk==='me'?'我拍的':bk==='fav'?'收藏':whoName(bk)+' 拍的';
+ E.innerHTML=subHead('album · '+L.length)+`<div class="scroll" data-sc style="flex:1"><div class="pad24"><div class="ns" style="font-size:28px;margin:6px 0 4px">${esc(t)}</div></div>${L.length?alGrid(L):'<div class="empty"><div class="ns">这个相簿还是空的。</div></div>'}<div class="lend"></div></div>`;
+ bindHead(E);$$('[data-p]',E).forEach(d=>d.onclick=()=>alView(d.dataset.p))})}
+async function genAlbum(){const j=await gen('album',`生成 6 张角色们最近拍的照片（只拍风景和物品，不拍人），每张配一句拍下它时的心情。返回 JSON 数组：{"who":"角色名","pic":"配图名","cap":"一句话","hours_ago":数字}`,{max:900});
+ const a=arr(j,'photos');if(!a||!a.length)return;const now=Date.now();
+ a.slice(0,9).forEach((x,i)=>{const c=roleBy(x.who)||roles()[i%roles().length];S.L.photos.push({id:uid(),img:bpic(x.pic,x.cap+i),ts:now-Math.max(0,Math.min(240,+x.hours_ago||i*3))*36e5,fav:false,by:c.id,src:'ai',cap:str(x.cap,80)})});
+ S.L.photos.sort((a,b)=>b.ts-a.ts);save();alTab='his';refreshLife();toast('相册里多了 '+Math.min(9,a.length)+' 张',1400)}
+function openCamera(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.style.display='none';document.body.appendChild(i);
+ i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{const k=await putImg(await fileToImg(f,1400));addPhoto(k,'me','camera');save();toast('已存入相册');if($('#lock').classList.contains('gone')){alTab='all';openAlbum()}}catch(e){toast('照片读取失败')}};i.click()}
+
+/* ---- 音乐 ---- */
+const PL={id:null,pos:0,playing:false,shuffle:false,repeat:false,tab:'all'};
+function openMusic(){lifeOpen(rMusic)}
+function song(id){return S.L.songs.find(s=>s.id===id)}
+function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+pad(s%60)}
+function playSong(id){const s=song(id);if(!s)return;if(PL.id!==id){PL.id=id;PL.pos=0}PL.playing=true;S.L.music.recent=[id,...S.L.music.recent.filter(x=>x!==id)].slice(0,30);save();refreshLife()}
+function nextSong(dir=1){const L=S.L.songs;if(!L.length)return;let i=L.findIndex(s=>s.id===PL.id);i=PL.shuffle&&L.length>1?(i+1+Math.floor(Math.random()*(L.length-1)))%L.length:(i+dir+L.length)%L.length;PL.id=null;playSong(L[i].id)}
+setInterval(()=>{if(!PL.playing)return;const s=song(PL.id);if(!s){PL.playing=false;return}PL.pos++;if(PL.pos>=s.dur){if(PL.repeat)PL.pos=0;else{nextSong(1);return}}npTick()},1000);
+function npTick(){const s=song(PL.id);if(!s)return;const f=Math.min(1,PL.pos/s.dur);$$('[data-npf]').forEach(e=>e.style.width=(f*100)+'%');$$('[data-npk]').forEach(e=>e.style.left=(f*100)+'%');$$('[data-npa]').forEach(e=>e.textContent=mmss(PL.pos));$$('[data-npb]').forEach(e=>e.textContent='-'+mmss(s.dur-PL.pos))}
+function rMusic(E){const L=S.L.songs;const cur=song(PL.id);let list=L;if(PL.tab==='fav')list=L.filter(s=>s.fav);if(PL.tab==='recent')list=S.L.music.recent.map(song).filter(Boolean);
+ E.innerHTML=appHead('music','音乐',`<div class="ib" data-gen3>${busy.music?'<span class="spin"></span>':I('refresh')}</div>`)+`<div class="scroll lsc" data-sc>
+ ${cur?`<div class="mnow" data-open><div class="photo" style="${bg(cur.pic)}"></div><div class="mt"><b>${esc(cur.title)}</b><span>${esc(whoName(cur.cid)||cur.artist)} 分享 · ${esc(cur.artist)}</span><div class="mbar"><i data-npf style="width:${PL.pos/cur.dur*100}%"></i></div></div><div class="ib" data-pp>${I(PL.playing?'pause':'play')}</div></div>`:''}
+ ${L.length?`<div class="seg ul">${[['all','全部'],['fav','收藏'],['recent','最近']].map(t=>`<span class="${PL.tab===t[0]?'on':''}" data-t="${t[0]}">${t[1]}</span>`).join('')}</div>
+ ${list.length?list.map(s=>`<div class="msong ${s.id===PL.id?'cur':''}" data-s="${s.id}"><div class="photo" style="${bg(s.pic)}"></div><div class="mt"><b>${esc(s.title)}</b><span>${esc(s.artist)}${s.cid?' · '+esc(whoName(s.cid))+' 分享':''}</span></div><span class="md">${s.fav?I('heart','width:14px;height:14px;fill:#111'):''}${mmss(s.dur)}</span></div>`).join(''):`<div class="empty"><div class="ns">${PL.tab==='fav'?'还没有收藏的歌。':'还没有听过的歌。'}</div></div>`}
+ <div class="more" data-gen>${busy.music?'生成中…':'让他们再分享几首'}</div>`:emptyGen('music','还没有歌。<br>让他们分享几首给你。','分享几首歌','music')}<div class="lend"></div></div>`;
+ bindHead(E);on(E,'[data-gen3]',genSongs);on(E,'[data-gen]',genSongs);on(E,'[data-open]',e=>{if(e.target.closest('[data-pp]'))return;openPlayer()});
+ on(E,'[data-pp]',()=>{PL.playing=!PL.playing;refreshLife()});
+ $$('[data-t]',E).forEach(s=>s.onclick=()=>{PL.tab=s.dataset.t;refreshLife()});
+ $$('[data-s]',E).forEach(r=>{const id=r.dataset.s;r.onclick=()=>{playSong(id);openPlayer()};longPress(r,()=>songMenu(id))})}
+function songMenu(id){const s=song(id);if(!s)return;actions([{t:s.fav?'取消收藏':'收藏',ic:'heart',fn:()=>{s.fav=!s.fav;save();refreshLife()}},{t:'分享给…',ic:'share',fn:()=>pickRole('分享给',c=>{sendCard(c.id,{ic:'music',tag:'音乐',title:s.title,sub:s.artist});toast('已分享给 '+c.name)})},
+ {t:'删除这首',ic:'trash',dz:true,fn:()=>{S.L.songs=S.L.songs.filter(x=>x!==s);S.L.music.recent=S.L.music.recent.filter(x=>x!==id);if(PL.id===id){PL.id=null;PL.playing=false}save();if(stack[stack.length-1]&&stack[stack.length-1].player)pop();refreshLife()}}],s.title)}
+function openPlayer(){if(stack.some(p=>p.player))return;lifePush(E=>{const s=song(PL.id);if(!s){E.innerHTML=subHead('now playing')+'<div class="empty"><div class="ns">没有正在播放的歌。</div></div>';bindHead(E);return}const f=PL.pos/s.dur;
+ E.innerHTML=`${SB()}<div class="hdr"><div class="ib" data-back>${I('chevd')}</div><span class="cap">now playing</span><div class="ib" data-more>${I('more')}</div></div>
+ <div class="scroll" data-sc style="flex:1"><div class="mcov photo" style="${bg(s.pic)}"></div>
+ <div class="mhd"><div style="min-width:0"><div class="ns mtt">${esc(s.title)}</div><div class="g" style="font-size:14px;margin-top:6px">${s.cid?esc(whoName(s.cid))+' 分享给你':esc(s.artist)}</div></div><div class="ib" data-fav>${I('heart',s.fav?'fill:#111':'')}</div></div>
+ ${s.why?`<div class="mwhy">“${esc(s.why)}”<span> · ${esc(s.artist)}</span></div>`:''}
+ <div class="mprog" data-seek><div class="mtrack"><i data-npf style="width:${f*100}%"></i><b data-npk style="left:${f*100}%"></b></div><div class="mtm"><span data-npa>${mmss(PL.pos)}</span><span data-npb>-${mmss(s.dur-PL.pos)}</span></div></div>
+ <div class="mctl"><div class="ib ${PL.shuffle?'':'off'}" data-sh>${I('shuffle')}</div><div class="ib" data-pv>${I('prev','width:28px;height:28px')}</div><div class="mpl" data-pp>${I(PL.playing?'pause':'play','stroke:#fff;width:26px;height:26px')}</div><div class="ib" data-nx>${I('next','width:28px;height:28px')}</div><div class="ib ${PL.repeat?'':'off'}" data-rp>${I('repeat')}</div></div><div style="height:40px"></div></div>`;
+ bindHead(E);on(E,'[data-pp]',()=>{PL.playing=!PL.playing;refreshLife()});on(E,'[data-pv]',()=>{if(PL.pos>3){PL.pos=0;npTick()}else nextSong(-1)});on(E,'[data-nx]',()=>nextSong(1));
+ on(E,'[data-sh]',()=>{PL.shuffle=!PL.shuffle;toast(PL.shuffle?'随机播放':'顺序播放',900);refreshLife()});on(E,'[data-rp]',()=>{PL.repeat=!PL.repeat;toast(PL.repeat?'单曲循环':'列表循环',900);refreshLife()});
+ on(E,'[data-fav]',()=>{s.fav=!s.fav;save();refreshLife()});on(E,'[data-more]',()=>songMenu(s.id));
+ const sk=$('[data-seek] .mtrack',E);sk.onclick=e=>{const r=sk.getBoundingClientRect();PL.pos=Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*s.dur);npTick()}},{player:true})}
+async function genSongs(){const j=await gen('music',`生成 5 首角色会分享给 ${S.me.name} 的歌（可以是真实存在的歌，也可以是贴合人设的虚构独立歌曲）。返回 JSON 数组：{"title":"歌名","artist":"歌手","who":"分享的角色名","why":"角色分享时说的一句话","pic":"配图名作为封面","dur":秒数}`,{max:1000});
+ const a=arr(j,'songs');if(!a||!a.length)return;
+ const items=a.slice(0,8).map((x,i)=>{const c=roleBy(x.who);return{id:uid(),title:str(x.title,40)||'无题',artist:str(x.artist,30)||'未知',why:str(x.why,120),cid:c?c.id:null,pic:bpic(x.pic,x.title),dur:Math.max(90,Math.min(420,Math.round(+x.dur||200))),fav:false,ts:Date.now()}});
+ S.L.songs=items.concat(S.L.songs).slice(0,100);save();refreshLife();toast('收到 '+items.length+' 首歌',1400)}
+
+/* ---- 钱包 / 结算 ---- */
+function walletTx(t){S.L.wallet.tx.unshift(Object.assign({id:uid(),ts:Date.now()},t));S.L.wallet.tx=S.L.wallet.tx.slice(0,300)}
+function rechargeForm(after){form({cap:'top up',title:'充值',okT:'充值',fields:[{k:'a',label:'金额 · 元',type:'number',ph:'比如 500'}],onok:v=>{const a=Math.round(parseFloat(v.a)*100)/100;if(!(a>0)||a>1e7){toast('输入一个正确的金额');return false}
+ S.L.wallet.bal=Math.round((S.L.wallet.bal+a)*100)/100;walletTx({title:'充值',sub:'余额充值',amt:a,mono:'充'});save();refreshLife();toast('已充值 ¥'+money(a));after&&after()}})}
+function pay(total,tx){total=Math.round(total*100)/100;if(S.L.wallet.bal<total){actions([{t:'去钱包充值',ic:'wallet',fn:()=>rechargeForm()}],`钱包余额不足（¥${money(S.L.wallet.bal)}，需要 ¥${money(total)}）`);return false}
+ S.L.wallet.bal=Math.round((S.L.wallet.bal-total)*100)/100;walletTx(Object.assign({amt:-total},tx));return true}
+function checkout(kind,lines,total,to,extra={}){const title=kind==='food'?(extra.shop||'外卖'):'购物 · '+lines.reduce((n,l)=>n+l.qty,0)+' 件';
+ if(!pay(total,{title:to?title+' · 送给 '+C(to).name:title,sub:lines.map(l=>l.name+(l.qty>1?' ×'+l.qty:'')).join('、').slice(0,40),mono:kind==='food'?'食':'购'}))return false;
+ S.L.orders.unshift({id:uid(),kind,lines,total,to:to||null,ts:Date.now(),shop:extra.shop||'',addr:extra.addr||''});
+ if(to){const c=C(to);sendCard(to,{ic:kind==='food'?'food':'shop',tag:kind==='food'?'外卖':'礼物',title:kind==='food'?'给你点了外卖':'送你的礼物',sub:(extra.shop?extra.shop+' · ':'')+lines.map(l=>l.name).join('、').slice(0,30)});toast('已送给 '+c.name)}
+ else toast(kind==='food'?'下单成功，骑手正在路上':'下单成功');save();refreshLife();return true}
+function openWallet(){lifeOpen(rWallet)}
+function rWallet(E){const W=S.L.wallet;const [yi,fen]=money(W.bal).split('.');const no=String(S.created%10000).padStart(4,'0');
+ E.innerHTML=appHead('wallet','钱包',`<div class="ib" data-plus>${I('plus')}</div>`)+`<div class="scroll lsc" data-sc>
+ <div class="wcard"><div class="wt"><span class="wl">zolie<i>.</i></span><span class="cap" style="color:#888">debit</span></div><div class="wb"><div class="cap" style="color:#777">余额</div><div class="wm">¥ ${yi}<span>.${fen}</span></div></div><div class="wf"><span>•••• ${no}</span><span>${esc(S.me.name)}</span></div><div class="wo"></div></div>
+ <div class="wbt"><div class="btn o" data-tr>转账</div><div class="btn o" data-rc>收款</div><div class="btn o" data-tp>充值</div></div>
+ <div class="cap" style="padding:22px 24px 4px">最近${busy.pay?' · 等待对方…':''}</div>
+ ${W.tx.length?`<div class="lst">${W.tx.map(t=>`<div class="li" data-t="${t.id}">${mono({mono:t.mono||(t.title||'?').slice(0,1)},'av')}<div class="tx wx"><div><b>${esc(t.title)}</b><span>${fmtFull(t.ts)}${t.sub?' · '+esc(t.sub):''}</span></div><b class="${t.amt<0?'neg':''}">${t.amt<0?'− ':'+ '}${money(Math.abs(t.amt))}</b></div></div>`).join('')}</div>`:'<div class="empty le" style="padding-top:20px"><div class="ns">还没有账单。<br>充值之后，就可以转账、点外卖和购物。</div></div>'}<div class="lend"></div></div>`;
+ bindHead(E);on(E,'[data-tp]',()=>rechargeForm());on(E,'[data-tr]',transferForm);on(E,'[data-rc]',collectForm);
+ on(E,'[data-plus]',()=>actions([{t:'充值',ic:'wallet',fn:()=>rechargeForm()},{t:'我的订单',ic:'file2',fn:openOrders},{t:'清空账单记录',ic:'trash',dz:true,fn:()=>confirmSheet('clear','清空账单记录？','余额不会改变。','清空',()=>{W.tx=[];save();refreshLife()})}],'钱包'));
+ $$('[data-t]',E).forEach(r=>{const t=W.tx.find(x=>x.id===r.dataset.t);r.onclick=()=>{const s=openSheet(`<div class="sh"><div class="cap">${fmtFull(t.ts)}</div><div class="ns">${esc(t.title)}</div></div><div class="pad24"><div style="font-size:34px;font-weight:200;letter-spacing:-1px;margin:6px 0 8px">${t.amt<0?'−':'+'} ¥${money(Math.abs(t.amt))}</div><div class="g" style="font-size:13px;line-height:1.7">${esc(t.sub||'')}</div></div><div class="ft"><div class="btn o" data-x>关闭</div></div>`);$('[data-x]',s).onclick=closeSheet};
+  longPress(r,()=>actions([{t:'删除这条记录',ic:'trash',dz:true,fn:()=>{W.tx=W.tx.filter(x=>x!==t);save();refreshLife()}}]))})}
+function roleChips(sel){return `<div class="seg2 rch">${roles().map(c=>`<span class="chip ${sel===c.id?'on':''}" data-r="${c.id}">${esc(c.name)}</span>`).join('')}</div>`}
+function moneySheet(cap,title,okT,needAmt,fn){if(!roles().length){toast('先在 通信 里新建一个角色');return}let sel=roles()[0].id;
+ const s=openSheet(`<div class="sh"><div class="cap">${cap}</div><div class="ns">${title}</div></div><div class="sc pad24"><div class="fld"><label>对方</label><div data-rc></div></div><div class="fld"><label>金额 · 元${needAmt?'':' · 可不填，让对方决定'}</label><input data-a type="number" inputmode="decimal" placeholder="0.00" style="font-size:26px;font-weight:300"></div><div class="fld"><label>备注 · 可不填</label><input data-n placeholder="比如：早餐钱" maxlength="20"></div><div class="g" style="font-size:12px;margin-top:10px">余额 ¥${money(S.L.wallet.bal)}</div></div><div class="ft"><div class="btn o" data-x>取消</div><div class="btn d" data-ok>${okT}</div></div>`);
+ const paint=()=>{$('[data-rc]',s).innerHTML=roleChips(sel);$$('[data-r]',s).forEach(c=>c.onclick=()=>{sel=c.dataset.r;paint()})};paint();
+ $('[data-x]',s).onclick=closeSheet;$('[data-ok]',s).onclick=()=>{const a=Math.round(parseFloat($('[data-a]',s).value)*100)/100;if(needAmt&&!(a>0)){toast('输入金额');return}if(fn(C(sel),a>0?a:0,$('[data-n]',s).value.trim())!==false)closeSheet()}}
+function transferForm(){moneySheet('transfer','转账','转账',true,(c,a,n)=>{if(a>S.L.wallet.bal){actions([{t:'去充值',ic:'wallet',fn:()=>rechargeForm()}],'余额不足');return false}
+ S.L.wallet.bal=Math.round((S.L.wallet.bal-a)*100)/100;walletTx({title:'转账给 '+c.name,sub:n||'转账',amt:-a,mono:c.mono||c.name.slice(0,1),cid:c.id});save();refreshLife();
+ sendCard(c.id,{ic:'wallet',tag:'转账',title:'¥'+money(a),sub:n||'转账给你'});toast('已转账给 '+c.name)})}
+function collectForm(){moneySheet('request','收款','发起收款',false,(c,a,n)=>{if(!apiReady()){toast('请先在 设置 → API 中连接');return false}
+ addMsg(c.id,{from:'me',type:'card',ic:'wallet',tag:'收款',title:a?'¥'+money(a):'收款请求',sub:n||'向你发起收款'});
+ (async()=>{const j=await gen('pay',`${S.me.name} 向「${c.name}」发起了收款${a?'，金额 ¥'+a:'，没有写金额'}${n?'，理由：'+n:''}。请以 ${c.name} 的身份决定转不转、转多少（贴合人设和关系，可以多转一点，也可以调侃着拒绝）。返回 JSON：{"pay":true,"amount":数字,"note":"转账备注，10 字内","msg":"附带的一句聊天消息"}`,{quiet:true,max:300,temp:.9});
+  if(!j)return;const amt=Math.round((+j.amount||a||0)*100)/100;
+  if(j.pay!==false&&amt>0){S.L.wallet.bal=Math.round((S.L.wallet.bal+amt)*100)/100;walletTx({title:c.name+' 转给你',sub:str(j.note,20)||'转账',amt,mono:c.mono||c.name.slice(0,1),cid:c.id});addMsg(c.id,{from:'them',type:'card',ic:'wallet',tag:'转账',title:'¥'+money(amt),sub:str(j.note,20)||'转账给你'});toast(c.name+' 转给你 ¥'+money(amt))}
+  else toast(c.name+' 没有转账');if(j.msg)addMsg(c.id,{from:'them',type:'text',text:str(j.msg,200)});save();refreshLife()})();toast('已向 '+c.name+' 发起收款')})}
+function openOrders(){lifePush(E=>{const O=S.L.orders;E.innerHTML=subHead('orders · '+O.length)+`<div class="scroll" data-sc style="flex:1"><div class="pad24"><div class="ns" style="font-size:28px;margin:6px 0 10px">我的订单</div>
+ ${O.length?O.map(o=>`<div class="ord" data-o="${o.id}"><div class="ot"><b>${esc(o.kind==='food'?o.shop||'外卖':'购物')}</b><span>${fmtFull(o.ts)}</span></div><div class="g">${esc(o.lines.map(l=>l.name+(l.qty>1?' ×'+l.qty:'')).join('、'))}</div><div class="ot"><span class="g">${o.to?'送给 '+esc(whoName(o.to)):o.kind==='food'?'送至 '+esc(o.addr||'—'):'自己'}</span><b>¥${money(o.total)}</b></div></div>`).join(''):'<div class="empty"><div class="ns">还没有订单。</div></div>'}</div><div class="lend"></div></div>`;
+ bindHead(E);$$('[data-o]',E).forEach(r=>longPress(r,()=>actions([{t:'删除订单记录',ic:'trash',dz:true,fn:()=>{S.L.orders=S.L.orders.filter(o=>o.id!==r.dataset.o);save();refreshLife()}}])))})}
+
+/* ---- 购物 ---- */
+let shQ='';
+function openShop(){lifeOpen(rShop)}
+function cartN(){return S.L.shop.cart.reduce((n,c)=>n+c.qty,0)}
+function addCart(id){const c=S.L.shop.cart.find(x=>x.id===id);if(c)c.qty++;else S.L.shop.cart.push({id,qty:1});save();refreshLife();toast('已加入购物车',1000)}
+function rShop(E){const SH=S.L.shop;let L=SH.items;if(shQ){const q=shQ.toLowerCase();L=L.filter(i=>(i.name+i.why+(i.q||'')).toLowerCase().includes(q))}const n=cartN();const b=SH.banner;
+ E.innerHTML=appHead('shop','购物',`<div class="ib" data-cart style="position:relative">${I('shop')}${n?`<span class="badge cb">${n}</span>`:''}</div>`)+
+ `<div class="search">${I('search')}<input data-q placeholder="搜索，回车" value="${esc(shQ)}" enterkeyhint="search">${shQ?`<span data-qx class="g" style="font-size:12px">清除</span>`:''}</div>
+ <div class="scroll lsc" data-sc>${b&&!shQ&&SH.items.length?`<div class="sban photo" style="${bg(b.pic)}"><div class="cap" style="color:#333">${esc(b.tag||'new in')}</div><div class="ns">${esc(b.title)}</div><div class="sb2">${esc(b.sub||'')}</div></div>`:''}
+ ${L.length?`<div class="sgrid">${L.map(i=>`<div class="sit" data-i="${i.id}"><div class="photo" style="${bg(i.pic)}"></div><div class="sn">${esc(i.name)}</div><div class="sp"><b>¥${money(i.price).replace(/\.00$/,'')}</b><span>已售 ${esc(i.sold||'0')}</span></div></div>`).join('')}</div><div class="more" data-gen>${busy.shop?'生成中…':shQ?'搜「'+esc(shQ)+'」更多':'换一批 · 看看他还在看什么'}</div>`:
+  SH.items.length?`<div class="empty le"><div class="ns">没有找到「${esc(shQ)}」。</div><div class="lebt"><div class="btn d s" data-gen>${busy.shop?'生成中…':'搜索相关商品'}</div></div></div>`:emptyGen('shop','还没有商品。<br>看看他最近在看什么。','让他挑几件','shop')}
+ <div class="more" data-orders style="color:#aaa">我的订单 ›</div><div class="lend"></div></div>`;
+ bindHead(E);on(E,'[data-cart]',openCart);on(E,'[data-orders]',openOrders);on(E,'[data-gen]',()=>genShop(shQ));on(E,'[data-qx]',()=>{shQ='';refreshLife()});
+ const q=$('[data-q]',E);q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){shQ=q.value.trim();q.blur();refreshLife();if(shQ&&!S.L.shop.items.some(i=>(i.name+i.why+(i.q||'')).includes(shQ)))genShop(shQ)}};
+ $$('[data-i]',E).forEach(d=>{const it=SH.items.find(x=>x.id===d.dataset.i);d.onclick=()=>itemSheet(it);longPress(d,()=>actions([{t:'删除这件商品',ic:'trash',dz:true,fn:()=>{SH.items=SH.items.filter(x=>x!==it);SH.cart=SH.cart.filter(c=>c.id!==it.id);save();refreshLife()}}]))})}
+function itemSheet(it){const c=it.cid&&C(it.cid);const s=openSheet(`<div style="padding:0 20px"><div class="photo" style="${bg(it.pic)};aspect-ratio:1/1;border-radius:18px"></div></div><div class="pad24" style="padding-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div class="ns" style="font-size:20px">${esc(it.name)}</div><b style="font-size:20px">¥${money(it.price)}</b></div>
+ ${it.why?`<div class="swhy">${c?mono(c,'xav'):''}<div><b>${c?esc(c.name):'推荐'}</b>${esc(it.why)}</div></div>`:''}</div><div class="ft"><div class="btn o" data-g>送给…</div><div class="btn d" data-a>加入购物车</div></div>`);
+ $('[data-a]',s).onclick=()=>{closeSheet();addCart(it.id)};
+ $('[data-g]',s).onclick=()=>{closeSheet();setTimeout(()=>pickRole('送给',r=>checkout('shop',[{name:it.name,price:it.price,qty:1}],it.price,r.id)),80)}}
+function openCart(){lifePush(E=>{const SH=S.L.shop;const lines=SH.cart.map(c=>({c,it:SH.items.find(i=>i.id===c.id)})).filter(x=>x.it);const total=lines.reduce((n,x)=>n+x.it.price*x.c.qty,0);
+ E.innerHTML=subHead('cart · '+cartN())+`<div class="scroll" data-sc style="flex:1"><div class="pad24"><div class="ns" style="font-size:28px;margin:6px 0 10px">购物车</div>
+ ${lines.length?lines.map(x=>`<div class="crow" data-c="${x.it.id}"><div class="photo" style="${bg(x.it.pic)}"></div><div class="mt"><b>${esc(x.it.name)}</b><span>¥${money(x.it.price)}</span></div><div class="step"><span data-m>${I('minus','width:14px;height:14px')}</span><b>${x.c.qty}</b><span data-p>${I('plus','width:14px;height:14px')}</span></div></div>`).join(''):'<div class="empty"><div class="ns">购物车是空的。</div></div>'}</div><div class="lend"></div></div>
+ ${lines.length?`<div class="cbar"><div><span class="g" style="font-size:12px">合计 · 余额 ¥${money(S.L.wallet.bal)}</span><b>¥${money(total)}</b></div><div class="btn o" data-gift>送给…</div><div class="btn d" data-pay>结算</div></div>`:''}`;
+ bindHead(E);
+ $$('[data-c]',E).forEach(r=>{const c=SH.cart.find(x=>x.id===r.dataset.c);$('[data-m]',r).onclick=()=>{c.qty--;if(c.qty<=0)SH.cart=SH.cart.filter(x=>x!==c);save();refreshLife()};$('[data-p]',r).onclick=()=>{c.qty++;save();refreshLife()}});
+ const L=()=>lines.map(x=>({name:x.it.name,price:x.it.price,qty:x.c.qty}));
+ on(E,'[data-pay]',()=>confirmSheet('checkout','支付 ¥'+money(total)+'？','从 zolie. 钱包扣款。','支付',()=>{if(checkout('shop',L(),total,null)){SH.cart=[];save();refreshLife()}}));
+ on(E,'[data-gift]',()=>pickRole('送给',r=>{if(checkout('shop',L(),total,r.id)){SH.cart=[];save();refreshLife()}}))})}
+async function genShop(q){const j=await gen('shop',`生成 6 件商品，是角色们最近在看、想买、或会推荐给 ${S.me.name} 的东西${q?`，都和搜索词「${q}」相关`:''}；再给一个首页横幅。价格要真实合理。返回 JSON：{"banner":{"tag":"NEW IN 这样的英文短标签","title":"横幅标题，4-6 字","sub":"一句副标题","pic":"配图名"},"items":[{"name":"商品名，14 字内","price":数字,"sold":"已售数量如 2k+","pic":"配图名","who":"推荐它的角色名","why":"角色说的一句话：为什么想要或推荐"}]}`,{max:1400});
+ const a=arr(j,'items');if(!a||!a.length)return;
+ const items=a.slice(0,8).map(x=>{const c=roleBy(x.who);return{id:uid(),name:str(x.name,30)||'一件东西',price:Math.max(1,Math.round((+x.price||99)*100)/100),sold:str(x.sold,8)||'100+',pic:bpic(x.pic,x.name),cid:c?c.id:null,why:str(x.why,120),q:q||''}});
+ S.L.shop.items=items.concat(S.L.shop.items).slice(0,120);if(j.banner&&j.banner.title)S.L.shop.banner={tag:str(j.banner.tag,16),title:str(j.banner.title,12),sub:str(j.banner.sub,30),pic:bpic(j.banner.pic,j.banner.title)};
+ save();refreshLife();toast('上新 '+items.length+' 件',1400)}
+
+/* ---- 外卖 ---- */
+let fdCat='',fdQ='';
+const FCATS=[['面食','bowl'],['咖啡','cup'],['轻食','salad'],['甜点','cake']];
+function openFood(){lifeOpen(rFood)}
+function fCart(){const F=S.L.food;return F.cart.map(c=>{const sh=F.shops.find(s=>s.id===c.sid);const m=sh&&sh.menu.find(x=>x.id===c.mid);return m?{c,sh,m}:null}).filter(Boolean)}
+function fBar(){const L=fCart();if(!L.length)return '';const n=L.reduce((a,x)=>a+x.c.qty,0),t=L.reduce((a,x)=>a+x.m.price*x.c.qty,0);return `<div class="fbar"><span>已选 ${n} 件 · <b>¥${money(t).replace(/\.00$/,'')}</b></span><div data-ck>去结算</div></div>`}
+function fAdd(sid,mid,d){const F=S.L.food;let c=F.cart.find(x=>x.sid===sid&&x.mid===mid);if(!c&&d>0){c={sid,mid,qty:0};F.cart.push(c)}if(!c)return;c.qty+=d;if(c.qty<=0)F.cart=F.cart.filter(x=>x!==c);save();refreshLife()}
+function rFood(E){const F=S.L.food;let L=F.shops;if(fdCat)L=L.filter(s=>s.cat===fdCat);if(fdQ){const q=fdQ.toLowerCase();L=L.filter(s=>(s.name+s.cat+s.menu.map(m=>m.name).join('')).toLowerCase().includes(q))}
+ E.innerHTML=`${SB()}<div class="tbk"><div class="bkb tap" data-closeapp>${I('back')}<span>主屏</span></div></div><div class="faddr" data-addr>${I('map','width:16px;height:16px')}<b>${esc(F.addr||'设置收货地址')}</b><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div><div class="ttl" style="padding-top:8px"><h1>外卖</h1><div class="tr"><div class="ib" data-ord>${I('file2')}</div></div></div>
+ <div class="search">${I('search')}<input data-q placeholder="想吃点什么" value="${esc(fdQ)}" enterkeyhint="search">${fdQ?`<span data-qx class="g" style="font-size:12px">清除</span>`:''}</div>
+ <div class="scroll lsc" data-sc><div class="fcat">${FCATS.map(c=>`<div class="${fdCat===c[0]?'on':''}" data-cat="${c[0]}"><div class="ic">${I(c[1])}</div>${c[0]}</div>`).join('')}</div>
+ <div class="cap" style="padding:20px 24px 6px">${fdCat?esc(fdCat)+' · ':''}附近好评</div>
+ ${L.length?L.map(s=>`<div class="fshop" data-s="${s.id}"><div class="photo" style="${bg(s.pic)}"></div><div class="mt"><b>${esc(s.name)}</b><span>${s.rating} · 月售 ${s.sales} · ${s.mins} 分钟</span>${s.why?`<span class="fwhy">${esc(whoName(s.cid)||'')}${s.cid?'：':''}${esc(s.why)}</span>`:''}<div class="ftg">${(s.tags||[]).map(t=>`<i>${esc(t)}</i>`).join('')}</div></div></div>`).join('')+`<div class="more" data-gen>${busy.food?'生成中…':'再看看附近'}</div>`:
+  F.shops.length?`<div class="empty le"><div class="ns">${fdQ?'没有找到「'+esc(fdQ)+'」。':'这一类还没有店。'}</div><div class="lebt"><div class="btn d s" data-gen>${busy.food?'生成中…':'找找附近的店'}</div></div></div>`:emptyGen('delivery','还没有店铺。<br>看看他常点哪几家。','看看他常点的','food')}<div style="height:110px"></div></div>${fBar()}`;
+ on(E,'[data-closeapp]',closeApp);on(E,'[data-addr]',addrForm);on(E,'[data-ord]',openOrders);on(E,'[data-gen]',()=>genFood(fdCat,fdQ));on(E,'[data-qx]',()=>{fdQ='';refreshLife()});on(E,'[data-ck]',foodCheckout);
+ $$('[data-cat]',E).forEach(c=>c.onclick=()=>{fdCat=fdCat===c.dataset.cat?'':c.dataset.cat;refreshLife()});
+ const q=$('[data-q]',E);q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){fdQ=q.value.trim();q.blur();refreshLife();if(fdQ&&!S.L.food.shops.some(s=>(s.name+s.menu.map(m=>m.name).join('')).includes(fdQ)))genFood('',fdQ)}};
+ $$('[data-s]',E).forEach(d=>{const s=F.shops.find(x=>x.id===d.dataset.s);d.onclick=()=>openFshop(s.id);longPress(d,()=>actions([{t:'删除这家店',ic:'trash',dz:true,fn:()=>{F.shops=F.shops.filter(x=>x!==s);F.cart=F.cart.filter(c=>c.sid!==s.id);save();refreshLife()}}]))})}
+function addrForm(){form({cap:'address',title:'收货地址',fields:[{k:'a',label:'地址',val:S.L.food.addr,ph:'比如：海边小屋 · 3 号'}],onok:v=>{S.L.food.addr=v.a;save();refreshLife()}})}
+function openFshop(id){lifePush(E=>{const F=S.L.food;const s=F.shops.find(x=>x.id===id);if(!s){pop();return}
+ E.innerHTML=subHead('store')+`<div class="scroll" data-sc style="flex:1"><div class="photo fsb" style="${bg(s.pic)}"></div><div class="pad24"><div class="ns" style="font-size:26px;margin-top:16px">${esc(s.name)}</div><div class="g" style="font-size:13px;margin-top:6px">${s.rating} · 月售 ${s.sales} · ${s.mins} 分钟 · ${esc(s.cat)}</div><div class="ftg" style="margin-top:10px">${(s.tags||[]).map(t=>`<i>${esc(t)}</i>`).join('')}</div>
+ ${s.why?`<div class="swhy">${s.cid?mono(C(s.cid)||{name:'?'},'xav'):''}<div><b>${esc(whoName(s.cid)||'推荐')}</b>${esc(s.why)}</div></div>`:''}<div class="cap" style="margin:22px 0 4px">菜单</div>
+ ${s.menu.map(m=>{const c=F.cart.find(x=>x.sid===id&&x.mid===m.id);return `<div class="fm" data-m="${m.id}"><div class="mt"><b>${esc(m.name)}</b><span>${esc(m.desc||'')}</span><em>¥${money(m.price).replace(/\.00$/,'')}</em></div><div class="step">${c?`<span data-d>${I('minus','width:14px;height:14px')}</span><b>${c.qty}</b>`:''}<span data-a class="pl">${I('plus','width:14px;height:14px;stroke:#fff')}</span></div></div>`}).join('')}</div><div style="height:120px"></div></div>${fBar()}`;
+ bindHead(E);on(E,'[data-ck]',foodCheckout);
+ $$('[data-m]',E).forEach(r=>{const mid=r.dataset.m;on(r,'[data-a]',()=>fAdd(id,mid,1));on(r,'[data-d]',()=>fAdd(id,mid,-1))})})}
+function foodCheckout(){const L=fCart();if(!L.length)return;const total=L.reduce((a,x)=>a+x.m.price*x.c.qty,0);const shops=[...new Set(L.map(x=>x.sh.name))];
+ const s=openSheet(`<div class="sh"><div class="cap">checkout</div><div class="ns">确认订单</div></div><div class="sc pad24"><div class="kv" data-ad><span>送至</span><span>${esc(S.L.food.addr||'未设置，轻点填写')}</span></div>${L.map(x=>`<div class="kv ro"><span>${esc(x.m.name)} ×${x.c.qty}</span><span>¥${money(x.m.price*x.c.qty)}</span></div>`).join('')}<div class="kv ro"><span>配送费</span><span>¥0.00</span></div><div class="kv ro"><span>合计</span><span style="font-weight:600">¥${money(total)}</span></div><div class="g" style="font-size:12px;margin-top:10px">钱包余额 ¥${money(S.L.wallet.bal)}</div></div>
+ <div class="ft"><div class="btn o" data-g>送给…</div><div class="btn d" data-ok>给自己点</div></div>`);
+ $('[data-ad]',s).onclick=()=>{closeSheet();setTimeout(addrForm,80)};
+ const done=to=>{if(checkout('food',L.map(x=>({name:x.m.name,price:x.m.price,qty:x.c.qty})),total,to,{shop:shops.join('、'),addr:to?'':S.L.food.addr})){S.L.food.cart=[];save();refreshLife()}};
+ $('[data-ok]',s).onclick=()=>{if(!S.L.food.addr){toast('先填写收货地址');return}closeSheet();done(null)};
+ $('[data-g]',s).onclick=()=>{closeSheet();setTimeout(()=>pickRole('送给',r=>done(r.id)),80)}}
+async function genFood(cat,q){const j=await gen('food',`生成 4 家外卖店，是角色们常点或推荐的${cat?`，类别都是「${cat}」`:''}${q?`，和「${q}」相关`:''}。返回 JSON 数组：{"name":"店名","cat":"面食、咖啡、轻食、甜点 之一","rating":4.8,"sales":数字,"mins":数字,"tags":["满30减5 这类优惠，1-2 个"],"pic":"配图名","who":"常点这家的角色名","why":"角色的一句话","menu":[{"name":"菜名","price":数字,"desc":"一句描述"}，4-6 个]}`,{max:2000});
+ const a=arr(j,'shops');if(!a||!a.length)return;
+ const items=a.slice(0,6).map(x=>{const c=roleBy(x.who);const ct=FCATS.map(f=>f[0]).includes(x.cat)?x.cat:(cat||'轻食');return{id:uid(),name:str(x.name,20)||'小店',cat:ct,rating:Math.min(5,Math.max(3.5,+x.rating||4.7)).toFixed(1),sales:Math.max(10,Math.round(+x.sales||500)),mins:Math.max(10,Math.round(+x.mins||25)),tags:(Array.isArray(x.tags)?x.tags:[]).map(t=>str(t,10)).filter(Boolean).slice(0,2),pic:bpic(x.pic,x.name),cid:c?c.id:null,why:str(x.why,80),
+  menu:(Array.isArray(x.menu)?x.menu:[]).slice(0,8).map(m=>({id:uid(),name:str(m&&m.name,20)||'招牌',price:Math.max(1,Math.round((+(m&&m.price)||18)*100)/100),desc:str(m&&m.desc,40)}))}}).filter(s=>s.menu.length);
+ S.L.food.shops=items.concat(S.L.food.shops).slice(0,60);save();refreshLife();toast('找到 '+items.length+' 家店',1400)}
+
+/* ---- 浏览器 ---- */
+function openBrowser(){lifeOpen(rBrowser)}
+function rBrowser(E){const W=S.L.web;
+ E.innerHTML=`${SB()}<div class="tbk"><div class="bkb tap" data-closeapp>${I('back')}<span>主屏</span></div></div><div class="scroll lsc" data-sc><div class="bwm">zolie<i>.</i> search</div><div class="it g bsub">look up anything, quietly.</div>
+ <div class="bpill">${I('search','width:18px;height:18px;stroke:#999')}<input data-q placeholder="搜索或输入网址" enterkeyhint="search"></div>
+ <div class="cap" style="padding:30px 28px 12px">收藏</div><div class="bfav">${W.favs.map(f=>`<div data-f="${f.id}"><div class="ic ns">${esc(f.label||f.name.slice(0,1))}</div>${esc(f.name)}</div>`).join('')}<div data-addf><div class="ic">${I('plus','stroke:#bbb')}</div>添加</div></div>
+ <div class="cap" style="padding:30px 28px 4px;display:flex;justify-content:space-between"><span>最近</span>${W.hist.length?'<span data-clr style="cursor:pointer">清除</span>':''}</div>
+ <div class="bhist">${W.hist.map(h=>`<div data-h="${h.id}"><span>${esc(h.q)}</span><em>${fmtTime(h.ts)}</em></div>`).join('')||'<div class="g" style="font-size:13px;border:none">还没有搜索记录。</div>'}</div><div class="lend"></div></div>`;
+ on(E,'[data-closeapp]',closeApp);
+ const q=$('[data-q]',E);q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){const v=q.value.trim();if(!v)return;q.value='';q.blur();webSearch(v)}};
+ on(E,'[data-clr]',()=>confirmSheet('history','清除搜索记录？','收藏不会受影响。','清除',()=>{W.hist=[];save();refreshLife()}));
+ on(E,'[data-addf]',()=>form({cap:'bookmark',title:'添加收藏',fields:[{k:'name',label:'名字',ph:'比如：天气'},{k:'q',label:'打开时搜索',ph:'比如：今天海边的天气'},{k:'label',label:'图标字 · 一个字',ph:'自动',max:1}],onok:v=>{if(!v.name||!v.q){toast('名字和搜索内容都要填');return false}W.favs.push({id:uid(),name:v.name.slice(0,6),q:v.q,label:v.label||v.name.slice(0,1)});save();refreshLife()}}));
+ $$('[data-f]',E).forEach(d=>{const f=W.favs.find(x=>x.id===d.dataset.f);d.onclick=()=>webSearch(f.q,f.res?f:null);longPress(d,()=>actions([{t:'移除收藏',ic:'trash',dz:true,fn:()=>{W.favs=W.favs.filter(x=>x!==f);save();refreshLife()}}],f.name))});
+ $$('[data-h]',E).forEach(d=>{const h=W.hist.find(x=>x.id===d.dataset.h);d.onclick=()=>webOpen(h);longPress(d,()=>actions([{t:'删除这条记录',ic:'trash',dz:true,fn:()=>{W.hist=W.hist.filter(x=>x!==h);save();refreshLife()}}]))})}
+function webSearch(q,cached){const W=S.L.web;const ex=cached||W.hist.find(h=>h.q===q&&h.res);if(ex&&ex.res){const h={id:uid(),q,ts:Date.now(),res:ex.res};W.hist=[h,...W.hist.filter(x=>x.q!==q)].slice(0,40);save();webOpen(h);return}
+ if(!apiReady()){toast('请先在 设置 → API 中连接');return}
+ const h={id:uid(),q,ts:Date.now(),res:null};webOpen(h);
+ (async()=>{const j=await gen('web',`${S.me.name} 在手机浏览器里搜索：「${q}」。生成一个仿真的搜索结果页。返回 JSON：{"answer":"顶部的简短摘要，2-3 句","results":[{"title":"网页标题","site":"网站名或域名","snippet":"摘要 1-2 句"}，5-6 条]}。像真实的网页结果；如果和角色们的生活有自然的关联，可以带一点，但不要生硬。`,{max:1400,quiet:true,needRoles:false});
+  const a=arr(j,'results');if(!a){h.err=true;refreshLife();return}h.res={answer:str(j.answer,400),results:a.slice(0,8).map(r=>({title:str(r.title,60),site:str(r.site,30),snippet:str(r.snippet,160)}))};
+  W.hist=[h,...W.hist.filter(x=>x.q!==q)].slice(0,40);W.favs.forEach(f=>{if(f.q===q)f.res=h.res});save();refreshLife()})()}
+function webOpen(h){lifePush(E=>{const W=S.L.web;const fav=W.favs.find(f=>f.q===h.q);const r=h.res;
+ E.innerHTML=`${SB()}<div class="bres"><div class="ib" data-back>${I('back')}</div><div class="bpill sm">${I('search','width:16px;height:16px;stroke:#999')}<input data-q value="${esc(h.q)}" enterkeyhint="search"></div><div class="ib" data-fav>${I('star',fav?'fill:#111':'')}</div></div>
+ <div class="scroll" data-sc style="flex:1">${!r?`<div class="empty"><div class="cap">${h.err?'failed':'searching'}</div><div class="ns">${h.err?'没有搜到，<span data-retry style="text-decoration:underline;cursor:pointer">再试一次</span>':'正在搜索「'+esc(h.q)+'」…'}</div></div>`:
+ `${r.answer?`<div class="bans"><div class="cap">摘要</div><div>${esc(r.answer)}</div></div>`:''}${r.results.map((x,i)=>`<div class="bitem" data-i="${i}"><span class="g">${esc(x.site)}</span><b>${esc(x.title)}</b><div>${esc(x.snippet)}</div></div>`).join('')}`}<div class="lend"></div></div>`;
+ bindHead(E);on(E,'[data-retry]',()=>{pop();webSearch(h.q)});
+ const q=$('[data-q]',E);q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){const v=q.value.trim();if(v&&v!==h.q){pop();webSearch(v)}q.blur()}};
+ on(E,'[data-fav]',()=>{if(fav){W.favs=W.favs.filter(f=>f!==fav);toast('已取消收藏',1000)}else{W.favs.push({id:uid(),name:h.q.slice(0,6),q:h.q,label:h.q.slice(0,1),res:h.res});toast('已加入收藏',1000)}save();refreshLife()});
+ $$('[data-i]',E).forEach(d=>d.onclick=()=>webPage(h,+d.dataset.i))})}
+function webPage(h,i){const x=h.res.results[i];lifePush(E=>{const pg=x.page;
+ E.innerHTML=subHead(x.site||'page')+`<div class="scroll" data-sc style="flex:1"><div class="pad24"><div class="g" style="font-size:12px">${esc(x.site)}</div><div class="ns" style="font-size:24px;line-height:1.4;margin:8px 0 16px">${esc(x.title)}</div>
+ ${pg?pg.map(p=>`<p class="bp">${esc(p)}</p>`).join(''):`<div class="g" style="font-size:14px;line-height:1.8">${busy['wp'+h.id+i]?'正在打开网页…':esc(x.snippet)}</div>`}</div><div class="lend"></div></div>`;bindHead(E)});
+ if(!x.page&&apiReady())(async()=>{const j=await gen('wp'+h.id+i,`搜索「${h.q}」后，打开了网页《${x.title}》（${x.site}），摘要：${x.snippet}。写出这个网页的正文。返回 JSON：{"paragraphs":["段落",3-6 段]}`,{max:1400,quiet:true,needRoles:false});
+  const a=arr(j,'paragraphs');if(a){x.page=a.map(p=>str(p,600)).filter(Boolean);save();refreshLife()}})()}
+
+/* ---- 备忘录 ---- */
+function openMemo(){lifeOpen(rMemo)}
+function rMemo(E){const L=S.L.memos.slice().sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.upd-a.upd);
+ E.innerHTML=appHead('memo · '+L.length,'备忘录',`<div class="ib" data-new>${I('plus')}</div>`)+`<div class="scroll lsc" data-sc>${L.length?`<div class="lst">${L.map(m=>{const first=(m.body||'').split('\n').find(Boolean)||(m.items||[]).map(i=>i.t).join('，')||'没有内容';return `<div class="mmo" data-m="${m.id}"><div class="mt"><b>${m.pin?I('pin','width:13px;height:13px;vertical-align:-1px;margin-right:3px'):''}${esc(m.title||'无标题')}</b><span>${fmtTime(m.upd)}  ${esc(first)}</span></div>${m.img?`<div class="photo" style="${bg(m.img)}"></div>`:''}</div>`}).join('')}</div>`:emptyGen('memo','还没有备忘录。<br>记下关于他的小事。','新建备忘录','memo_x')}<div class="lend"></div></div>`;
+ bindHead(E);const nw=()=>{const m={id:uid(),title:'',body:'',items:[],img:null,ts:Date.now(),upd:Date.now()};S.L.memos.push(m);save();openMemoEd(m.id,true)};on(E,'[data-new]',nw);on(E,'[data-gen]',nw);
+ $$('[data-m]',E).forEach(r=>{const m=S.L.memos.find(x=>x.id===r.dataset.m);r.onclick=()=>openMemoEd(m.id);longPress(r,()=>actions([{t:m.pin?'取消置顶':'置顶',ic:'pin',fn:()=>{m.pin=!m.pin;save();refreshLife()}},{t:'删除备忘录',ic:'trash',dz:true,fn:()=>memoDel(m)}],m.title||'无标题'))})}
+function memoDel(m){S.L.memos=S.L.memos.filter(x=>x!==m);if(m.img&&!imgUsed(m.img))delImg(m.img);save();refreshLife()}
+function openMemoEd(id,isNew){let built=false;lifePush((E,p)=>{const m=S.L.memos.find(x=>x.id===id);if(!m){return}
+ if(built&&!p.force){const b=$('[data-busy]',E);if(b)b.textContent=busy['memo'+id]?'正在补充…':'';return}built=true;p.force=false;
+ E.innerHTML=`${SB()}<div class="hdr"><div class="ib" data-back>${I('back')}</div><span class="cap" data-busy>${busy['memo'+id]?'正在补充…':''}</span><div class="tbt" data-done>完成</div></div>
+ <div class="scroll" data-sc style="flex:1"><div class="pad24 med"><div class="cap">${new Date(m.ts).getMonth()+1} 月 ${new Date(m.ts).getDate()} 日 · ${hm(m.ts)}</div>
+ <input class="ns mti" data-ti value="${esc(m.title)}" placeholder="标题"><textarea class="ns mbd" data-bd placeholder="写点什么…">${esc(m.body)}</textarea>
+ <div class="mck">${(m.items||[]).map(it=>`<div class="ci" data-it="${it.id}"><span class="cb ${it.done?'on':''}" data-tg>${it.done?I('check','stroke:#fff;width:12px;height:12px;stroke-width:2.6'):''}</span><input value="${esc(it.t)}" class="${it.done?'dn':''}" placeholder="清单项"></div>`).join('')}</div>
+ ${m.img?`<div class="photo mim" style="${bg(m.img)}" data-img></div>`:''}</div><div style="height:90px"></div></div>
+ <div class="mtool"><div class="ib" data-more>${I('lines')}</div><div class="ib" data-addimg>${I('img')}</div><div class="ib" data-addck>${I('checks')}</div><div class="ib" data-ai>${I('edit')}</div></div>`;
+ const touch=()=>{m.upd=Date.now();save()};
+ const ti=$('[data-ti]',E),bd=$('[data-bd]',E);const grow=()=>{bd.style.height='auto';bd.style.height=Math.max(120,bd.scrollHeight)+'px'};setTimeout(grow,0);
+ ti.oninput=()=>{m.title=ti.value;touch()};bd.oninput=()=>{m.body=bd.value;touch();grow()};
+ $$('[data-it]',E).forEach(r=>{const it=m.items.find(x=>x.id===r.dataset.it);const inp=$('input',r);inp.oninput=()=>{it.t=inp.value;touch()};inp.onblur=()=>{if(!inp.value.trim()){m.items=m.items.filter(x=>x!==it);touch();p.force=true;p.lr()}};
+  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addItem(m.items.indexOf(it)+1)}};
+  $('[data-tg]',r).onclick=()=>{it.done=!it.done;touch();p.force=true;p.lr()}});
+ function addItem(at){const it={id:uid(),t:'',done:false};m.items.splice(at==null?m.items.length:at,0,it);touch();p.force=true;p.lr();const n=$(`[data-it="${it.id}"] input`,E);if(n)n.focus()}
+ on(E,'[data-addck]',()=>addItem());
+ on(E,'[data-addimg]',async()=>{const f=await pickFile('image/*');if(!f)return;const old=m.img;m.img=await putImg(await fileToImg(f,1200));if(old&&!imgUsed(old))delImg(old);touch();p.force=true;p.lr()});
+ on(E,'[data-img]',()=>actions([{t:'查看图片',ic:'img',fn:()=>picViewer(m.img)},{t:'移除图片',ic:'trash',dz:true,fn:()=>{const k=m.img;m.img=null;if(!imgUsed(k))delImg(k);touch();p.force=true;p.lr()}}]));
+ on(E,'[data-more]',()=>actions([{t:m.pin?'取消置顶':'置顶',ic:'pin',fn:()=>{m.pin=!m.pin;touch()}},{t:'发给…',ic:'send',fn:()=>pickRole('发给',c=>{sendCard(c.id,{ic:'memo',tag:'备忘录',title:m.title||'无标题',sub:(m.body||'').replace(/\n/g,' ').slice(0,30)});toast('已发给 '+c.name)})},{t:'删除备忘录',ic:'trash',dz:true,fn:()=>{pop();memoDel(m)}}],m.title||'备忘录'));
+ on(E,'[data-ai]',()=>pickRole('让谁来补充',async c=>{const j=await gen('memo'+id,`这是 ${S.me.name} 的一条备忘录。标题「${m.title||'无标题'}」，内容：「${m.body||'（空）'}」，清单：${JSON.stringify((m.items||[]).map(i=>i.t))}。请以「${c.name}」的身份，在这条备忘录里补充几句（提醒、关于自己的小事、想一起做的事都可以），口吻贴合人设。返回 JSON：{"lines":["补充的正文，1-3 行"],"items":["新增的清单项，0-3 个"]}`,{max:500});
+  if(!j)return;const ls=(Array.isArray(j.lines)?j.lines:[]).map(x=>str(x,120)).filter(Boolean);const its=(Array.isArray(j.items)?j.items:[]).map(x=>str(x,40)).filter(Boolean);
+  if(ls.length)m.body=(m.body?m.body.replace(/\s+$/,'')+'\n':'')+ls.join('\n')+'\n—— '+c.name;its.forEach(t=>m.items.push({id:uid(),t,done:false}));touch();p.force=true;p.lr();toast(c.name+' 补充了几句',1400)}));
+ const leave=()=>{if(!m.title&&!m.body&&!(m.items||[]).length&&!m.img){S.L.memos=S.L.memos.filter(x=>x!==m);save()}};
+ on(E,'[data-back]',()=>{leave();pop()});on(E,'[data-done]',()=>{document.activeElement&&document.activeElement.blur();leave();pop()});
+ if(isNew){isNew=false;setTimeout(()=>ti.focus(),350)}})}
+
+/* ---- 日历 ---- */
+let calY,calM,calSel;
+function openCal(){const d=new Date();calY=d.getFullYear();calM=d.getMonth();calSel=ymd(d);lifeOpen(rCal)}
+function dayEvents(ds){const ev=S.L.events.filter(e=>e.date===ds);const md=ds.slice(5);S.contacts.forEach(c=>{if(c.bday&&c.bday.slice(5)===md)ev.push({id:'b'+c.id,bd:true,date:ds,time:'',title:c.name+' 的生日',note:'全天'})});return ev.sort((a,b)=>(a.time||'00:00').localeCompare(b.time||'00:00'))}
+function rCal(E){const first=new Date(calY,calM,1);const off=(first.getDay()+6)%7;const start=new Date(calY,calM,1-off);const today=ymd();const cells=[];const rows=Math.ceil((off+new Date(calY,calM+1,0).getDate())/7);
+ for(let i=0;i<rows*7;i++){const d=new Date(start);d.setDate(start.getDate()+i);cells.push(d)}
+ const sd=new Date(calSel+'T00:00');const ev=dayEvents(calSel);const lab=calSel===today?'今天 · 周'+WK[sd.getDay()]:`${sd.getMonth()+1} 月 ${sd.getDate()} 日 · 周${WK[sd.getDay()]}`;
+ E.innerHTML=appHead(`${calY} · ${MON[calM]}`,CNMON[calM],`<div class="ib" data-pv>${I('back')}</div><div class="ib" data-nx>${I('fwd')}</div>`)+`<div class="scroll lsc" data-sc>
+ <div class="cwk">${['一','二','三','四','五','六','日'].map(w=>`<span>${w}</span>`).join('')}</div>
+ <div class="cgr">${cells.map(d=>{const ds=ymd(d);const o=d.getMonth()!==calM;const has=dayEvents(ds).length;return `<div class="${o?'o':''} ${ds===calSel?'sel':''} ${ds===today?'td':''}" data-d="${ds}"><span>${d.getDate()}</span>${has?'<i></i>':''}</div>`}).join('')}</div>
+ <div class="cdh"><span>${lab}</span><div><span class="chip" data-add>＋ 新建</span><span class="chip" data-ai>${busy.cal?'补充中…':'让他补充'}</span></div></div>
+ ${ev.length?ev.map(e=>`<div class="cev ${e.done||e.bd?'dn':''}" data-e="${e.id}"><span class="tm">${e.time||'全天'}</span><div class="bx"><b>${esc(e.title)}</b><span>${e.done?'已完成':esc([e.note,e.cid?whoName(e.cid):''].filter(Boolean).join(' · '))}</span></div></div>`).join(''):'<div class="g" style="font-size:13px;padding:14px 24px">这一天没有安排。</div>'}<div class="lend"></div></div>`;
+ bindHead(E);
+ on(E,'[data-pv]',()=>{calM--;if(calM<0){calM=11;calY--}calSel=ymd(new Date(calY,calM,1));refreshLife()});on(E,'[data-nx]',()=>{calM++;if(calM>11){calM=0;calY++}calSel=ymd(new Date(calY,calM,1));refreshLife()});
+ $$('[data-d]',E).forEach(c=>c.onclick=()=>{calSel=c.dataset.d;const d=new Date(calSel+'T00:00');if(d.getMonth()!==calM){calM=d.getMonth();calY=d.getFullYear()}refreshLife()});
+ on(E,'[data-add]',()=>evForm());on(E,'[data-ai]',genCal);
+ $$('[data-e]',E).forEach(r=>{const e=S.L.events.find(x=>x.id===r.dataset.e);if(!e){r.onclick=()=>toast('生日来自联系人资料',1200);return}
+  r.onclick=()=>actions([{t:e.done?'标为未完成':'标为已完成',ic:'check',fn:()=>{e.done=!e.done;save();refreshLife()}},{t:'编辑',ic:'edit',fn:()=>evForm(e)},{t:'删除日程',ic:'trash',dz:true,fn:()=>{S.L.events=S.L.events.filter(x=>x!==e);save();refreshLife()}}],e.title)})}
+function evForm(e){const isNew=!e;form({cap:isNew?'new event':'edit',title:isNew?'新建日程':'编辑日程',okT:isNew?'添加':'保存',fields:[{k:'title',label:'标题',val:e&&e.title,ph:'比如：和他去看海'},{k:'date',label:'日期',type:'date',val:e?e.date:calSel},{k:'time',label:'时间',type:'time',val:e?e.time:'09:00'},{k:'note',label:'备注',val:e&&e.note,ph:'地点或备注'}],
+ onok:v=>{if(!v.title){toast('写个标题');return false}if(!/^\d{4}-\d{2}-\d{2}$/.test(v.date)){toast('选一个日期');return false}if(isNew)S.L.events.push({id:uid(),title:v.title,date:v.date,time:v.time,note:v.note,done:false});else Object.assign(e,v);calSel=v.date;const d=new Date(v.date+'T00:00');calY=d.getFullYear();calM=d.getMonth();save();refreshLife()}})}
+async function genCal(){const mm=`${calY}-${pad(calM+1)}`;const j=await gen('cal',`今天是 ${ymd()}。正在看 ${calY} 年 ${calM+1} 月的日历，选中的日期是 ${calSel}。请为这个月生成 3-5 个日程：角色们和 ${S.me.name} 之间的约定，或者角色提醒 ${S.me.name} 的事，贴合人设和关系。返回 JSON 数组：{"date":"YYYY-MM-DD，必须在 ${mm} 之内","time":"HH:MM","title":"日程标题，12 字内","note":"地点或备注，可空","who":"相关的角色名"}`,{max:800});
+ const a=arr(j,'events');if(!a)return;let n=0;const last=new Date(calY,calM+1,0).getDate();
+ a.slice(0,6).forEach(x=>{let d=str(x.date,10);if(!d.startsWith(mm))d=mm+'-'+pad(Math.min(last,Math.max(1,+String(x.date||'').slice(-2)||15)));if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return;const c=roleBy(x.who);const t=/^\d{1,2}:\d{2}$/.test(String(x.time||''))?String(x.time).padStart(5,'0'):'';
+  S.L.events.push({id:uid(),date:d,time:t,title:str(x.title,30)||'日程',note:str(x.note,40),cid:c?c.id:null,done:false});n++});save();refreshLife();toast('添加了 '+n+' 个日程',1400)}
+
+/* ---- 地图 ---- */
+let mapSel=null,mapNav=null;
+function openMap(){mapNav=null;if(!mapSel&&S.L.places[0])mapSel=S.L.places[0].id;lifeOpen(rMap)}
+const ME_PT=[110,560];
+function rMap(E){const P=S.L.places;const sel=P.find(p=>p.id===mapSel);const [mx,my]=ME_PT;
+ const path=sel?`M${mx} ${my} Q ${(mx+sel.x)/2-40} ${(my+sel.y)/2+30} ${sel.x} ${sel.y}`:'';
+ E.innerHTML=`<svg class="mapsvg" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice"><rect width="390" height="844" fill="#f5f5f5"/><path d="M0 650 C120 600 220 680 390 630 L390 844 L0 844Z" fill="#ececec"/>
+ <g stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round"><path d="M-10 200 L400 260"/><path d="M120 -10 L170 660"/><path d="M-10 420 C120 400 260 460 400 400"/><path d="M290 -10 L260 600"/></g>
+ <g stroke="#fff" stroke-width="6" fill="none"><path d="M-10 330 L400 350"/><path d="M50 -10 L80 640"/><path d="M220 100 L360 540"/><path d="M-10 520 L400 500"/></g>
+ <g fill="#ececec"><rect x="185" y="280" width="60" height="44" rx="4"/><rect x="90" y="440" width="54" height="50" rx="4"/><rect x="300" y="280" width="70" height="50" rx="4"/><rect x="190" y="530" width="50" height="40" rx="4"/></g>
+ ${P.filter(p=>p!==sel).map(p=>`<g data-pin="${p.id}" style="cursor:pointer"><circle cx="${p.x}" cy="${p.y}" r="9" fill="#fff" stroke="#111" stroke-width="1.2"/><circle cx="${p.x}" cy="${p.y}" r="3" fill="#111"/></g>`).join('')}
+ ${sel?`<path d="${path}" stroke="#111" stroke-width="3" fill="none" stroke-dasharray="1 7" stroke-linecap="round"/>
+ <g><rect x="${sel.x-(sel.name.length*13+24)/2}" y="${sel.y-52}" width="${sel.name.length*13+24}" height="28" rx="12" fill="#111"/><text x="${sel.x}" y="${sel.y-33}" fill="#fff" font-size="13" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif">${esc(sel.name)}</text><rect x="${sel.x-1}" y="${sel.y-24}" width="2" height="18" fill="#111"/><circle cx="${sel.x}" cy="${sel.y}" r="5" fill="#111"/></g>`:''}
+ <g data-me><circle cx="${mx}" cy="${my}" r="15" fill="#fff" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))"/><circle cx="${mx}" cy="${my}" r="6.5" fill="#111"/></g></svg>
+ ${SB()}<div class="mtop"><div class="ib mbk" data-closeapp>${I('back')}</div><div class="bpill mp">${I('search','width:18px;height:18px;stroke:#999')}<input data-q placeholder="搜索地点" enterkeyhint="search"></div></div>
+ <div class="mcard"><div class="gr"></div>${P.length>1?`<div class="mchips" data-sc>${P.map(p=>`<span class="chip ${p===sel?'on':''}" data-p="${p.id}">${esc(p.name)}</span>`).join('')}</div>`:''}
+ ${sel?(mapNav&&mapNav.id===sel.id?`<div class="ns" style="font-size:22px">${mapNav.done?'已到达 · ':'正在前往 · '}${esc(sel.name)}</div><div class="mnv"><i style="width:${mapNav.f*100}%"></i></div><div class="g" style="font-size:12.5px;margin-top:8px">${mapNav.done?'到了。':'剩余约 '+Math.max(1,Math.ceil(sel.walk*(1-mapNav.f)))+' 分钟 · 步行'}</div><div class="mbt"><div class="btn o" style="flex:1" data-stop>${mapNav.done?'好':'结束导航'}</div><div class="btn o" style="width:104px" data-sh>分享给他</div></div>`:
+ `<div class="mhd2"><div style="min-width:0"><div class="ns" style="font-size:22px">${esc(sel.name)}</div><div class="g" style="font-size:12.5px;margin-top:4px">步行 ${sel.walk} 分钟 · ${esc(sel.dist)} · ${esc(sel.hours)}</div></div><div class="mmin">${sel.walk}<span> min</span></div></div>
+ ${sel.why||sel.desc?`<div class="mwh">${sel.cid?`<b>${esc(whoName(sel.cid))}：</b>`:''}${esc(sel.why||sel.desc)}</div>`:''}<div class="mbt"><div class="btn d" style="flex:1" data-go>出发</div><div class="btn o" style="width:104px" data-sh>分享给他</div></div>`):
+ `<div class="ns" style="font-size:20px">地图上还没有标记的地方</div><div class="g" style="font-size:12.5px;margin-top:6px;line-height:1.6">搜索一个地点，或者看看他常去哪里。</div><div class="mbt"><div class="btn d" style="flex:1" data-gen>${busy.map?'生成中…':'看看他去过的地方'}</div></div>`}</div>`;
+ on(E,'[data-closeapp]',()=>{mapNav=null;closeApp()});on(E,'[data-gen]',()=>genPlaces(''));
+ const q=$('[data-q]',E);q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){const v=q.value.trim();if(!v)return;q.blur();const ex=S.L.places.find(p=>p.name.includes(v));if(ex){mapSel=ex.id;refreshLife()}else genPlaces(v)}};
+ $$('[data-p]',E).forEach(c=>{c.onclick=()=>{mapSel=c.dataset.p;mapNav=null;refreshLife()};longPress(c,()=>actions([{t:'删除这个地点',ic:'trash',dz:true,fn:()=>{S.L.places=S.L.places.filter(p=>p.id!==c.dataset.p);if(mapSel===c.dataset.p)mapSel=S.L.places[0]&&S.L.places[0].id;save();refreshLife()}}]))});
+ $$('[data-pin]',E).forEach(g=>g.onclick=()=>{mapSel=g.getAttribute('data-pin');mapNav=null;refreshLife()});
+ on(E,'[data-sh]',()=>pickRole('分享给',c=>{addMsg(c.id,{from:'me',type:'loc',text:sel.name});if(apiReady())requestReply(c.id);toast('已分享给 '+c.name)}));
+ on(E,'[data-go]',()=>{mapNav={id:sel.id,f:0,done:false};const t0=Date.now(),dur=9000;const tm=setInterval(()=>{if(!mapNav||mapNav.id!==sel.id||!E.isConnected){clearInterval(tm);return}mapNav.f=Math.min(1,(Date.now()-t0)/dur);
+   const t=mapNav.f,x0=ME_PT[0],y0=ME_PT[1],cx=(x0+sel.x)/2-40,cy=(y0+sel.y)/2+30;const px=(1-t)*(1-t)*x0+2*(1-t)*t*cx+t*t*sel.x,py=(1-t)*(1-t)*y0+2*(1-t)*t*cy+t*t*sel.y;
+   const me=$('[data-me]',E);if(me)me.setAttribute('transform',`translate(${px-x0} ${py-y0})`);const bar=$('.mnv i',E);if(bar)bar.style.width=t*100+'%';
+   if(t>=1){clearInterval(tm);mapNav.done=true;toast('已到达 '+sel.name);refreshLife()}},120);refreshLife()});
+ on(E,'[data-stop]',()=>{mapNav=null;refreshLife()});
+ if(mapNav&&mapNav.id===(sel&&sel.id)&&!mapNav.done){const t=mapNav.f,x0=ME_PT[0],y0=ME_PT[1],cx=(x0+sel.x)/2-40,cy=(y0+sel.y)/2+30;const px=(1-t)*(1-t)*x0+2*(1-t)*t*cx+t*t*sel.x,py=(1-t)*(1-t)*y0+2*(1-t)*t*cy+t*t*sel.y;$('[data-me]',E).setAttribute('transform',`translate(${px-x0} ${py-y0})`)}}
+async function genPlaces(q){const j=await gen('map',`${q?`${S.me.name} 在地图里搜索「${q}」。生成 1-3 个符合搜索的地点，最好和角色们有关`:`生成 3 个角色们常去、或者想带 ${S.me.name} 去的地方`}。返回 JSON 数组：{"name":"地点名，8 字内","desc":"类型 · 一句介绍","walk":步行分钟数,"dist":"850 m 这样的距离","hours":"营业至 20:00 或 全天开放","who":"相关的角色名","why":"角色的一句话"}`,{max:800});
+ const a=arr(j,'places');if(!a||!a.length)return;const spots=[[260,300],[320,200],[200,250],[300,420],[230,380],[160,300],[330,320]];
+ const items=a.slice(0,4).map((x,i)=>{const c=roleBy(x.who);const sp=spots[(S.L.places.length+i)%spots.length];return{id:uid(),name:str(x.name,10)||'某个地方',desc:str(x.desc,40),walk:Math.max(2,Math.min(90,Math.round(+x.walk||12))),dist:str(x.dist,12)||'1 km',hours:str(x.hours,16)||'全天开放',cid:c?c.id:null,why:str(x.why,80),x:sp[0]+(hash(x.name)%30)-15,y:sp[1]+(hash(x.desc)%30)-15,ts:Date.now()}});
+ S.L.places=items.concat(S.L.places).slice(0,20);mapSel=items[0].id;mapNav=null;save();refreshLife()}
+
+/* ---- wiring ---- */
+Object.assign(APPS.moments,{go:openMoments});Object.assign(APPS.xhs,{go:openXhs});Object.assign(APPS.video,{go:openVideo});Object.assign(APPS.album,{go:openAlbum});Object.assign(APPS.music,{go:openMusic});
+Object.assign(APPS.shop,{go:openShop});Object.assign(APPS.food,{go:openFood});Object.assign(APPS.cal,{go:openCal});Object.assign(APPS.map,{go:openMap});Object.assign(APPS.memo,{go:openMemo});Object.assign(APPS.wallet,{go:openWallet});
+DOCK[1][2]=openBrowser;DOCK[2][2]=openCamera;
+
 /* ============ update ============ */
 async function checkUpdate(manual){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return VER;const v=(await r.text()).trim();
  if(v&&/^\d{8}[a-z]*$/.test(v)&&v!==VER){if(sessionStorage.getItem('zolie.tried')===v&&!manual)return v;sessionStorage.setItem('zolie.tried',v);saveNow();toast('zolie. 已更新',1400);setTimeout(()=>location.replace(location.pathname+'?v='+v),1200)}return v}catch(e){if(manual)toast('无法检查更新');return VER}}
