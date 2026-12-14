@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261214f';
+const VER='20261214g';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -552,7 +552,8 @@ function lifePush(render,opts={}){const W=$('#win');const e=el('<div class="push
 function appHead(cap,title,right=''){return `${SB()}<div class="tbk"><div class="bkb tap" data-closeapp>${I('back')}<span>主屏</span></div></div><div class="ttl"><div><div class="cap" style="margin-bottom:6px">${cap}</div><h1>${title}</h1></div><div class="tr">${right}</div></div>`}
 function subHead(cap,right=''){return `${SB()}<div class="hdr"><div class="ib" data-back>${I('back')}</div><span class="cap">${cap}</span><div class="tr">${right||'<div style="width:40px"></div>'}</div></div>`}
 function bindHead(E){const b=$('[data-closeapp]',E);if(b)b.onclick=closeApp;const k=$('[data-back]',E);if(k)k.onclick=pop}
-function emptyGen(cap,line,btn,task,btn2){return `<div class="empty le"><div class="cap">${cap}</div><div class="ns">${line}</div><div class="lebt">${btn2?`<div class="btn o s" data-gen2>${btn2}</div>`:''}${btn?`<div class="btn d s" data-gen>${busy[task]?'生成中…':btn}</div>`:''}</div></div>`}
+const PREV={moments:1,xhs:1,video:1,album:1,shop:1,food:1,music:1,memo_x:1};
+function emptyGen(cap,line,btn,task,btn2){return `<div class="empty le">${PREV[task]?`<div class="lprev"><img src="prev_${task}.jpg?v=${VER}" alt="" loading="lazy"><span>预览</span></div>`:''}<div class="cap">${cap}</div><div class="ns">${line}</div><div class="lebt">${btn2?`<div class="btn o s" data-gen2>${btn2}</div>`:''}${btn?`<div class="btn d s" data-gen>${busy[task]?'生成中…':btn}</div>`:''}</div></div>`}
 function on(E,sel,fn){const n=$(sel,E);if(n)n.onclick=fn;return n}
 function pickRole(title,fn){const rs=roles();if(!rs.length){toast('先在 通信 里新建一个角色');return}if(rs.length===1){fn(rs[0]);return}actions(rs.map(c=>({t:c.name,ic:'user',fn:()=>fn(c)})),title)}
 function sendCard(cid,card,reply=true){addMsg(cid,Object.assign({from:'me',type:'card'},card));if(reply&&apiReady())requestReply(cid)}
