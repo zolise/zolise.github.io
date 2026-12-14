@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261214a';
+const VER='20261214b';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -494,7 +494,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkUpda
 let hiddenAt=0;setInterval(checkUpdate,5*60e3);setInterval(tick,1000*15);
 /* ============ boot ============ */
 (async function boot(){load();applyFont();await IDB.open();IMG=await IDB.all();renderLock();renderHome();tick();
- if(location.search.includes('v='))history.replaceState(null,'',location.pathname);
- const sp=$('#splash');setTimeout(()=>{sp.style.opacity=0;setTimeout(()=>sp.remove(),520)},1000);
+ const _q=location.search.includes('v=');if(_q)history.replaceState(null,'',location.pathname);
+ const sp=$('#splash');const quick=_q;const endSp=()=>{sp.style.opacity=0;setTimeout(()=>sp.remove(),520)};if(quick||!window.zSplash)setTimeout(endSp,300);else window.zSplash().then(endSp);
  checkUpdate();weather();genQuote(false);
  window.__z={S,openApp,openChat,unlock,openNC,renderHome,refreshAll}})();

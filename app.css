@@ -308,3 +308,5 @@ body.frame .sheet{border-radius:22px 22px 44px 44px}
 #call .pv{position:absolute;top:calc(var(--sb) + 14px);right:18px;width:92px;height:128px;border-radius:14px;background:#f4f4f4;display:none;align-items:center;justify-content:center}
 #call.video .pv{display:flex}
 #call.video{background:#fafafa}
+
+#splash canvas{width:100%;height:auto;max-height:100%;display:block}
