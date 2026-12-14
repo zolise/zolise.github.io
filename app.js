@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261214g';
+const VER='20261214h';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -511,8 +511,24 @@ lines:'<path d="M5 7h14M5 12h14M5 17h9"/>',checks:'<circle cx="8" cy="8" r="1"/>
 bowl:'<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M12 5v4"/>',cup:'<path d="M6 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2 2 0 0 1 0 4H17"/>',salad:'<circle cx="12" cy="12" r="7"/><path d="M8 12h8"/>',cake:'<path d="M5 18l7-13 7 13z"/>',
 nav:'<path d="M5 11.5l14-6.5-6.5 14-2-5.5z"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>'});
 function defL(){return{moments:[],xhs:[],videos:[],photos:[],songs:[],music:{recent:[]},shop:{items:[],banner:null,cart:[]},food:{addr:'',shops:[],cart:[]},orders:[],web:{hist:[],favs:[]},memos:[],events:[],places:[],wallet:{bal:0,tx:[]}}}
-function ensureL(){const d=defL();S.L=Object.assign(d,S.L||{});for(const k of ['music','shop','food','web','wallet'])S.L[k]=Object.assign(defL()[k],S.L[k]||{})}
-const PICS={sea:'海面与阴天',window:'白色窗边、纱帘和一杯水',cafe:'咖啡与报纸、大理石桌',paper:'一张白纸或文件夹',book:'床上摊开的书和眼镜',food:'一碗清汤面',mug:'窗边水泥台上的马克杯和柠檬',shirt:'叠好的白衬衫',street:'白墙小巷和单车'};
+function ensureL(){const d=defL();S.L=Object.assign(d,S.L||{});for(const k of ['music','shop','food','web','wallet'])S.L[k]=Object.assign(defL()[k],S.L[k]||{});seedL()}
+function seedL(){const L=S.L;if(L.seed1)return;L.seed1=1;const now=Date.now();const M=(a)=>a.map(([name,price,desc])=>({id:uid(),name,price,desc}));
+ if(!L.shop.items.length){L.shop.banner=L.shop.banner||{tag:'NEW IN',title:'冬日的白',sub:'基础款 · 满 299 减 30',pic:'b:sweater'};
+  L.shop.items=[['纯棉宽松白衬衫',189,'2k+','shirt'],['米白粗针织开衫',329,'860','sweater'],['羊毛混纺针织围巾',159,'1.2k','scarf'],['白瓷马克杯 350ml',58,'3k+','mug'],['无香大豆蜡香薰蜡烛',69,'1.5k','candle'],['纯棉加厚浴巾两条装',89,'5k+','towel'],['华夫格居家拖鞋',49,'2k+','slippers'],['素色帆布托特包',79,'960','tote'],['白色硬壳笔记本 A5',32,'4k+','notebook'],['亚麻书衣',39,'420','book'],['白色信纸一套',25,'780','paper']].map(([name,price,sold,p])=>({id:uid(),name,price,sold,pic:'b:'+p,cid:null,why:'',q:''}))}
+ if(!L.food.shops.length){L.food.shops=[
+  {name:'一碗清汤',cat:'面食',rating:'4.9',sales:1200,mins:25,tags:['满 30 减 5','免配送费'],pic:'b:food',why:'汤头清淡，加班夜宵常点',menu:M([['清汤面',24,'青菜、溏心蛋'],['葱油拌面',18,'小份'],['番茄牛腩面',32,'慢炖三小时'],['卤蛋',4,'']])},
+  {name:'老街手工水饺',cat:'面食',rating:'4.8',sales:2300,mins:30,tags:['满 40 减 8'],pic:'b:dumpling',why:'现包现煮',menu:M([['猪肉白菜水饺 15 只',22,''],['三鲜水饺 15 只',28,'虾仁、韭菜、鸡蛋'],['酸汤水饺',26,'微辣'],['拍黄瓜',10,'']])},
+  {name:'小份盖饭',cat:'面食',rating:'4.7',sales:1800,mins:28,tags:['新客立减 6'],pic:'b:rice',why:'一个人吃刚好',menu:M([['红烧牛肉饭',29,'加一只煎蛋'],['照烧鸡腿饭',26,''],['番茄炒蛋饭',18,''],['例汤',5,'']])},
+  {name:'安静咖啡',cat:'咖啡',rating:'4.8',sales:860,mins:18,tags:['新客立减 8'],pic:'b:cafe',why:'靠窗位置的那家',menu:M([['拿铁',28,'燕麦奶可选'],['美式',22,''],['生椰拿铁',30,''],['热可可',26,'']])},
+  {name:'白日面包房',cat:'甜点',rating:'4.9',sales:640,mins:22,tags:['满 50 减 10'],pic:'b:bakery',why:'早上八点出炉',menu:M([['黄油可颂',16,''],['伯爵奶茶',19,'少糖可选'],['肉桂卷',18,''],['海盐卷',12,'']])},
+  {name:'草莓与奶油',cat:'甜点',rating:'4.8',sales:520,mins:26,tags:['免配送费'],pic:'b:cake',why:'',menu:M([['草莓奶油切块',32,''],['巴斯克芝士',28,''],['提拉米苏',30,''],['热牛奶',12,'']])},
+  {name:'绿碗轻食',cat:'轻食',rating:'4.7',sales:990,mins:20,tags:['满 35 减 6'],pic:'b:salad',why:'低脂、份量足',menu:M([['鸡胸牛油果沙拉',36,'油醋汁'],['三文鱼波奇饭',42,''],['烤蔬菜碗',29,''],['冷萃茶',12,'']])}
+ ].map(x=>Object.assign({id:uid(),cid:null},x))}
+ if(!L.videos.length){L.videos=[['海边散步的人','十一点的海，没什么浪。','原声 · 海浪','sea',24000,[['路过','好安静'],['小鱼','想去海边了']]],['一人食日记','下雪天就该吃饺子','原声','dumpling',8600,[['阿冬','醋要多放']]],['白日面包房','今天的可颂出炉了','Slow Afternoon','bakery',3200,[]],['巷子里','白墙、单车、下午三点','原声 · 风','street',5100,[['橘子','这是哪里']]],['房间改造','把房间刷成白色之后','白日梦','window',12000,[]],['周末读书','周日不出门的一天','原声','book',2700,[]]].map(([author,cap,music,p,likes,c],i)=>({id:uid(),cid:null,author,cap,music,pic:'b:'+p,likes,liked:false,comments:c.map(([who,text])=>({who,text})),shares:0,ts:now-i*36e5}))}
+ if(!L.xhs.length){L.xhs=[['把房间刷成白色之后，早晨变得很慢','刷墙用了两个周末。现在每天醒来，光是软的。','window','白日',['日常'],2100],['城里最安静的咖啡店，我私藏了','靠窗那张大理石桌，下午三点的光最好。','cafe','咖啡地图',['咖啡'],964],['一人食 · 清汤面','清汤、青菜、一点点辣油。十分钟搞定。','food','林一',['美食'],388],['冬天的白色衣橱','一件白衬衫，一件米白开衫，够穿一整个冬天。','sweater','衣橱小记',['穿搭'],1500],['睡前香薰推荐','无香的大豆蜡，点着只是为了那一点光。','candle','夜读',['好物'],720],['周日不出门书单','三本，适合窝在床上。','book','读书的猫',['读书'],1400]].map(([title,body,p,author,tags,likes],i)=>({id:uid(),title,body,pic:'b:'+p,author,cid:null,follow:false,near:false,tags,likes,liked:false,saved:false,comments:[],ts:now-i*37e5}))}
+}
+
+const PICS={sea:'海面与阴天',window:'白色窗边、纱帘和一杯水',cafe:'咖啡与报纸、大理石桌',paper:'一张白纸或文件夹',book:'床上摊开的书和眼镜',food:'一碗清汤面',mug:'窗边水泥台上的马克杯和柠檬',shirt:'叠好的白衬衫',street:'白墙小巷和单车',towel:'叠好的白毛巾',candle:'白色香薰蜡烛',scarf:'灰色针织围巾',notebook:'白色笔记本和笔',slippers:'白色居家拖鞋',tote:'米白帆布包',sweater:'米白针织毛衣',dumpling:'一盘饺子',salad:'鸡肉牛油果沙拉',cake:'草莓奶油蛋糕',rice:'牛肉盖饭',bakery:'可颂和奶茶'};
 const PICK=Object.keys(PICS);
 const CNMON=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
 function hash(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)}
@@ -552,8 +568,7 @@ function lifePush(render,opts={}){const W=$('#win');const e=el('<div class="push
 function appHead(cap,title,right=''){return `${SB()}<div class="tbk"><div class="bkb tap" data-closeapp>${I('back')}<span>主屏</span></div></div><div class="ttl"><div><div class="cap" style="margin-bottom:6px">${cap}</div><h1>${title}</h1></div><div class="tr">${right}</div></div>`}
 function subHead(cap,right=''){return `${SB()}<div class="hdr"><div class="ib" data-back>${I('back')}</div><span class="cap">${cap}</span><div class="tr">${right||'<div style="width:40px"></div>'}</div></div>`}
 function bindHead(E){const b=$('[data-closeapp]',E);if(b)b.onclick=closeApp;const k=$('[data-back]',E);if(k)k.onclick=pop}
-const PREV={moments:1,xhs:1,video:1,album:1,shop:1,food:1,music:1,memo_x:1};
-function emptyGen(cap,line,btn,task,btn2){return `<div class="empty le">${PREV[task]?`<div class="lprev"><img src="prev_${task}.jpg?v=${VER}" alt="" loading="lazy"><span>预览</span></div>`:''}<div class="cap">${cap}</div><div class="ns">${line}</div><div class="lebt">${btn2?`<div class="btn o s" data-gen2>${btn2}</div>`:''}${btn?`<div class="btn d s" data-gen>${busy[task]?'生成中…':btn}</div>`:''}</div></div>`}
+function emptyGen(cap,line,btn,task,btn2){return `<div class="empty le"><div class="cap">${cap}</div><div class="ns">${line}</div><div class="lebt">${btn2?`<div class="btn o s" data-gen2>${btn2}</div>`:''}${btn?`<div class="btn d s" data-gen>${busy[task]?'生成中…':btn}</div>`:''}</div></div>`}
 function on(E,sel,fn){const n=$(sel,E);if(n)n.onclick=fn;return n}
 function pickRole(title,fn){const rs=roles();if(!rs.length){toast('先在 通信 里新建一个角色');return}if(rs.length===1){fn(rs[0]);return}actions(rs.map(c=>({t:c.name,ic:'user',fn:()=>fn(c)})),title)}
 function sendCard(cid,card,reply=true){addMsg(cid,Object.assign({from:'me',type:'card'},card));if(reply&&apiReady())requestReply(cid)}
