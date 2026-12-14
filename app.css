@@ -317,3 +317,9 @@ body.frame .sheet{border-radius:22px 22px 44px 44px}
 .bkb svg.i{width:22px;height:22px}
 .tbk+.ttl,.tbk+div .ttl{padding-top:2px}
 body.mobile .hi{display:none}
+
+#nc{box-shadow:none}
+#nc.on,#nc.open,#nc[style*="translateY(0"]{box-shadow:0 10px 30px rgba(0,0,0,.06)}
+body.mobile #phone{--sb:env(safe-area-inset-top)}
+body.mobile .ttl,body.mobile #home .hd{padding-top:6px}
+body.mobile .tbk{padding-top:0}
