@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261214b';
+const VER='20261214c';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -277,6 +277,7 @@ function renderWin(){const W=$('#win');const keep=stack.map(p=>p.el);W.innerHTML
  renderTab();bringHiTop()}
 function bringHiTop(){const W=$('#win');const hi=$('.hi',W),hz=$('.hiz',W);W.appendChild(hi);W.appendChild(hz)}
 function renderTab(){const T=$('#win .tabc');if(!T)return;[renderMsgs,renderContacts,renderArchive,renderMe][tabIdx](T);
+ const _sb=T.querySelector('.sb');if(_sb){const w=_sb.parentElement;if(!(w.nextElementSibling&&w.nextElementSibling.classList.contains('tbk'))){w.insertAdjacentHTML('afterend',`<div class="tbk"><div class="bkb tap" data-closeapp>${I('back')}<span>主屏</span></div></div>`);w.nextElementSibling.querySelector('[data-closeapp]').onclick=closeApp}}
  $$('#win .tab [data-t]').forEach(d=>{const i=+d.dataset.t;d.classList.toggle('on',i===tabIdx);const b=d.querySelector('.badge');const u=totalUnread();if(i===0){if(u&&!b)d.insertAdjacentHTML('beforeend',`<span class="badge">${u}</span>`);else if(b){if(u)b.textContent=u;else b.remove()}}})}
 function push(render,opts={}){const W=$('#win');const e=el(`<div class="push"></div>`);W.appendChild(e);const p={el:e,render,...opts};stack.push(p);render(e);bringHiTop();
  requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('on')));return p}

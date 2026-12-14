@@ -310,3 +310,10 @@ body.frame .sheet{border-radius:22px 22px 44px 44px}
 #call.video{background:#fafafa}
 
 #splash canvas{width:100%;height:auto;max-height:100%;display:block}
+
+.tbk{flex:none;padding:2px 12px 0;display:flex;align-items:center;height:38px}
+.bkb{display:flex;align-items:center;gap:2px;height:36px;padding:0 10px 0 4px;border-radius:18px;font-size:14px;color:#111;cursor:pointer}
+.bkb:active{background:#f2f2f2}
+.bkb svg.i{width:22px;height:22px}
+.tbk+.ttl,.tbk+div .ttl{padding-top:2px}
+body.mobile .hi{display:none}
