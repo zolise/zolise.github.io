@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261214e';
+const VER='20261214f';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -843,7 +843,7 @@ function openCart(){lifePush(E=>{const SH=S.L.shop;const lines=SH.cart.map(c=>({
  const L=()=>lines.map(x=>({name:x.it.name,price:x.it.price,qty:x.c.qty}));
  on(E,'[data-pay]',()=>confirmSheet('checkout','支付 ¥'+money(total)+'？','从 zolie. 钱包扣款。','支付',()=>{if(checkout('shop',L(),total,null)){SH.cart=[];save();refreshLife()}}));
  on(E,'[data-gift]',()=>pickRole('送给',r=>{if(checkout('shop',L(),total,r.id)){SH.cart=[];save();refreshLife()}}))})}
-async function genShop(q){const j=await gen('shop',`生成 6 件商品，是角色们最近在看、想买、或会推荐给 ${S.me.name} 的东西${q?`，都和搜索词「${q}」相关`:''}；再给一个首页横幅。价格要真实合理。返回 JSON：{"banner":{"tag":"NEW IN 这样的英文短标签","title":"横幅标题，4-6 字","sub":"一句副标题","pic":"配图名"},"items":[{"name":"商品名，14 字内","price":数字,"sold":"已售数量如 2k+","pic":"配图名","who":"推荐它的角色名","why":"角色说的一句话：为什么想要或推荐"}]}`,{max:1400});
+async function genShop(q){const j=await gen('shop',`生成 6 件普通网店在卖的商品，给 ${S.me.name} 自己逛和买${q?`，都和搜索词「${q}」相关`:''}；再给一个首页横幅。如果有角色，最多 2 件可以附上某个角色的一句评价（who 填角色名，why 填那句话），其余商品 who 和 why 都填空字符串。价格要真实合理。返回 JSON：{"banner":{"tag":"NEW IN 这样的英文短标签","title":"横幅标题，4-6 字","sub":"一句副标题","pic":"配图名"},"items":[{"name":"商品名，14 字内","price":数字,"sold":"已售数量如 2k+","pic":"配图名","who":"角色名或空","why":"角色的一句评价或空"}]}`,{max:1400,needRoles:false});
  const a=arr(j,'items');if(!a||!a.length)return;
  const items=a.slice(0,8).map(x=>{const c=roleBy(x.who);return{id:uid(),name:str(x.name,30)||'一件东西',price:Math.max(1,Math.round((+x.price||99)*100)/100),sold:str(x.sold,8)||'100+',pic:bpic(x.pic,x.name),cid:c?c.id:null,why:str(x.why,120),q:q||''}});
  S.L.shop.items=items.concat(S.L.shop.items).slice(0,120);if(j.banner&&j.banner.title)S.L.shop.banner={tag:str(j.banner.tag,16),title:str(j.banner.title,12),sub:str(j.banner.sub,30),pic:bpic(j.banner.pic,j.banner.title)};
@@ -881,7 +881,7 @@ function foodCheckout(){const L=fCart();if(!L.length)return;const total=L.reduce
  const done=to=>{if(checkout('food',L.map(x=>({name:x.m.name,price:x.m.price,qty:x.c.qty})),total,to,{shop:shops.join('、'),addr:to?'':S.L.food.addr})){S.L.food.cart=[];save();refreshLife()}};
  $('[data-ok]',s).onclick=()=>{if(!S.L.food.addr){toast('先填写收货地址');return}closeSheet();done(null)};
  $('[data-g]',s).onclick=()=>{closeSheet();setTimeout(()=>pickRole('送给',r=>done(r.id)),80)}}
-async function genFood(cat,q){const j=await gen('food',`生成 4 家外卖店，是角色们常点或推荐的${cat?`，类别都是「${cat}」`:''}${q?`，和「${q}」相关`:''}。返回 JSON 数组：{"name":"店名","cat":"面食、咖啡、轻食、甜点 之一","rating":4.8,"sales":数字,"mins":数字,"tags":["满30减5 这类优惠，1-2 个"],"pic":"配图名","who":"常点这家的角色名","why":"角色的一句话","menu":[{"name":"菜名","price":数字,"desc":"一句描述"}，4-6 个]}`,{max:2000});
+async function genFood(cat,q){const j=await gen('food',`生成 4 家附近的外卖店，给 ${S.me.name} 自己点${cat?`，类别都是「${cat}」`:''}${q?`，和「${q}」相关`:''}。返回 JSON 数组：{"name":"店名","cat":"面食、咖啡、轻食、甜点 之一","rating":4.8,"sales":数字,"mins":数字,"tags":["满30减5 这类优惠，1-2 个"],"pic":"配图名","who":"如果有角色且这家是他常点的，填角色名，否则空","why":"一句店铺特点或角色的评价","menu":[{"name":"菜名","price":数字,"desc":"一句描述"}，4-6 个]}`,{max:2000,needRoles:false});
  const a=arr(j,'shops');if(!a||!a.length)return;
  const items=a.slice(0,6).map(x=>{const c=roleBy(x.who);const ct=FCATS.map(f=>f[0]).includes(x.cat)?x.cat:(cat||'轻食');return{id:uid(),name:str(x.name,20)||'小店',cat:ct,rating:Math.min(5,Math.max(3.5,+x.rating||4.7)).toFixed(1),sales:Math.max(10,Math.round(+x.sales||500)),mins:Math.max(10,Math.round(+x.mins||25)),tags:(Array.isArray(x.tags)?x.tags:[]).map(t=>str(t,10)).filter(Boolean).slice(0,2),pic:bpic(x.pic,x.name),cid:c?c.id:null,why:str(x.why,80),
   menu:(Array.isArray(x.menu)?x.menu:[]).slice(0,8).map(m=>({id:uid(),name:str(m&&m.name,20)||'招牌',price:Math.max(1,Math.round((+(m&&m.price)||18)*100)/100),desc:str(m&&m.desc,40)}))}}).filter(s=>s.menu.length);
