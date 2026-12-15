@@ -2386,3 +2386,13 @@ body{position:fixed;inset:0;width:100%}
 .o-mg{font-size:11px;letter-spacing:1px;color:#999;padding:16px 0 4px;text-transform:uppercase}
 .o-mg i{font-style:normal;color:#c4c4c4;margin-left:4px}
 .o-man .o-mn{color:#111}
+
+/* 20261215p full screen */
+html,body{min-height:100%;min-height:-webkit-fill-available}
+#phone{height:100vh;height:-webkit-fill-available;height:100dvh}
+body.frame #phone{height:844px}
+.zv-land .zv-lr{width:100vh;width:100dvh}
+body.frame .zv-land .zv-lr{width:844px}
+body.mobile.kb #phone{--sbot:0px}
+body.kb .hiz{pointer-events:none}
+body.mobile #zlgate{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
