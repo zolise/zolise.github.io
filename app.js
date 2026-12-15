@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261215b';
+const VER='20261215c';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -68,6 +68,9 @@ const ZO_PROMPT=`你是 zo，zolie. 里内置的使用帮助。zolie. 是一个�
 - 档案：每个角色一份纸质档案夹，点后面的档案夹把它抽到前面，点前面的纸可编辑 姓名/生日/关系/记忆/人设。“记忆”会一起发给 AI，帮助角色记得你们的事。
 - 我：修改自己的名字；API 设置（填 Base URL、API Key、模型名，可拉取模型列表、测试连接，兼容 OpenAI 格式的接口）；壁纸与主题（锁屏图片、主屏照片）；字体（标题宋体或黑体、聊天字号）；消息通知开关；夜间勿扰（22:00–07:00 不弹横幅）；锁屏密码；收藏；备份与导出（导出/导入 JSON 备份）；清除数据。
 - 生活类 app 的内容都由用户自己的 API 围绕角色生成，开始是空的，点“生成”类按钮（或右上角刷新）就会出现；长按一条内容可删除。
+- 查手机（主屏第二页，也可以从角色资料页、聊天信息进入）：每个角色有一部自己的手机（锁屏、多页主屏、小组件、可拖动排序、文件夹、壁纸主题字体），里面有微信、相册、备忘录、音乐、浏览器、购物、外卖、视频、小红书、日历、钱包、天气、时钟、文件、通讯录、地图、计算器、邮箱、私人空间。每个 app 第一次打开时用你的 API 按 TA 的人设、记忆、世界书和你们真实的聊天生成一次，之后一直保存，可以编辑删除。私人空间里上锁的内容要问 TA、聊得更久或等 TA 主动分享才能看。
+- 反查：角色可以在你授权的范围里看你手机里真实的内容（桌面、微信、相册、商店、外卖、视频/笔记、音乐、日历、备忘录、浏览器、文件、通讯录、地图）。权限中心按角色 × app 设置 未授权/只读/允许收藏/允许备注/允许共同编辑，可加 禁止修改/禁止删除，随时撤销。TA 在聊天里发查看请求卡片（同意/拒绝/只授权此项）；看过什么、做了什么都在访问记录里，可以撤销改动；TA 留下的收藏备注会带着 TA 的头像字。
+- 主动模式（聊天信息里，默认关闭）：打开后 zolie. 开着时 TA 偶尔会主动做一件事（发消息、发朋友圈、点赞、往自己手机里添东西、换壁纸、邀请你、请求反查），有频率、每日上限和安静时段。关闭时不会自动调用 API。聊天里也可以点「让 TA 用手机」手动触发。共同经历：聊天信息 → 共同经历，从真实记录里找建议，确认后 TA 会记得。
 - 游戏（主屏第二页）：游戏中心，有峡湾（5v5 推塔）、零点协议（战术射击）、孤岛余烬（百人生存）、软糖乐园（派对闯关）、月下密语（狼人杀）。可以拉通讯录里的角色组队开黑，对局是本地模拟的轻量玩法（摇杆移动、技能冷却、结算 KDA/MVP/段位），战绩和段位保存在本机。角色只有在你点「让 TA 说一句 / 说话 / 报点 / 发言」时才会用你的 API 说话，可以 ‹ › 切换版本、重 Roll、编辑、删除。
 - 世界书（主屏第二页）：把城市、店铺、人物、旧事写成条目，每条有关键词、优先级、插入位置（人设之前/之后），也可设为常驻。书可以全局生效或只绑定某些角色；书设置里有扫描深度、大小写、全词匹配、Token 预算、超出预算时的处理、递归扫描。点「让 TA 回复」或重 Roll 时，常驻条目和最近几条消息里提到关键词的条目会按优先级加进提示词。聊天信息里可以按聊天开关、添加书、看触发预览。支持导入导出 JSON（含 SillyTavern 世界书格式）、分类文件夹。
 - 朋友圈：朋友/最新/特别关心/我的；自己发（多图、视频、位置、@、#话题、可见范围、草稿、定时）；点赞、评论、回复、置顶评论、收藏、转发、编辑、删除。角色不会自动互动：点动态右下 … →「让 CHAR 点赞 / 评论」，或右上 ✦「让 CHAR 发朋友圈」，生成的内容都可以重 Roll。
@@ -6009,6 +6012,726 @@ function gwReplay(W){const log=W.log||[];const P=W.P;lifePush((E,p)=>{const nm=s
 APPS.game={n:'游戏',ic:'gm_pad',go:()=>gmOpen()};
 (function gmBoot(){const _l=load;load=function(){_l();try{gmEnsure()}catch(e){console.warn(e)}}})();
 window.__gm={gmOpen,gmLobby,gmHud,gmResult,gmWolfLobby,gwRoom,gmInvite,gmWardrobe,cur:()=>GMH.cur,pre:()=>GMH.pre,w:()=>GMH.w,ff(sec){const M=GMH.cur;if(!M)return false;for(let t=0;t<sec&&!M.ended;t+=.1)gmStep(M,.1);M.draw&&!M.ended&&M.draw();return M.ended}};
+
+/* ============ CP · 查 CHAR 手机 / 反查 USER 手机 / 主动模式 (cp1: core, state, shell) ============ */
+Object.assign(ICONS,{
+cp_phone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 5h3M11 18.5h2"/>',
+cp_eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+cp_mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M4 6.5l8 6 8-6"/>',
+cp_folder:'<path d="M3.5 6.5h6l2 2h9v10h-17z"/>',
+cp_cloud:'<path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5 4.25 4.25 0 0 0 7 18z"/>',
+cp_shield:'<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+cp_log:'<path d="M6 3.5h12v17H6z"/><path d="M9 8h6M9 11.5h6M9 15h4"/><circle cx="17.5" cy="17.5" r="3" fill="#fff"/><path d="M17.5 16v1.6l1 .8"/>',
+cp_spark:'<path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>',
+cp_hand:'<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10V6a1.5 1.5 0 0 1 3 0v7.5c0 4-2.5 7-6 7-2.5 0-4-1-5.5-3L3.8 13.6a1.5 1.5 0 0 1 2.4-1.8L8 14"/>',
+cp_drag:'<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
+cp_page:'<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M12 8v8M8 12h8"/>',
+cp_bat:'<rect x="3" y="8" width="16" height="8" rx="2"/><path d="M21 11v2"/>',
+cp_book:'<path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h11"/>'});
+const CP_PICS=Object.assign({},PICS,{mountain:'湖面倒映的雪山',snow:'雪后的小街',sunset:'海边日落',train:'火车窗外的田野',bedroom:'白色的卧室',cinema:'空着的电影院',bookstore:'旧书店的书架',camp:'露营的帆布包和折叠椅',plant:'窗边的龟背竹',latte:'拿铁和曲奇',cat:'窗边睡觉的猫',ramen:'一碗拉面',vinyl:'黑胶唱机',desk:'窗边的书桌',nightst:'雨夜的石板路',chair:'一把木椅',vase:'花瓶和枯枝'});
+const CPK=Object.keys(CP_PICS);
+function cpPic(n,seed){n=String(n||'').replace(/^b:/,'').trim().toLowerCase();if(CP_PICS[n])return 'b:'+n;return 'b:'+CPK[hash(seed||n||uid())%CPK.length]}
+const CPA={wx:{n:'微信',ic:'chat',dark:1},album:{n:'相册',ic:'album'},memo:{n:'备忘录',ic:'memo'},music:{n:'音乐',ic:'music'},web:{n:'浏览器',ic:'compass'},shop:{n:'购物',ic:'shop'},food:{n:'外卖',ic:'food'},video:{n:'视频',ic:'video'},notes:{n:'小红书',ic:'note'},cal:{n:'日历',ic:'cal'},wallet:{n:'钱包',ic:'wallet'},weather:{n:'天气',ic:'cp_cloud'},clock:{n:'时钟',ic:'clock'},files:{n:'文件',ic:'cp_folder'},contacts:{n:'通讯录',ic:'user'},map:{n:'地图',ic:'map'},calc:{n:'计算器',ic:'calc'},mail:{n:'邮箱',ic:'cp_mail'},priv:{n:'私人空间',ic:'lock'},set:{n:'设置',ic:'gear'}};
+const CP_P1=['weather','cal','album','memo','music','web','shop','food'],CP_P2=['video','notes','wallet','clock','files','contacts','map','calc','mail','priv'],CP_DOCK=['wx','album','web','set'];
+const CP_THEMES=[['white','纯白'],['mist','雾灰'],['paper','纸白']],CP_FONTS=[['serif','宋体'],['sans','黑体'],['mono','等宽']];
+/* ---- state ---- */
+function cpPhDef(cid){return{v:1,cid,created:Date.now(),wall:'',theme:'white',font:'serif',lockText:'',pages:[CP_P1.slice(),CP_P2.slice()],dock:CP_DOCK.slice(),folders:{},removed:[],apps:{},feed:[],opened:{},unlocked:false}}
+function cpxDef(){return{v:1,perm:{},log:[],reqs:{},pro:{},exp:{},marks:{},act:[],seen:{}}}
+function cpEnsure(){if(!S.cphone||typeof S.cphone!=='object'||Array.isArray(S.cphone))S.cphone={};
+ const X=S.cpx&&typeof S.cpx==='object'?S.cpx:{};S.cpx=Object.assign(cpxDef(),X);for(const k of ['perm','reqs','pro','exp','marks','seen'])if(!S.cpx[k]||typeof S.cpx[k]!=='object'||Array.isArray(S.cpx[k]))S.cpx[k]={};
+ for(const k of ['log','act'])if(!Array.isArray(S.cpx[k]))S.cpx[k]=[];
+ for(const cid in S.cphone){const o=S.cphone[cid];if(!o||typeof o!=='object'){delete S.cphone[cid];continue}cpFix(cid)}}
+function cpFix(cid){const d=cpPhDef(cid);let P=S.cphone[cid];if(!P||typeof P!=='object'){P=S.cphone[cid]=d}for(const k in d)if(P[k]===undefined)P[k]=d[k];
+ if(!Array.isArray(P.pages)||!P.pages.length)P.pages=d.pages;if(!Array.isArray(P.dock))P.dock=CP_DOCK.slice();if(!P.folders||typeof P.folders!=='object')P.folders={};if(!Array.isArray(P.removed))P.removed=[];if(!P.apps||typeof P.apps!=='object')P.apps={};if(!Array.isArray(P.feed))P.feed=[];if(!P.opened||typeof P.opened!=='object')P.opened={};
+ // keep layout valid in place: drop unknown keys, add new apps (unless the user removed them)
+ const ok=k=>CPA[k]||(String(k).startsWith('f:')&&P.folders[String(k).slice(2)]);const keep=(a,f)=>{for(let i=a.length-1;i>=0;i--)if(!f(a[i]))a.splice(i,1)};
+ P.pages.forEach((pg,i)=>{if(!Array.isArray(pg))P.pages[i]=[];else keep(pg,ok)});keep(P.dock,ok);if(P.dock.length>4)P.dock.splice(4);
+ for(const f in P.folders){const F=P.folders[f];if(!Array.isArray(F.apps))F.apps=[];keep(F.apps,k=>CPA[k]);if(!F.apps.length){delete P.folders[f];P.pages.forEach(pg=>keep(pg,k=>k!=='f:'+f))}}
+ const used=new Set([...P.pages.flat(),...P.dock,...P.removed]);Object.values(P.folders).forEach(F=>F.apps.forEach(k=>used.add(k)));
+ Object.keys(CPA).forEach(k=>{if(!used.has(k)){let pg=P.pages[P.pages.length-1];if(!pg||pg.length>=20){pg=[];P.pages.push(pg)}pg.push(k)}});
+ if(!P.pages.length)P.pages.push([]);for(const a in P.apps){const A=P.apps[a];if(!A||typeof A!=='object')delete P.apps[a]}return P}
+function cpPh(cid){const P=S.cphone[cid];if(P&&P.v&&Array.isArray(P.pages)&&P.apps)return P;return cpFix(cid)}
+function cpA(cid,app){const P=cpPh(cid);let A=P.apps[app];if(!A||typeof A!=='object')A=P.apps[app]={gen:0,items:[],x:{}};if(A.gen==null)A.gen=0;if(!Array.isArray(A.items))A.items=[];if(!A.x||typeof A.x!=='object')A.x={};return A}
+function cpChar(cid){const c=C(cid);return c&&c.kind==='role'&&!c.deleted?c:null}
+function cpFeed(cid,text,app){const P=cpPh(cid);P.feed.unshift({id:uid(),text,app:app||'',ts:Date.now()});P.feed=P.feed.slice(0,40)}
+(function cpBoot(){const _l=load;load=function(){_l();try{cpEnsure()}catch(e){console.warn('cpEnsure',e)}}})();
+/* ---- shared helpers ---- */
+const CPB={};/* busy flags, not persisted */
+function cpBusy(cid,app){return !!CPB[cid+':'+app]}
+function cpTime(ts){return fmtFull(ts)}
+function cpDayKey(ts){return ymd(new Date(ts||Date.now()))}
+function cpBat(cid){const d=new Date();const h=d.getHours()+d.getMinutes()/60;const base=hash(cid+cpDayKey())%18;let v=Math.round(100-base-Math.max(0,h-7)*4.2);if(v<12)v=12+(hash(cid)%30);return Math.max(5,Math.min(100,v))}
+function cpSB(cid){const b=cpBat(cid);return `<div class="sb cp-sb"><span class="sbt">${hm(Date.now())}</span><span class="r"><svg width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="2" width="3" height="10" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" opacity=".35"/></svg><span class="cp-bt">${b}%</span><svg width="26" height="12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="${Math.max(1,Math.round(18*b/100))}" height="8" rx="1.5" fill="currentColor"/><rect x="24" y="4" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".45"/></svg></span></div>`}
+function cpCls(cid){const P=cpPh(cid);return `cp-th-${P.theme||'white'} cp-f-${P.font||'serif'}`}
+/* a CHAR-phone sub page: same stack machinery, themed */
+function cpPush(cid,render,opts){return lifePush((E,p)=>{E.className='push lp cp-pg '+cpCls(cid)+(E.classList.contains('on')?' on':'');render(E,p)},opts)}
+function cpHead(cid,cap,title,right){return `${cpSB(cid)}<div class="hdr cp-hdr"><div class="ib" data-back>${I('back')}</div><span class="cap">${esc(cap)}</span><div class="tr">${right||'<div style="width:40px"></div>'}</div></div>${title?`<div class="cp-t ns">${esc(title)}</div>`:''}`}
+function cpEmpty(cap,line,btns){return `<div class="empty le cp-empty"><div class="cap">${esc(cap)}</div><div class="ns">${line}</div><div class="lebt">${btns||''}</div></div>`}
+function cpGenning(name){return `<div class="cp-gen"><span class="spin"></span><div class="cap">generating</div><div class="ns">生成中…</div><div class="g">正在按 TA 的人设、记忆和你们的聊天，生成 TA 的${esc(name)}。<br>只会生成这一次，之后都会保存下来。</div></div>`}
+function cpSeg(list,cur,attr){return `<div class="seg ul cp-seg" data-sc>${list.map(t=>`<span class="${cur===t[0]?'on':''}" data-${attr||'tab'}="${esc(t[0])}">${esc(t[1])}</span>`).join('')}</div>`}
+/* form with select chips */
+function cpForm({cap,title,fields,okT='保存',onok,extra=''}){
+ const s=openSheet(`<div class="sh"><div class="cap">${esc(cap)}</div><div class="ns">${esc(title)}</div></div><div class="sc pad24">${fields.map(f=>`<div class="fld"><label>${esc(f.label)}</label>${f.type==='sel'?`<div class="cp-chips" data-k="${f.k}" data-v="${esc(f.val||f.opts[0])}">${f.opts.map(o=>`<span class="chip ${o===(f.val||f.opts[0])?'on':''}" data-o="${esc(o)}">${esc(o)}</span>`).join('')}</div>`:f.type==='area'?`<textarea data-k="${f.k}" rows="${f.rows||4}" placeholder="${esc(f.ph||'')}">${esc(f.val||'')}</textarea>`:`<input data-k="${f.k}" type="${f.type||'text'}" value="${esc(f.val==null?'':f.val)}" placeholder="${esc(f.ph||'')}">`}</div>`).join('')}${extra}</div><div class="ft"><div class="btn o" data-x>取消</div><div class="btn d" data-ok>${esc(okT)}</div></div>`);
+ $$('.cp-chips',s).forEach(g=>$$('[data-o]',g).forEach(o=>o.onclick=()=>{g.dataset.v=o.dataset.o;$$('[data-o]',g).forEach(x=>x.classList.toggle('on',x===o))}));
+ $('[data-x]',s).onclick=closeSheet;$('[data-ok]',s).onclick=()=>{const v={};$$('[data-k]',s).forEach(i=>v[i.dataset.k]=(i.classList.contains('cp-chips')?i.dataset.v:i.value).trim());if(onok(v,s)!==false)closeSheet()};return s}
+/* ---- context for generation (persona + memories + 共同经历 + 世界书 + real shared history) ---- */
+function cpHist(cid,n){return (S.chats[cid]||[]).filter(m=>!m.recalled&&m.from!=='sys').slice(-(n||40))}
+function cpHistText(cid,n){const c=C(cid);return cpHist(cid,n).map(m=>`${m.from==='me'?S.me.name:c.name}：${(m.type==='text'?m.text:mText(m))||''}`.slice(0,160)).join('\n')}
+function cpExpText(cid,n){return (S.cpx.exp[cid]||[]).filter(e=>e.ok).slice(0,n||12).map(e=>`- ${e.text}${e.ts?'（'+ymd(new Date(e.ts))+'）':''}`).join('\n')}
+function cpPersona(c){const me=S.me.name;const mt=typeof memText==='function'?memText(c):(c.memory||'');
+ return `你是「${c.name}」。${c.note?`${me}给你的备注是「${c.note}」。`:''}\n人设：${c.persona||'（未填写，按名字自然地像一个真实的人）'}\n${(c.relTag||c.rel)?`你和${me}的关系：${c.relTag||c.rel}\n`:''}${c.bday?`你的生日：${c.bday}\n`:''}${c.line?`你的签名：${c.line}\n`:''}${c.region?`地区：${c.region}\n`:''}${mt?`你记得的事：\n${mt}\n`:''}`}
+function cpCtxSys(cid,task,extraScan){const c=C(cid);const h=cpHist(cid,30).map(m=>({role:m.from==='me'?'user':'assistant',content:(m.type==='text'?m.text:mText(m))||''}));
+ let wb=null;try{wb=wbInject(cid,null,h.concat(extraScan?[{role:'user',content:extraScan}]:[]),c)}catch(e){}
+ const ex=cpExpText(cid);const ht=cpHistText(cid,40);
+ return `【CP:${task}】${wb&&wb.before?`【世界书 · 世界设定】\n${wb.before}\n\n`:''}${cpPersona(c)}${wb&&wb.after?`【世界书 · 相关设定】\n${wb.after}\n`:''}${ex?`你和${S.me.name}的共同经历（真实发生过）：\n${ex}\n`:''}${ht?`你和${S.me.name}最近的真实聊天记录（不要编造与之矛盾的事）：\n${ht}\n`:`你和${S.me.name}还没有聊过天。\n`}现在时间 ${new Date().toLocaleString('zh-CN',{hour12:false})}。\n这是你自己的私人手机，内容要像你本人真实会留下的痕迹：具体、生活化、符合人设，和${S.me.name}有关的部分只能基于上面真实的聊天、记忆和共同经历，不要编造你们之间没发生过的大事。\n可用的配图名（只能从中选一个英文名，都是风景或物品照片，没有人物）：${CPK.map(k=>k+'='+CP_PICS[k]).join('；')}。\n只输出严格的 JSON，不要代码块，不要解释。`}
+async function cpAsk(cid,task,ask,{max=1800,temp=.9,quiet=false}={}){if(!apiReady()){toast('请先在 设置 → API 中连接');return null}
+ try{const out=await chatAPI([{role:'system',content:cpCtxSys(cid,task,ask)},{role:'user',content:ask}],{max,temp,timeout:90000});const j=parseJSON(out);if(j==null)throw new Error('格式不对，再试一次');return j}
+ catch(e){if(!quiet)toast(e.message==='noapi'?'请先在 设置 → API 中连接':'生成失败：'+e.message,3000);return null}}
+/* ============ entry: 查手机 hub (home icon), profile / chat info buttons ============ */
+function cpHub(){const go=$('#win').classList.contains('on')?lifePush:lifeOpen;go((E,p)=>{const rs=roles();
+ E.innerHTML=appHead('phones · '+rs.length,'查手机',`<div class="ib" data-perm>${I('cp_shield')}</div><div class="ib" data-log>${I('cp_log')}</div>`)+`<div class="scroll lsc" data-sc><div class="pad24">
+ <div class="g cp-intro">每个角色都有一部自己的手机。第一次打开某个 app 时，会用你的 API 按 TA 的人设、记忆、世界书和你们真实的聊天生成一次，之后一直保存，可以编辑和删除。</div>
+ ${rs.length?rs.map(c=>{const P=S.cphone[c.id];const n=P?Object.values(P.apps).filter(a=>a.gen||a.items&&a.items.length).length:0;const pr=S.cpx.pro[c.id];return `<div class="cp-hrow" data-c="${c.id}">${mono(c,'','width:46px;height:46px;font-size:18px')}<div class="t"><b>${esc(dn(c))}</b><span>${P?n+' 个 app 有内容':'还没打开过'}${pr&&pr.on?' · 主动模式':''}</span></div><div class="btn o s" data-open="${c.id}">查手机</div></div>`}).join(''):cpEmpty('no characters','还没有角色。<br>先在 微信 → 通讯录 里新建一个。','')}
+ </div><div class="cp-hsec pad24"><div class="cap">反查 · 你的手机</div><div class="cp-hl" data-perm2>${I('cp_shield')}<span>权限中心</span><em>每个角色 × 每个 app</em></div><div class="cp-hl" data-log2>${I('cp_log')}<span>访问记录</span><em>${S.cpx.log.length} 条</em></div><div class="cp-hl" data-marks>${I('cp_hand')}<span>TA 们留下的痕迹</span><em>收藏 · 备注 · 共同编辑</em></div></div><div class="lend"></div></div>`;
+ bindHead(E);$$('[data-c]',E).forEach(r=>r.onclick=()=>cpOpen(r.dataset.c));
+ const perm=()=>rs.length?actions(rs.map(c=>({t:dn(c),ic:'cp_shield',fn:()=>cpPermPage(c.id)})),'选择角色'):toast('还没有角色');
+ on(E,'[data-perm]',perm);on(E,'[data-perm2]',perm);on(E,'[data-log]',()=>cpLogPage());on(E,'[data-log2]',()=>cpLogPage());on(E,'[data-marks]',()=>cpMarksPage())})}
+function cpGo(render,opts){if($('#win').classList.contains('on'))return lifePush(render,opts);const p=lifeOpen(render);Object.assign(p,opts||{});p.onpop=()=>setTimeout(()=>{if(!stack.length)closeApp()},0);return p}
+function cpOpen(cid){const c=cpChar(cid);if(!c){toast('只有角色有自己的手机');return}cpPh(cid);save();cpPhone(cid)}
+/* ============ CHAR phone: lock + home ============ */
+const CPV={};/* per-cid view state: {locked,page,edit} */
+function cpV(cid){return CPV[cid]=CPV[cid]||{locked:true,page:0,edit:false}}
+function cpWallCSS(P){if(!P.wall)return '';const u=pic(P.wall);return u?`background-image:url('${u}')`:''}
+function cpPhone(cid){const V=cpV(cid);V.locked=true;V.edit=false;return cpGo((E,p)=>{const c=C(cid);if(!c){pop();return}const P=cpPh(cid);E.className='push lp cp-pg cp-ph '+cpCls(cid)+(P.wall?' cp-haswall':'')+(V.edit?' cp-edit':'')+(E.classList.contains('on')?' on':'');
+ E.innerHTML=`<div class="cp-wall" style="${cpWallCSS(P)}"></div>`+(V.locked?cpLockHTML(cid):cpHomeHTML(cid));
+ if(V.locked)cpLockBind(E,cid,p);else cpHomeBind(E,cid,p)},{cpPhone:cid})}
+function cpWeatherBrief(cid){const A=cpPh(cid).apps.weather;const w=A&&A.x&&A.x.now;return w?`${A.x.city||''} ${w.t!=null?w.t+'°':''} ${w.desc||''}`.trim():''}
+function cpLockHTML(cid){const c=C(cid);const P=cpPh(cid);const d=new Date();const wb=cpWeatherBrief(cid);
+ const wxA=P.apps.wx;const th=wxA&&wxA.threads?wxA.threads.filter(t=>t.msgs&&t.msgs.length&&!t.mute).slice(0,2):[];
+ const notes=[...P.feed.slice(0,2).map(f=>({h:'zolie.',t:f.text,ts:f.ts})),...th.map(t=>{const m=t.msgs[t.msgs.length-1];return{h:cpThreadName(cid,t),t:m.text||'',ts:m.ts}})].slice(0,3);
+ return `${cpSB(cid)}<div class="cp-exit" data-exit>${I('back')}<span>${esc(dn(c))} 的手机</span></div><div class="cp-lk"><div class="cap" style="margin-top:34px">${WKE[d.getDay()]} · ${d.getDate()} ${MON[d.getMonth()]}${wb?' · '+esc(wb):''}</div><div class="cp-lt" data-clock>${hm(Date.now())}</div><div class="it cp-ltag">${esc(P.lockText||c.line||'a quiet moment.')}</div>
+ <div class="cp-lnotes">${notes.map(n=>`<div class="cp-ln"><div class="h"><b>${esc(n.h)}</b><span>${fmtTime(n.ts)}</span></div><div class="x">${esc(n.t)}</div></div>`).join('')}</div></div>
+ <div class="cp-up" data-up><div class="cap">swipe up · 轻点解锁</div><i></i></div>`}
+function cpLockBind(E,cid,p){on(E,'[data-exit]',pop);const go=()=>{cpV(cid).locked=false;cpPh(cid).unlocked=true;p.lr()};on(E,'[data-up]',go);
+ let y0=null;E.onpointerdown=e=>{if(e.target.closest('[data-exit]'))return;y0=e.clientY};E.onpointerup=e=>{if(y0!=null&&y0-e.clientY>60)go();y0=null}}
+function cpIconHTML(cid,k){const P=cpPh(cid);if(String(k).startsWith('f:')){const F=P.folders[k.slice(2)];if(!F)return '';return `<div class="app cp-app" data-k="${esc(k)}"><div class="ic cp-fold">${F.apps.slice(0,4).map(a=>`<i>${I(CPA[a].ic)}</i>`).join('')}</div><div class="l">${esc(F.name)}</div><b class="cp-del" data-del>−</b></div>`}
+ const a=CPA[k];if(!a)return '';const A=P.apps[k];const un=k==='wx'?cpWxUnread(cid):0;return `<div class="app cp-app" data-k="${k}"><div class="ic ${a.dark?'d':''}">${I(a.ic)}</div><div class="l">${a.n}</div>${un?`<span class="badge bd">${un}</span>`:''}<b class="cp-del" data-del>−</b></div>`}
+function cpHomeHTML(cid){const c=C(cid);const P=cpPh(cid);const V=cpV(cid);const d=new Date();const wb=cpWeatherBrief(cid);
+ const al=P.apps.album;const ph=al&&al.items?al.items.filter(x=>!x.hidden&&!x.del)[0]:null;const mm=P.apps.memo;const mi=mm&&mm.items?(mm.items.find(x=>x.pin)||mm.items[0]):null;
+ const wid=`<div class="cp-wid"><div class="cp-w1"><div class="cap">${WKE[d.getDay()].slice(0,3)} · ${d.getDate()} ${MON[d.getMonth()].slice(0,3)}</div><div class="cp-wt" data-clock>${hm(Date.now())}</div><div class="g">${esc(wb||'天气 · 打开看看')}</div></div><div class="cp-w2 photo" data-wph style="${ph?bg(ph.pic):''}">${ph?`<span>${esc(ph.desc||'').slice(0,14)}</span>`:`${I('album','stroke:#bbb')}<span class="g">相册</span>`}</div></div>
+ <div class="cp-wm" data-wmemo><div class="cap">memo</div><div class="ns">${esc(mi?(mi.title||mi.body||'').slice(0,40):'备忘录 · 还没有打开过')}</div></div>`;
+ return `${cpSB(cid)}<div class="cp-exit" data-exit>${I('back')}<span>${esc(dn(c))} 的手机</span></div>${V.edit?`<div class="cp-edbar"><span data-addpg>${I('cp_page')} 新建一页</span><span data-done class="on">完成</span></div>`:''}
+ <div class="cp-pager" data-pager>${P.pages.map((pg,pi)=>`<div class="cp-pg1">${pi===0?wid:''}<div class="grid cp-grid" data-ct="p${pi}">${pg.map(k=>cpIconHTML(cid,k)).join('')}</div></div>`).join('')}</div>
+ <div class="hdots cp-dots">${P.pages.map((_,i)=>`<i class="${i===V.page?'on':''}"></i>`).join('')}</div>
+ <div class="dock cp-dock" data-ct="d">${P.dock.map(k=>cpIconHTML(cid,k)).join('')}</div>`}
+function cpWxUnread(cid){const A=cpPh(cid).apps.wx;if(!A||!A.threads)return 0;return A.threads.filter(t=>!t.mute&&t.unread).length}
+function cpHomeBind(E,cid,p){const P=cpPh(cid);const V=cpV(cid);on(E,'[data-exit]',pop);
+ const pager=$('[data-pager]',E);requestAnimationFrame(()=>{pager.scrollLeft=V.page*pager.clientWidth});pager.addEventListener('scroll',()=>{const i=Math.round(pager.scrollLeft/(pager.clientWidth||1));if(i!==V.page){V.page=i;$$('.cp-dots i',E).forEach((d,j)=>d.classList.toggle('on',j===i))}},{passive:true});
+ on(E,'[data-wph]',()=>{if(!V.edit)cpOpenApp(cid,'album')});on(E,'[data-wmemo]',()=>{if(!V.edit)cpOpenApp(cid,'memo')});
+ on(E,'[data-done]',()=>{V.edit=false;P.pages=P.pages.filter((pg,i)=>pg.length||i===0);V.page=Math.min(V.page,P.pages.length-1);save();p.lr()});
+ on(E,'[data-addpg]',()=>{P.pages.push([]);V.page=P.pages.length-1;save();p.lr();toast('已新建一页，把图标拖过来',1400)});
+ $$('.cp-app',E).forEach(a=>{const k=a.dataset.k;
+  a.onclick=e=>{if(e.target.closest('[data-del]')){e.stopPropagation();cpRemoveIcon(cid,k,p);return}if(V.edit){cpIconMenu(cid,k,p);return}if(k.startsWith('f:'))cpFolder(cid,k.slice(2),p);else cpOpenApp(cid,k)};
+  longPress(a,ev=>{if(!V.edit){V.edit=true;p.lr();const n=$(`.cp-app[data-k="${CSS.escape(k)}"]`,p.el);cpDrag(cid,k,p,ev)}else cpDrag(cid,k,p,ev)})})}
+function cpWhere(P,k){for(let i=0;i<P.pages.length;i++){const j=P.pages[i].indexOf(k);if(j>=0)return{arr:P.pages[i],j}}const j=P.dock.indexOf(k);if(j>=0)return{arr:P.dock,j};return null}
+function cpDrag(cid,k,p,e){const P=cpPh(cid);const E=p.el;const pager=$('[data-pager]',E);if(pager)pager.style.overflowX='hidden';const mark=()=>{const n=$(`.cp-app[data-k="${CSS.escape(k)}"]`,p.el);if(n)n.classList.add('drag')};mark();
+ const mv=ev=>{const t=document.elementFromPoint(ev.clientX,ev.clientY);if(!t||!p.el.contains(t))return;const a=t.closest('.cp-app[data-k]');const ct=t.closest('[data-ct]');const from=cpWhere(P,k);if(!from)return;
+  if(a&&a.dataset.k!==k){const to=cpWhere(P,a.dataset.k);if(!to)return;if(to.arr===P.dock&&from.arr!==P.dock&&P.dock.length>=4)return;from.arr.splice(from.j,1);const to2=cpWhere(P,a.dataset.k);to2.arr.splice(to2.j,0,k);save();p.lr();mark();const pg=$('[data-pager]',p.el);if(pg)pg.style.overflowX='hidden'}
+  else if(!a&&ct){const key=ct.dataset.ct;const arr=key==='d'?P.dock:P.pages[+key.slice(1)];if(arr&&arr!==from.arr&&!(key==='d'&&P.dock.length>=4)){from.arr.splice(from.j,1);arr.push(k);save();p.lr();mark()}}};
+ const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);const pg=$('[data-pager]',p.el);if(pg)pg.style.overflowX='';$$('.cp-app.drag',p.el).forEach(x=>x.classList.remove('drag'))};
+ document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)}
+function cpRemoveIcon(cid,k,p){const P=cpPh(cid);const w=cpWhere(P,k);if(!w)return;
+ if(k.startsWith('f:')){const F=P.folders[k.slice(2)];confirmSheet('remove','解散文件夹「'+F.name+'」？','里面的 app 会放回主屏。','解散',()=>{w.arr.splice(w.j,1,...F.apps);delete P.folders[k.slice(2)];save();p.lr()});return}
+ if(k==='set'){toast('设置不能移除');return}
+ confirmSheet('remove','从主屏移除「'+CPA[k].n+'」？','内容不会删除，可以在 设置 → 已移除的 app 里放回来。','移除',()=>{w.arr.splice(w.j,1);P.removed.push(k);save();p.lr();toast('已移除',900)})}
+function cpIconMenu(cid,k,p){const P=cpPh(cid);const w=cpWhere(P,k);if(!w)return;const L=[];
+ if(k.startsWith('f:')){const F=P.folders[k.slice(2)];L.push({t:'重命名文件夹',ic:'edit',fn:()=>cpForm({cap:'folder',title:'重命名',fields:[{k:'n',label:'名字',val:F.name}],onok:v=>{if(!v.n)return false;F.name=v.n.slice(0,10);save();p.lr()}})},{t:'打开文件夹',ic:'cp_folder',fn:()=>cpFolder(cid,k.slice(2),p)})}
+ else{const fs=Object.entries(P.folders);fs.forEach(([id,F])=>L.push({t:'移入「'+F.name+'」',ic:'cp_folder',fn:()=>{w.arr.splice(w.j,1);F.apps.push(k);save();p.lr()}}));
+  L.push({t:'和另一个 app 组成文件夹',ic:'cp_folder',fn:()=>{const others=w.arr.filter(x=>x!==k&&CPA[x]);if(!others.length){toast('这一页没有别的 app');return}actions(others.map(o=>({t:CPA[o].n,ic:CPA[o].ic,fn:()=>{const id=uid();P.folders[id]={name:'文件夹',apps:[k,o]};const ww=cpWhere(P,k);ww.arr.splice(ww.j,1,'f:'+id);const wo=cpWhere(P,o);wo.arr.splice(wo.j,1);save();p.lr();toast('已建文件夹，可重命名',1200)}})),'和谁放一起')}});
+  P.pages.forEach((pg,i)=>{if(pg!==w.arr)L.push({t:'移到第 '+(i+1)+' 页',ic:'cp_page',fn:()=>{w.arr.splice(w.j,1);pg.push(k);save();p.lr()}})});
+  if(k!=='set')L.push({t:'从主屏移除',ic:'trash',dz:true,fn:()=>cpRemoveIcon(cid,k,p)})}
+ actions(L,k.startsWith('f:')?P.folders[k.slice(2)].name:CPA[k].n)}
+function cpFolder(cid,fid,hp){const P=cpPh(cid);const F=P.folders[fid];if(!F)return;const s=openSheet(`<div class="sh"><div class="cap">folder</div><div class="ns" data-rn>${esc(F.name)}</div></div><div class="sc pad24"><div class="grid cp-fgrid">${F.apps.map(k=>`<div class="app cp-app" data-k="${k}"><div class="ic ${CPA[k].dark?'d':''}">${I(CPA[k].ic)}</div><div class="l">${CPA[k].n}</div></div>`).join('')}</div><div class="g" style="font-size:12px;margin:14px 0 0">长按 app 可以移出文件夹</div></div><div class="ft"><div class="btn o" data-rn2>重命名</div><div class="btn d" data-x>完成</div></div>`);
+ $('[data-x]',s).onclick=closeSheet;const rn=()=>{closeSheet();cpForm({cap:'folder',title:'重命名',fields:[{k:'n',label:'名字',val:F.name}],onok:v=>{if(!v.n)return false;F.name=v.n.slice(0,10);save();hp&&hp.lr()}})};$('[data-rn2]',s).onclick=rn;
+ $$('.cp-app',s).forEach(a=>{a.onclick=()=>{closeSheet();setTimeout(()=>cpOpenApp(cid,a.dataset.k),80)};longPress(a,()=>{const k=a.dataset.k;F.apps=F.apps.filter(x=>x!==k);const w=cpWhere(P,'f:'+fid);if(w)w.arr.splice(w.j+1,0,k);if(F.apps.length<1){const w2=cpWhere(P,'f:'+fid);if(w2)w2.arr.splice(w2.j,1);delete P.folders[fid]}save();closeSheet();hp&&hp.lr();toast('已移出文件夹',900)})})}
+/* ---- open an app on CHAR's phone ---- */
+function cpOpenApp(cid,k){const P=cpPh(cid);P.opened[k]=Date.now();save();
+ const f={wx:cpWx,album:cpAlbum,weather:cpWeather,calc:cpCalc,set:cpSettings}[k];if(f)return f(cid);if(CPL[k])return cpList(cid,k);toast('打不开')}
+/* lazy one-time generation, persisted; never re-randomized on entry */
+function cpNeedGen(cid,k){const A=cpA(cid,k);return !A.gen&&!A.fail}
+function cpEnsureGen(cid,k,p){const A=cpA(cid,k);if(A.gen||cpBusy(cid,k))return;if(A.fail)return;
+ if(!apiReady()){if(!A.warned){A.warned=1;toast('请先在 设置 → API 中连接')}else toast('请先在 设置 → API 中连接');return}
+ cpGenApp(cid,k,false).then(()=>{p&&p.lr&&p.lr()})}
+async function cpGenApp(cid,k,more){const key=cid+':'+k;if(CPB[key])return false;const G=CPGEN[k];if(!G)return false;CPB[key]=1;refreshLife();
+ try{const A=cpA(cid,k);const j=await cpAsk(cid,k,G.ask(C(cid),A,more),{max:G.max||1800});if(!j){if(!more)A.fail=1;return false}
+  const ok=G.take(j,A,cid,more);if(!ok){if(!more)A.fail=1;toast('没有生成内容，再试一次',1800);return false}
+  if(!more)A.gen=Date.now();A.fail=0;delete A.warned;save();if(more)toast('TA 又写了一些',1200);return true}
+ finally{delete CPB[key];refreshLife()}}
+function cpRetryBtn(cid,k){const A=cpA(cid,k);return A.fail?`<div class="btn d s" data-retry>重新生成</div>`:''}
+/* ============ CHAR phone settings ============ */
+function cpSettings(cid){cpPush(cid,(E,p)=>{const P=cpPh(cid);const c=C(cid);
+ const w=CPK;
+ E.innerHTML=cpHead(cid,'settings','设置')+`<div class="scroll lsc" data-sc><div class="pad24">
+ <div class="cap cp-sc">壁纸</div><div class="cp-walls"><div class="cp-wt0 ${!P.wall?'on':''}" data-w="">纯白</div><div class="cp-wt0" data-up>${I('plus')}<span>自定义</span></div>${w.map(k=>`<div class="photo ${P.wall==='b:'+k?'on':''}" data-w="b:${k}" style="${bg('b:'+k)}"></div>`).join('')}</div>
+ <div class="cap cp-sc">主题</div><div class="seg2">${CP_THEMES.map(t=>`<span class="chip ${P.theme===t[0]?'on':''}" data-th="${t[0]}">${t[1]}</span>`).join('')}</div>
+ <div class="cap cp-sc">字体</div><div class="seg2">${CP_FONTS.map(t=>`<span class="chip ${P.font===t[0]?'on':''}" data-ft="${t[0]}">${t[1]}</span>`).join('')}</div>
+ <div class="fld" style="margin-top:14px"><label>锁屏小字</label><input data-lt value="${esc(P.lockText||'')}" placeholder="${esc(c.line||'a quiet moment.')}"></div>
+ <div class="kv" data-rm><span>已移除的 app</span><span>${P.removed.length?P.removed.map(k=>CPA[k]?CPA[k].n:k).join('、'):'无'} ›</span></div>
+ <div class="kv" data-reset><span>恢复默认布局</span><span>›</span></div>
+ <div class="kv ro"><span>电池</span><span>${cpBat(cid)}%（模拟）</span></div>
+ <div class="kv" data-perm><span>${esc(dn(c))} 能看你的哪些 app</span><span>权限中心 ›</span></div>
+ <div class="kv" data-pro><span>主动模式</span><span>${S.cpx.pro[cid]&&S.cpx.pro[cid].on?'已开启':'关闭'} ›</span></div>
+ <div class="kv" data-wipe><span style="color:#c0392b">清空这部手机生成的内容</span><span>›</span></div>
+ </div><div class="lend"></div></div>`;bindHead(E);
+ $$('[data-w]',E).forEach(x=>x.onclick=()=>{const old=P.wall;P.wall=x.dataset.w;if(old&&!old.startsWith('b:'))delImg(old);cpFeed(cid,'换了一张壁纸','set');save();p.lr();toast('壁纸已更换',900)});
+ on(E,'[data-up]',async()=>{const f=await pickFile('image/*');if(!f)return;const d=await fileToImg(f,1200);const old=P.wall;P.wall=await putImg(d);if(old&&!old.startsWith('b:'))delImg(old);save();p.lr();toast('壁纸已更换',900)});
+ $$('[data-th]',E).forEach(x=>x.onclick=()=>{P.theme=x.dataset.th;save();p.lr()});$$('[data-ft]',E).forEach(x=>x.onclick=()=>{P.font=x.dataset.ft;save();p.lr()});
+ $('[data-lt]',E).oninput=e=>{P.lockText=e.target.value.trim().slice(0,40);save()};
+ on(E,'[data-rm]',()=>{if(!P.removed.length){toast('没有移除的 app');return}actions(P.removed.map(k=>({t:'放回「'+(CPA[k]?CPA[k].n:k)+'」',ic:CPA[k]?CPA[k].ic:'plus',fn:()=>{P.removed=P.removed.filter(x=>x!==k);let pg=P.pages[P.pages.length-1];pg.push(k);save();p.lr();toast('已放回主屏',900)}})),'已移除的 app')});
+ on(E,'[data-reset]',()=>confirmSheet('layout','恢复默认布局？','文件夹会解散，已移除的 app 会放回来。内容不受影响。','恢复',()=>{P.pages=[CP_P1.slice(),CP_P2.slice()];P.dock=CP_DOCK.slice();P.folders={};P.removed=[];cpFix(cid);save();p.lr()}));
+ on(E,'[data-perm]',()=>cpPermPage(cid));on(E,'[data-pro]',()=>cpProPage(cid));
+ on(E,'[data-wipe]',()=>confirmSheet('wipe','清空 '+dn(c)+' 手机里生成的内容？','所有 app 的内容都会删掉（包括你的编辑），下次打开会重新生成。布局和壁纸保留。','清空',()=>{P.apps={};P.feed=[];save();p.lr();toast('已清空')}))})}
+
+/* ============ CP · CHAR phone apps (cp2: generic list apps, album, weather, calculator, private space) ============ */
+function cpAgo(x){const now=Date.now();if(x.hours_ago!=null)return now-Math.max(0,Math.min(24*120,+x.hours_ago||0))*36e5;if(x.days_ago!=null)return now-Math.max(0,Math.min(400,+x.days_ago||0))*864e5-(hash(JSON.stringify(x))%36e5);return now-(hash(JSON.stringify(x))%(5*864e5))}
+const cpMemoC=()=>['日记','想法','待办','购物清单','旅行','纪念日','关于'+S.me.name,'笔记'];
+function cpOneOf(v,list,d){v=String(v||'').trim();return list.find(x=>x===v)||list.find(x=>v&&(x.includes(v)||v.includes(x)))||d||list[0]}
+function cpNum(v,d){const n=parseFloat(String(v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:(d||0)}
+function cpDateOff(x){const d=new Date();d.setDate(d.getDate()+Math.round(Math.max(-60,Math.min(90,+x.days_from_now||+x.days_offset||0))));return ymd(d)}
+/* ---- list app schema: tabs / fields / row / generation ---- */
+const CPL={
+ memo:{cap:'memo',title:'备忘录',pin:1,tabs:()=>[['all','全部'],...cpMemoC().map(x=>[x,x])],tk:'cat',
+  fields:()=>[{k:'cat',label:'分类',type:'sel',opts:cpMemoC()},{k:'title',label:'标题'},{k:'body',label:'内容 · 待办和清单每行一项，完成的行以 ✓ 开头',type:'area',rows:7}],
+  t:x=>x.title||'无标题',s:x=>(x.body||'').replace(/\n/g,'  '),m:x=>x.cat,check:x=>/待办|购物清单/.test(x.cat||''),
+  n:8,ask:c=>`生成「${c.name}」手机备忘录里的 8 条备忘。分类只能是：${cpMemoC().join('、')}。要覆盖日记、想法、待办（多行，每行一项，已做完的行以 ✓ 开头）、购物清单、旅行、纪念日、关于${S.me.name}的笔记（只基于真实聊天和记忆）。返回 JSON：{"memos":[{"cat":"分类","title":"标题 12 字内","body":"内容，可多行","days_ago":几天前}]}`,key:'memos',
+  norm:x=>({cat:cpOneOf(x.cat,cpMemoC()),title:str(x.title,30),body:str(x.body,1200),ts:cpAgo(x),pin:false})},
+ music:{cap:'music',title:'音乐',tabs:A=>[['all','全部'],['fav','收藏'],['recent','最近'],...[...new Set(A.items.map(x=>x.list).filter(Boolean))].map(x=>['l:'+x,x])],
+  flt:(x,t)=>t==='fav'?x.fav:t==='recent'?true:t.startsWith('l:')?x.list===t.slice(2):true,sort:(t)=>t==='recent'?((a,b)=>b.ts-a.ts):null,
+  fields:()=>[{k:'title',label:'歌名'},{k:'artist',label:'歌手'},{k:'list',label:'歌单'},{k:'note',label:'TA 的备注',type:'area',rows:3}],
+  t:x=>x.title,s:x=>[x.artist,x.note].filter(Boolean).join(' · '),m:x=>x.list||'',fav:1,
+  n:8,ask:c=>`生成「${c.name}」音乐 app 里的 8 首歌（可以是真实存在的歌，也可以是虚构的独立歌手），分成 2–3 个 TA 自己的歌单，每首有 TA 的一句备注（为什么听、在什么时候听，可以和${S.me.name}有关但只基于真实聊天）。返回 JSON：{"songs":[{"title":"歌名","artist":"歌手","list":"歌单名","note":"备注","fav":true,"plays":播放次数,"days_ago":最近一次听是几天前}]}`,key:'songs',
+  norm:x=>({title:str(x.title,40),artist:str(x.artist,30),list:str(x.list,16),note:str(x.note,120),fav:!!x.fav,plays:Math.max(1,Math.round(+x.plays||hash(x.title)%60+1)),ts:cpAgo(x)})},
+ web:{cap:'browser',title:'浏览器',tabs:()=>[['all','全部'],['搜索','搜索'],['浏览','浏览'],['书签','书签']],tk:'kind',
+  fields:()=>[{k:'kind',label:'类型',type:'sel',opts:['搜索','浏览','书签']},{k:'q',label:'搜索词 / 网址'},{k:'title',label:'页面标题'},{k:'note',label:'备注',type:'area',rows:3}],
+  t:x=>x.kind==='搜索'?'搜索：'+(x.q||''):(x.title||x.q||''),s:x=>[x.kind!=='搜索'?x.q:'',x.note].filter(Boolean).join(' · '),m:x=>x.kind,
+  n:10,ask:c=>`生成「${c.name}」浏览器里的 10 条记录：搜索、浏览过的网页、书签都要有，能看出 TA 最近在想什么、在意什么（和${S.me.name}有关的只基于真实聊天）。返回 JSON：{"hist":[{"kind":"搜索|浏览|书签","q":"搜索词或网址","title":"页面标题","note":"一句话说明 TA 为什么看","hours_ago":几小时前}]}`,key:'hist',
+  norm:x=>({kind:cpOneOf(x.kind,['搜索','浏览','书签']),q:str(x.q,80),title:str(x.title,60),note:str(x.note,120),ts:cpAgo(x)})},
+ shop:{cap:'shopping',title:'购物',tabs:()=>[['all','全部'],['ord','订单'],['购物车','购物车'],['想要','想要']],flt:(x,t)=>t==='ord'?/签收|运输|待收货|待发货/.test(x.st):x.st===t,
+  fields:()=>[{k:'name',label:'商品'},{k:'price',label:'价格',type:'number'},{k:'st',label:'状态',type:'sel',opts:['已签收','运输中','待发货','购物车','想要']},{k:'note',label:'备注',type:'area',rows:3}],
+  t:x=>x.name,s:x=>[x.note,x.for?'给 '+x.for:''].filter(Boolean).join(' · '),m:x=>x.st+(x.price?' · ¥'+money(x.price):''),pic:1,
+  n:8,ask:c=>`生成「${c.name}」购物 app 里的 8 条记录：已签收/运输中的订单、购物车、想要清单都要有；可以有一两件是打算送给${S.me.name}的（只基于真实聊天里提过的喜好，没提过就不要）。返回 JSON：{"items":[{"name":"商品名","price":价格,"st":"已签收|运输中|待发货|购物车|想要","note":"TA 的备注","for":"送给谁，没有就留空","pic":"配图名","days_ago":几天前}]}`,key:'items',
+  norm:x=>({name:str(x.name,40),price:cpNum(x.price),st:cpOneOf(x.st,['已签收','运输中','待发货','购物车','想要']),note:str(x.note,120),for:str(x.for,10),pic:cpPic(x.pic,x.name),ts:cpAgo(x)})},
+ food:{cap:'delivery',title:'外卖',tabs:()=>[['all','全部'],['fav','常点']],flt:(x,t)=>t==='fav'?x.fav:true,
+  fields:()=>[{k:'shop',label:'店铺'},{k:'items',label:'点了什么'},{k:'price',label:'实付',type:'number'},{k:'note',label:'备注',type:'area',rows:3}],
+  t:x=>x.shop,s:x=>[x.items,x.note].filter(Boolean).join(' · '),m:x=>x.price?'¥'+money(x.price):'',pic:1,fav:1,
+  n:7,ask:c=>`生成「${c.name}」外卖 app 里最近的 7 个订单，能看出 TA 的口味和作息（深夜、加班、一个人吃还是两个人）。返回 JSON：{"orders":[{"shop":"店名","items":"点了什么","price":实付金额,"note":"备注或评价","fav":是否常点,"pic":"配图名","days_ago":几天前}]}`,key:'orders',
+  norm:x=>({shop:str(x.shop,20),items:str(x.items,60),price:cpNum(x.price),note:str(x.note,100),fav:!!x.fav,pic:cpPic(x.pic,x.shop),ts:cpAgo(x)})},
+ video:{cap:'video',title:'视频',tabs:()=>[['all','全部'],['看过','看过'],['点赞','点赞'],['收藏','收藏'],['发布','发布']],tk:'kind',
+  fields:()=>[{k:'kind',label:'类型',type:'sel',opts:['看过','点赞','收藏','发布']},{k:'title',label:'标题'},{k:'author',label:'作者'},{k:'note',label:'TA 的想法',type:'area',rows:3}],
+  t:x=>x.title,s:x=>[x.author?'@'+x.author:'',x.note].filter(Boolean).join(' · '),m:x=>x.kind,pic:1,
+  n:8,ask:c=>`生成「${c.name}」短视频 app 的 8 条记录（看过、点赞、收藏、自己发布的都要有，作者都是虚构的陌生人）。返回 JSON：{"videos":[{"kind":"看过|点赞|收藏|发布","title":"视频标题","author":"作者昵称","note":"TA 看完的想法","pic":"配图名","days_ago":几天前}]}`,key:'videos',
+  norm:x=>({kind:cpOneOf(x.kind,['看过','点赞','收藏','发布']),title:str(x.title,50),author:str(x.author,16),note:str(x.note,120),pic:cpPic(x.pic,x.title),ts:cpAgo(x)})},
+ notes:{cap:'notes',title:'小红书',tabs:()=>[['all','全部'],['浏览','浏览'],['点赞','点赞'],['收藏','收藏'],['发布','发布']],tk:'kind',
+  fields:()=>[{k:'kind',label:'类型',type:'sel',opts:['浏览','点赞','收藏','发布']},{k:'title',label:'笔记标题'},{k:'author',label:'作者'},{k:'note',label:'TA 的想法',type:'area',rows:3}],
+  t:x=>x.title,s:x=>[x.author?'@'+x.author:'',x.note].filter(Boolean).join(' · '),m:x=>x.kind,pic:1,
+  n:8,ask:c=>`生成「${c.name}」小红书（笔记 app）的 8 条记录（浏览、点赞、收藏、自己发布的都要有，作者都是虚构的陌生人）。返回 JSON：{"notes":[{"kind":"浏览|点赞|收藏|发布","title":"笔记标题","author":"作者昵称","note":"TA 的想法","pic":"配图名","days_ago":几天前}]}`,key:'notes',
+  norm:x=>({kind:cpOneOf(x.kind,['浏览','点赞','收藏','发布']),title:str(x.title,50),author:str(x.author,16),note:str(x.note,120),pic:cpPic(x.pic,x.title),ts:cpAgo(x)})},
+ cal:{cap:'calendar',title:'日历',tabs:()=>[['all','全部'],['up','接下来'],['日程','日程'],['纪念日','纪念日'],['提醒','提醒']],flt:(x,t)=>t==='up'?x.date>=ymd():x.kind===t,sort:()=>(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')),
+  fields:()=>[{k:'kind',label:'类型',type:'sel',opts:['日程','纪念日','提醒']},{k:'title',label:'标题'},{k:'date',label:'日期',type:'date'},{k:'time',label:'时间',type:'time'},{k:'note',label:'备注',type:'area',rows:3}],
+  t:x=>x.title,s:x=>x.note,m:x=>(x.date||'').slice(5).replace('-','/')+(x.time?' '+x.time:''),
+  n:8,ask:c=>`生成「${c.name}」日历里的 8 个条目：日程、纪念日、提醒都要有，过去和接下来都有；和${S.me.name}有关的只基于真实聊天和记忆。返回 JSON：{"events":[{"kind":"日程|纪念日|提醒","title":"标题","days_from_now":相对今天的天数(过去为负),"time":"HH:MM 或空","note":"备注"}]}`,key:'events',
+  norm:x=>({kind:cpOneOf(x.kind,['日程','纪念日','提醒']),title:str(x.title,30),date:cpDateOff(x),time:/^\d{1,2}:\d{2}$/.test(x.time||'')?x.time:'',note:str(x.note,100),ts:Date.now()})},
+ wallet:{cap:'wallet',title:'钱包',tabs:()=>[['all','全部'],['in','收入'],['out','支出']],flt:(x,t)=>t==='in'?x.amt>0:x.amt<0,
+  fields:()=>[{k:'title',label:'名目'},{k:'amt',label:'金额（支出写负数）',type:'number'},{k:'note',label:'备注'}],
+  t:x=>x.title,s:x=>x.note,m:x=>(x.amt>0?'+':'')+money(x.amt),
+  head:(cid,A)=>`<div class="cp-bal" data-bal><div class="cap">余额 · 模拟</div><div class="cp-bn">¥${money(A.x.bal||0)}</div><div class="g">${esc((A.x.cards||[]).join(' · ')||'轻点修改余额')}</div></div>`,
+  n:10,ask:c=>`生成「${c.name}」钱包：余额、2 张卡的名字、最近 10 笔收支（工资、房租、外卖、转账等，能看出生活状态；和${S.me.name}之间的转账只有真实聊天里出现过才写）。返回 JSON：{"bal":余额,"cards":["卡名"],"tx":[{"title":"名目","amt":金额(支出为负),"note":"备注","days_ago":几天前}]}`,key:'tx',
+  norm:x=>({title:str(x.title,24),amt:cpNum(x.amt),note:str(x.note,60),ts:cpAgo(x)}),extra:(j,A)=>{if(j.bal!=null)A.x.bal=cpNum(j.bal);if(Array.isArray(j.cards))A.x.cards=j.cards.slice(0,3).map(s=>str(s,16))}},
+ clock:{cap:'clock',title:'时钟',tabs:()=>[['all','闹钟']],
+  fields:()=>[{k:'time',label:'时间',type:'time'},{k:'label',label:'标签'},{k:'rep',label:'重复',type:'sel',opts:['每天','工作日','周末','仅一次']}],
+  t:x=>x.time,s:x=>[x.label,x.rep].filter(Boolean).join(' · '),m:x=>'',tog:'on',
+  head:()=>`<div class="cp-clocks">${[['北京',8],['东京',9],['伦敦',0],['纽约',-5]].map(([n,o])=>{const d=new Date(Date.now()+(o*60+new Date().getTimezoneOffset())*6e4);return `<div><span class="cap">${n}</span><b>${hm(d)}</b></div>`}).join('')}</div>`,
+  n:5,ask:c=>`生成「${c.name}」手机里的 5 个闹钟，能看出作息（标签像本人写的）。返回 JSON：{"alarms":[{"time":"HH:MM","label":"标签","rep":"每天|工作日|周末|仅一次","on":true}]}`,key:'alarms',
+  norm:x=>({time:/^\d{1,2}:\d{2}$/.test(x.time||'')?x.time:'07:30',label:str(x.label,20),rep:cpOneOf(x.rep,['每天','工作日','周末','仅一次']),on:x.on!==false,ts:Date.now()})},
+ files:{cap:'files',title:'文件',tabs:()=>[['all','全部'],['文档','文档'],['图片','图片'],['音频','音频'],['其他','其他']],tk:'kind',
+  fields:()=>[{k:'name',label:'文件名'},{k:'kind',label:'类型',type:'sel',opts:['文档','图片','音频','其他']},{k:'size',label:'大小'},{k:'body',label:'内容摘要',type:'area',rows:4}],
+  t:x=>x.name,s:x=>x.body,m:x=>x.size,
+  n:7,ask:c=>`生成「${c.name}」手机「文件」里的 7 个文件（工作或学习文档、扫描件、录音、图片等，带一句内容摘要）。返回 JSON：{"files":[{"name":"文件名.扩展名","kind":"文档|图片|音频|其他","size":"1.2 MB","body":"内容摘要","days_ago":几天前}]}`,key:'files',
+  norm:x=>({name:str(x.name,40),kind:cpOneOf(x.kind,['文档','图片','音频','其他']),size:str(x.size,12)||'—',body:str(x.body,300),ts:cpAgo(x)})},
+ contacts:{cap:'contacts',title:'通讯录',tabs:()=>[['all','全部'],['star','星标']],flt:(x,t)=>x.star,sort:()=>(a,b)=>a.name.localeCompare(b.name,'zh'),
+  fields:()=>[{k:'name',label:'名字'},{k:'rel',label:'关系'},{k:'phone',label:'电话'},{k:'note',label:'备注',type:'area',rows:3}],
+  t:x=>x.name,s:x=>[x.rel,x.note].filter(Boolean).join(' · '),m:x=>x.phone,fav:1,favK:'star',mono:1,
+  head:(cid,A)=>`<div class="cp-me" data-meedit>${mono(meMono(),'','width:44px;height:44px;font-size:17px')}<div><b>${esc(A.x.remark||S.me.name)}</b><span>${esc(A.x.note||'TA 给你的备注 · 轻点修改')}</span></div>${I('star','width:14px;height:14px')}</div>`,
+  n:10,ask:c=>`生成「${c.name}」通讯录里的 10 个联系人（家人、同事、朋友、店铺等，都是虚构的人，不包括${S.me.name}），以及 TA 在通讯录里给${S.me.name}的备注名和一句备注（基于真实关系）。电话用 138****1234 这样打码。返回 JSON：{"me_remark":"给${S.me.name}的备注名","me_note":"一句备注","contacts":[{"name":"名字","rel":"关系","phone":"打码电话","note":"备注","star":false}]}`,key:'contacts',
+  norm:x=>({name:str(x.name,12),rel:str(x.rel,12),phone:str(x.phone,16),note:str(x.note,80),star:!!x.star,ts:Date.now()}),extra:(j,A)=>{if(j.me_remark)A.x.remark=str(j.me_remark,12);if(j.me_note)A.x.note=str(j.me_note,60)}},
+ map:{cap:'maps',title:'地图',tabs:()=>[['all','全部'],['常去','常去'],['收藏','收藏'],['足迹','足迹']],tk:'kind',
+  fields:()=>[{k:'name',label:'地点'},{k:'kind',label:'类型',type:'sel',opts:['常去','收藏','足迹']},{k:'addr',label:'地址'},{k:'note',label:'备注',type:'area',rows:3}],
+  t:x=>x.name,s:x=>[x.addr,x.note].filter(Boolean).join(' · '),m:x=>x.kind,
+  n:8,ask:c=>`生成「${c.name}」地图 app 里的 8 个地点（常去、收藏、足迹都有，地名可以虚构，符合世界书设定）。返回 JSON：{"places":[{"name":"地点","kind":"常去|收藏|足迹","addr":"地址","note":"备注","days_ago":最近一次去是几天前}]}`,key:'places',
+  norm:x=>({name:str(x.name,20),kind:cpOneOf(x.kind,['常去','收藏','足迹']),addr:str(x.addr,40),note:str(x.note,100),ts:cpAgo(x)})},
+ mail:{cap:'mail',title:'邮箱',tabs:()=>[['all','全部'],['收件箱','收件箱'],['已发送','已发送'],['草稿','草稿'],['star','星标']],flt:(x,t)=>t==='star'?x.star:x.box===t,
+  fields:()=>[{k:'box',label:'信箱',type:'sel',opts:['收件箱','已发送','草稿']},{k:'from',label:'发件人 / 收件人'},{k:'subj',label:'主题'},{k:'body',label:'正文',type:'area',rows:6}],
+  t:x=>x.subj||'（无主题）',s:x=>[x.from,x.body].filter(Boolean).join(' · '),m:x=>x.box,fav:1,favK:'star',
+  n:7,ask:c=>`生成「${c.name}」邮箱里的 7 封邮件（工作、账单、订阅、朋友来信，已发送和草稿各至少一封；草稿可以是没寄出的信）。返回 JSON：{"mails":[{"box":"收件箱|已发送|草稿","from":"发件人或收件人","subj":"主题","body":"正文","star":false,"days_ago":几天前}]}`,key:'mails',
+  norm:x=>({box:cpOneOf(x.box,['收件箱','已发送','草稿']),from:str(x.from,30),subj:str(x.subj,40),body:str(x.body,1500),star:!!x.star,read:true,ts:cpAgo(x)})},
+ priv:{cap:'private',title:'私人空间',lock:1,tabs:()=>[['all','全部'],['私密日记','私密日记'],['隐藏相册','隐藏相册'],['未发送','未发送'],['草稿','草稿'],['特别记录','特别记录']],tk:'kind',
+  fields:()=>[{k:'kind',label:'类型',type:'sel',opts:['私密日记','隐藏相册','未发送','草稿','特别记录']},{k:'title',label:'标题'},{k:'body',label:'内容',type:'area',rows:6}],
+  t:x=>x.title,s:x=>x.open?x.body:cpLockLine(x),m:x=>x.kind,pic:1,
+  n:6,ask:c=>`生成「${c.name}」手机里「私人空间」的 6 条内容：私密日记、隐藏相册里的照片（用配图名和一句画面描述）、写了没发出去的消息（未发送，可以是想对${S.me.name}说但没说的话，只基于真实聊天的情绪）、草稿、特别记录。每条决定上锁方式：choice=要看 TA 愿不愿意给看；progress=聊得更久之后才解锁（need=还需要多少条聊天，10–80）；share=要等 TA 主动分享；none=不锁。返回 JSON：{"items":[{"kind":"私密日记|隐藏相册|未发送|草稿|特别记录","title":"标题","body":"内容","pic":"配图名（隐藏相册才需要）","lock":"choice|progress|share|none","need":数字,"days_ago":几天前}]}`,key:'items',
+  norm:(x,cid)=>{const mode=cpOneOf(x.lock,['choice','progress','share','none'],'choice');const kind=cpOneOf(x.kind,['私密日记','隐藏相册','未发送','草稿','特别记录']);return{kind,title:str(x.title,30),body:str(x.body,1200),pic:kind==='隐藏相册'?cpPic(x.pic,x.title):'',lock:{mode,need:Math.max(5,Math.min(200,Math.round(+x.need||30))),base:(S.chats[cid]||[]).length},open:mode==='none',ts:cpAgo(x)}}}
+};
+const CPGEN={};
+Object.keys(CPL).forEach(k=>{const L=CPL[k];CPGEN[k]={max:L.max||2200,ask:(c,A,more)=>more?`${L.ask(c)}\n这次只要再写 ${Math.max(2,Math.ceil(L.n/2))} 条新的，不要和已有的重复：${A.items.slice(0,15).map(x=>L.t(x)).join('、')}。`:L.ask(c),
+ take:(j,A,cid,more)=>{const a=arr(j,L.key);if(L.extra&&!more)L.extra(j,A);if(!a||!a.length)return 0;const it=a.slice(0,L.n+4).map(x=>x&&typeof x==='object'?L.norm(x,cid):null).filter(x=>x&&(L.t(x)||'').trim()).map(x=>Object.assign({id:uid(),by:'gen'},x));if(!it.length)return 0;A.items=it.concat(A.items);return it.length}}});
+/* ---- generic list app ---- */
+const CPLV={};
+function cpList(cid,k){const L=CPL[k];const V=CPLV[cid+k]=CPLV[cid+k]||{tab:'all',q:''};let first=true;
+ cpPush(cid,(E,p)=>{const A=cpA(cid,k);if(first){first=false;if(cpNeedGen(cid,k))setTimeout(()=>cpEnsureGen(cid,k,p),0)}
+  if(L.lock)cpPrivCheck(cid,A);
+  const busy=cpBusy(cid,k);const tabs=L.tabs(A);if(!tabs.find(t=>t[0]===V.tab))V.tab='all';
+  let list=A.items.filter(x=>V.tab==='all'||(L.flt?L.flt(x,V.tab):x[L.tk]===V.tab));
+  if(V.q){const q=V.q.toLowerCase();list=list.filter(x=>(String(L.t(x))+' '+(x.open===false?'':String(L.s(x)||''))+' '+(L.m(x)||'')).toLowerCase().includes(q))}
+  const so=L.sort&&L.sort(V.tab);list=list.slice().sort(so||((a,b)=>(L.pin?((b.pin?1:0)-(a.pin?1:0)):0)||b.ts-a.ts));
+  const right=`<div class="ib" data-more>${busy?'<span class="spin"></span>':I('more')}</div><div class="ib" data-add>${I('plus')}</div>`;
+  let body;
+  if(busy&&!A.items.length)body=cpGenning(L.title);
+  else if(!A.items.length)body=cpEmpty(L.cap,A.fail?'这次没有生成成功。':apiReady()?'这里还是空的。':'还没有连接 API，<br>可以先手动添加。',`${A.fail&&apiReady()?cpRetryBtn(cid,k):''}<div class="btn ${A.fail?'o':'d'} s" data-add2>手动添加</div>`);
+  else body=`${L.head?L.head(cid,A):''}${list.length?`<div class="cp-list">${list.map(x=>cpRowHTML(L,x)).join('')}</div>`:`<div class="empty"><div class="ns" style="font-size:14px;color:#aaa">没有符合的内容</div></div>`}${busy?`<div class="cp-busyline"><span class="spin"></span>TA 正在写…</div>`:''}`;
+  E.innerHTML=cpHead(cid,L.cap,L.title,right)+(A.items.length?`${tabs.length>1?cpSeg(tabs,V.tab):''}<div class="search cp-q">${I('search')}<input data-q placeholder="搜索" value="${esc(V.q)}"></div>`:'')+`<div class="scroll lsc" data-sc>${body}<div class="lend"></div></div>`;
+  bindHead(E);$$('[data-tab]',E).forEach(t=>t.onclick=()=>{V.tab=t.dataset.tab;p.lr()});
+  const qi=$('[data-q]',E);if(qi){qi.oninput=()=>{V.q=qi.value.trim();const pos=qi.selectionStart;p.lr();const n=$('[data-q]',p.el);n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
+  const add=()=>cpItemForm(cid,k,null,p);on(E,'[data-add]',add);on(E,'[data-add2]',add);
+  on(E,'[data-retry]',()=>{A.fail=0;cpEnsureGen(cid,k,p)});
+  on(E,'[data-more]',()=>actions([{t:'让 TA 再写几条',ic:'cp_spark',fn:()=>{if(!apiReady()){toast('请先在 设置 → API 中连接');return}cpGenApp(cid,k,true)}},{t:'手动添加',ic:'plus',fn:add},{t:'清空这个 app',ic:'trash',dz:true,fn:()=>confirmSheet('clear','清空「'+L.title+'」？','删掉所有内容（不会自动重新生成，可以在菜单里让 TA 再写）。','清空',()=>{A.items=[];save();p.lr()})}],L.title));
+  on(E,'[data-bal]',()=>cpForm({cap:'wallet',title:'余额',fields:[{k:'b',label:'余额（模拟）',type:'number',val:A.x.bal||0},{k:'c',label:'卡（用 、 分隔）',val:(A.x.cards||[]).join('、')}],onok:v=>{A.x.bal=cpNum(v.b);A.x.cards=v.c.split(/[、,，]/).map(s=>s.trim()).filter(Boolean).slice(0,3);save();p.lr()}}));
+  on(E,'[data-meedit]',()=>cpForm({cap:'contact',title:'TA 给你的备注',fields:[{k:'r',label:'备注名',val:A.x.remark||S.me.name},{k:'n',label:'备注',val:A.x.note||''}],onok:v=>{A.x.remark=v.r||S.me.name;A.x.note=v.n;save();p.lr()}}));
+  $$('[data-it]',E).forEach(r=>{const x=A.items.find(i=>i.id===r.dataset.it);if(!x)return;
+   r.onclick=e=>{if(e.target.closest('[data-tg]')){x[L.tog]=!x[L.tog];save();p.lr();return}if(e.target.closest('[data-fv]')){const fk=L.favK||'fav';x[fk]=!x[fk];save();p.lr();return}cpItemPage(cid,k,x.id)};
+   longPress(r,()=>cpItemMenu(cid,k,x,p))})},{cpApp:k})}
+function cpRowHTML(L,x){const locked=L.lock&&!x.open;const fk=L.favK||'fav';return `<div class="cp-row ${locked?'lk':''}" data-it="${x.id}">${L.mono?mono({name:x.name},'','width:38px;height:38px;font-size:15px'):L.pic&&x.pic&&!locked?`<div class="photo cp-th" style="${bg(x.pic)}"></div>`:locked?`<div class="cp-lki">${I('lock')}</div>`:''}<div class="t"><b>${x.pin?I('pin','width:12px;height:12px;vertical-align:-1px;margin-right:3px'):''}${esc(L.t(x))}</b><span>${esc(String(L.s(x)||'').slice(0,80))}</span></div><div class="r">${L.tog?`<div class="tog ${x[L.tog]?'on':''}" data-tg></div>`:`<em>${esc(L.m(x)||'')}</em><i>${L.sort&&L.title==='日历'?'':fmtTime(x.ts)}</i>`}${L.fav?`<u data-fv class="${x[fk]?'on':''}">${I(fk==='star'?'star':'heart','width:14px;height:14px')}</u>`:''}</div></div>`}
+function cpItemMenu(cid,k,x,p){const L=CPL[k];const A=cpA(cid,k);const LL=[];
+ if(!(L.lock&&!x.open))LL.push({t:'编辑',ic:'edit',fn:()=>cpItemForm(cid,k,x,p)});else LL.push({t:'编辑（会直接看到内容）',ic:'edit',fn:()=>confirmSheet('private','直接打开这条？','这是 TA 上了锁的内容。编辑会直接看到全文，并且这条会被标记为已打开。','打开并编辑',()=>{x.open=true;x.forced=1;save();cpItemForm(cid,k,x,p)})});
+ if(L.pin)LL.push({t:x.pin?'取消置顶':'置顶',ic:'pin',fn:()=>{x.pin=!x.pin;save();p&&p.lr()}});
+ if(L.fav){const fk=L.favK||'fav';LL.push({t:x[fk]?'取消收藏':'收藏',ic:'heart',fn:()=>{x[fk]=!x[fk];save();p&&p.lr()}})}
+ if(L.lock)LL.push({t:'修改解锁方式',ic:'lock',fn:()=>cpLockForm(cid,x,p)});
+ LL.push({t:'删除',ic:'trash',dz:true,fn:()=>confirmSheet('delete','删除这条？','删除后不能恢复。','删除',()=>{A.items=A.items.filter(i=>i!==x);save();if(p&&p.cpItem)pop();refreshLife()})});
+ actions(LL,String(L.t(x)).slice(0,20))}
+function cpItemForm(cid,k,x,p){const L=CPL[k];const A=cpA(cid,k);const isNew=!x;const fs=L.fields(A).map(f=>Object.assign({},f,{val:x?x[f.k]:(f.type==='date'?ymd():f.type==='sel'?f.opts[0]:'')}));
+ cpForm({cap:L.cap,title:isNew?'添加':'编辑',fields:fs,onok:v=>{const t0=fs[0];if(!Object.values(v).some(s=>s)){toast('写点什么');return false}
+  fs.forEach(f=>{if(f.type==='number')v[f.k]=cpNum(v[f.k])});
+  if(isNew){const it=Object.assign({id:uid(),ts:Date.now(),by:'user'},v);if(k==='priv'){it.lock={mode:'none',need:30,base:(S.chats[cid]||[]).length};it.open=true}if(k==='clock')it.on=true;if(k==='shop'||k==='food')it.pic=cpPic('',v.name||v.shop);A.items.unshift(it);if(!A.gen&&!A.items.length)A.gen=0}
+  else Object.assign(x,v,{edited:Date.now()});save();refreshLife();toast(isNew?'已添加':'已保存',900)}})}
+function cpItemPage(cid,k,id){const L=CPL[k];cpPush(cid,(E,p)=>{const A=cpA(cid,k);const x=A.items.find(i=>i.id===id);if(!x){E.innerHTML=cpHead(cid,L.cap,'')+cpEmpty('deleted','这一条已经删除了。','');bindHead(E);return}
+  if(L.lock&&!x.open){cpLockPage(E,cid,x,p);return}
+  const lines=L.check&&L.check(x)?(x.body||'').split('\n').filter(s=>s.trim()):null;
+  E.innerHTML=cpHead(cid,L.cap,'',`<div class="ib" data-m>${I('more')}</div>`)+`<div class="scroll lsc" data-sc><div class="pad24 cp-det">
+  <div class="cap">${esc(L.m(x)||L.title)}${x.ts?' · '+esc(cpTime(x.ts)):''}${x.by==='user'?' · 你添加的':x.edited?' · 你编辑过':''}${x.forced?' · 你强制打开过':''}</div>
+  <div class="ns cp-dt">${esc(L.t(x))}</div>
+  ${x.pic?`<div class="photo cp-dpic" style="${bg(x.pic)}"></div>${k==='priv'?'':''}`:''}
+  ${lines?`<div class="cp-checks">${lines.map((l,i)=>{const d=/^\s*[✓✔√]/.test(l);return `<div class="cp-ck ${d?'on':''}" data-ck="${i}"><i>${d?I('check','width:12px;height:12px;stroke:#fff'):''}</i><span>${esc(l.replace(/^\s*[✓✔√]\s*/,''))}</span></div>`}).join('')}</div>`:`<div class="cp-body">${esc(String(L.s(x)||'')).replace(/\n/g,'<br>')}</div>`}
+  ${k==='mail'||k==='files'||k==='priv'||k==='memo'?'':''}
+  <div class="cp-dact"><div class="btn o s" data-e>${I('edit','width:14px;height:14px;margin-right:4px')}编辑</div>${L.pin?`<div class="btn o s" data-pin>${x.pin?'取消置顶':'置顶'}</div>`:''}${L.fav?`<div class="btn o s" data-fv>${x[L.favK||'fav']?'已收藏':'收藏'}</div>`:''}<div class="btn o s" data-d style="color:#c0392b">删除</div></div></div><div class="lend"></div></div>`;
+  bindHead(E);on(E,'[data-m]',()=>cpItemMenu(cid,k,x,p));on(E,'[data-e]',()=>cpItemForm(cid,k,x,p));on(E,'[data-pin]',()=>{x.pin=!x.pin;save();p.lr()});on(E,'[data-fv]',()=>{const fk=L.favK||'fav';x[fk]=!x[fk];save();p.lr()});
+  on(E,'[data-d]',()=>confirmSheet('delete','删除这条？','删除后不能恢复。','删除',()=>{A.items=A.items.filter(i=>i!==x);save();pop()}));
+  $$('[data-ck]',E).forEach(r=>r.onclick=()=>{const i=+r.dataset.ck;const ls=(x.body||'').split('\n').filter(s=>s.trim());ls[i]=/^\s*[✓✔√]/.test(ls[i])?ls[i].replace(/^\s*[✓✔√]\s*/,''):'✓ '+ls[i];x.body=ls.join('\n');save();p.lr()})},{cpItem:id})}
+/* ---- private space locks ---- */
+function cpLockLine(x){const l=x.lock||{};return l.mode==='progress'?'聊得更久一些才会解锁':l.mode==='share'?'等 TA 愿意分享':l.mode==='choice'?'要问问 TA 愿不愿意':'已上锁'}
+function cpPrivCheck(cid,A){const n=(S.chats[cid]||[]).length;let ch=false;A.items.forEach(x=>{if(!x.open&&x.lock&&x.lock.mode==='progress'&&n>=x.lock.base+x.lock.need){x.open=true;x.openBy='progress';x.openAt=Date.now();ch=true}});if(ch){save();toast('私人空间里有内容解锁了',1600)}}
+function cpLockPage(E,cid,x,p){const c=C(cid);const l=x.lock||{mode:'choice'};const n=(S.chats[cid]||[]).length;const pr=l.mode==='progress'?Math.min(1,(n-l.base)/l.need):0;
+ E.innerHTML=cpHead(cid,'private','',`<div class="ib" data-m>${I('more')}</div>`)+`<div class="scroll lsc" data-sc><div class="cp-lock">${I('lock','width:34px;height:34px')}<div class="cap" style="margin-top:16px">${esc(x.kind)}</div><div class="ns" style="font-size:22px;margin-top:6px">${esc(x.title)}</div>
+ ${l.mode==='choice'?`<div class="g">这是 ${esc(dn(c))} 上了锁的内容。<br>要不要给你看，由 TA 自己决定。</div>${x.askAt?`<div class="cp-said">${esc(x.askSay||'')}<span class="cap">${fmtTime(x.askAt)} · TA 说</span></div>`:''}<div class="btn d s" data-ask>${CPB['ask'+x.id]?'正在问…':'问问 TA 能不能看'}</div>`:''}
+ ${l.mode==='progress'?`<div class="g">你们再多聊一些，它就会解锁。</div><div class="cp-prog"><i style="width:${Math.max(3,pr*100)}%"></i></div><div class="cap">${Math.max(0,n-l.base)} / ${l.need} 条聊天</div>`:''}
+ ${l.mode==='share'?`<div class="g">要等 ${esc(dn(c))} 主动分享给你。<br>可以在聊天里点「让 TA 用手机」，TA 也许会给你看。</div>`:''}
+ </div><div class="lend"></div></div>`;bindHead(E);on(E,'[data-m]',()=>cpItemMenu(cid,'priv',x,p));
+ on(E,'[data-ask]',async()=>{if(CPB['ask'+x.id])return;if(!apiReady()){toast('请先在 设置 → API 中连接');return}CPB['ask'+x.id]=1;p.lr();
+  try{const j=await cpAsk(cid,'priv_ask',`${S.me.name}看到了你手机私人空间里上锁的一条「${x.kind} · ${x.title}」，问你能不能给 TA 看。内容是：${x.body}\n按你的人设和你们现在的关系决定给不给看。返回 JSON：{"agree":true或false,"say":"你回答${S.me.name}的一句话"}`,{max:300});
+   if(j){x.askAt=Date.now();x.askSay=str(j.say,120);if(j.agree===true||j.agree==='true'){x.open=true;x.openBy='choice';x.openAt=Date.now();toast(dn(c)+' 同意给你看了',1600)}else toast(dn(c)+' 现在还不想给你看',1600);save()}}
+  finally{delete CPB['ask'+x.id];p.lr()}})}
+function cpLockForm(cid,x,p){cpForm({cap:'lock',title:'解锁方式',fields:[{k:'m',label:'方式',type:'sel',opts:['问 TA','聊天进度','TA 主动分享','不锁'],val:{choice:'问 TA',progress:'聊天进度',share:'TA 主动分享',none:'不锁'}[(x.lock||{}).mode]||'问 TA'},{k:'n',label:'聊天进度：还需要多少条',type:'number',val:(x.lock||{}).need||30}],
+ onok:v=>{const mode={'问 TA':'choice','聊天进度':'progress','TA 主动分享':'share','不锁':'none'}[v.m];x.lock={mode,need:Math.max(1,Math.round(cpNum(v.n,30))),base:(S.chats[cid]||[]).length};if(mode==='none'){x.open=true}else if(!x.forced&&x.openBy!=='choice'&&x.openBy!=='share')x.open=false;save();p&&p.lr();refreshLife()}})}
+/* ---- album ---- */
+const CPAV={};
+function cpAlbumNorm(x){return{pic:cpPic(x.pic,x.desc),desc:str(x.desc,120),place:str(x.place,20),cat:cpOneOf(x.cat,['风景','美食','日常','物品','截图','宠物','旅行'],'日常'),album:str(x.album,12),fav:!!x.fav,hidden:!!x.hidden,del:0,ts:cpAgo(x)}}
+CPGEN.album={max:2400,ask:(c,A,more)=>`生成「${c.name}」手机相册里的 ${more?6:14} 张照片。照片只能是风景或物品（没有人物、没有人脸），每张用一个配图名和一句具体的画面描述（像 TA 拍下时的心情），附拍摄地点和类别（风景/美食/日常/物品/截图/宠物/旅行）；其中 2 张在 TA 的收藏里，1–2 张是隐藏的，可以分到 TA 自己建的 1–2 个相簿（album 名字，比如「下班路上」）。和${S.me.name}有关的照片只能基于真实聊天。返回 JSON：{"photos":[{"pic":"配图名","desc":"画面描述","place":"地点","cat":"类别","album":"相簿名或空","fav":false,"hidden":false,"days_ago":几天前}]}${more?'\n不要和已有的重复：'+A.items.slice(0,10).map(x=>x.desc).join('、'):''}`,
+ take:(j,A,cid,more)=>{const a=arr(j,'photos');if(!a||!a.length)return 0;const it=a.slice(0,16).filter(x=>x&&typeof x==='object').map(x=>Object.assign({id:uid(),by:'gen'},cpAlbumNorm(x)));A.items=it.concat(A.items);it.forEach(x=>{if(x.album&&!(A.x.albums||[]).includes(x.album))A.x.albums=(A.x.albums||[]).concat(x.album)});return it.length}};
+function cpAlbum(cid){const V=CPAV[cid]=CPAV[cid]||{tab:'all',sort:'date',book:''};let first=true;
+ cpPush(cid,(E,p)=>{const A=cpA(cid,'album');if(first){first=false;if(cpNeedGen(cid,'album'))setTimeout(()=>cpEnsureGen(cid,'album',p),0)}A.x.albums=A.x.albums||[];
+  const busy=cpBusy(cid,'album');const live=A.items.filter(x=>!x.del);
+  let list,title='相册';
+  if(V.tab==='books'&&V.book){const b=V.book;list=b==='__fav'?live.filter(x=>x.fav&&!x.hidden):b==='__hid'?live.filter(x=>x.hidden):b==='__del'?A.items.filter(x=>x.del):live.filter(x=>x.album===b&&!x.hidden);title={__fav:'收藏',__hid:'隐藏',__del:'最近删除'}[b]||b}
+  else list=live.filter(x=>!x.hidden);
+  const grp=V.tab==='books'&&!V.book?null:cpGroup(list,V.sort);
+  let body;
+  if(busy&&!A.items.length)body=cpGenning('相册');
+  else if(!A.items.length)body=cpEmpty('photos',A.fail?'这次没有生成成功。':apiReady()?'相册是空的。':'还没有连接 API，<br>可以先手动添加照片。',`${A.fail&&apiReady()?cpRetryBtn(cid,'album'):''}<div class="btn ${A.fail?'o':'d'} s" data-add2>手动添加</div>`);
+  else if(V.tab==='books'&&!V.book){const bk=[['__fav','收藏',live.filter(x=>x.fav&&!x.hidden)],['__hid','隐藏',live.filter(x=>x.hidden)],['__del','最近删除',A.items.filter(x=>x.del)],...A.x.albums.map(n=>[n,n,live.filter(x=>x.album===n&&!x.hidden)])];
+   body=`<div class="cp-books">${bk.map(([id,n,l])=>`<div class="cp-book" data-book="${esc(id)}"><div class="photo" style="${l[0]&&id!=='__hid'?bg(l[0].pic):''}">${id==='__hid'?I('eyeoff','stroke:#bbb'):id==='__del'&&!l.length?I('trash','stroke:#ccc'):!l.length?I('album','stroke:#ccc'):''}</div><b>${esc(n)}</b><span>${l.length}</span></div>`).join('')}<div class="cp-book" data-newbook><div class="photo cp-nb">${I('plus','stroke:#bbb')}</div><b>新建相簿</b><span></span></div></div>`}
+  else body=(V.book==='__del'?`<div class="g cp-dnote">最近删除的照片可以恢复，也可以永久删除。</div>`:'')+(grp.length?grp.map(g=>`<div class="aldt">${esc(g.k)}</div><div class="alg">${g.a.map(x=>`<div class="photo" data-ph="${x.id}" style="${bg(x.pic)}">${x.fav?`<i class="fv">${I('heart','stroke:#fff;fill:#fff;width:12px;height:12px')}</i>`:''}</div>`).join('')}</div>`).join(''):`<div class="empty"><div class="ns" style="font-size:14px;color:#aaa">这里没有照片</div></div>`);
+  E.innerHTML=cpHead(cid,'photos · '+live.length,V.tab==='books'&&V.book?title:'相册',`<div class="ib" data-more>${busy?'<span class="spin"></span>':I('more')}</div><div class="ib" data-add>${I('plus')}</div>`)+
+  (A.items.length?`${V.tab==='books'&&V.book?`<div class="cp-bk" data-bk>${I('back','width:16px;height:16px')} 全部相簿</div>`:cpSeg([['all','照片'],['books','相簿']],V.tab)}${!(V.tab==='books'&&!V.book)?`<div class="cp-sort">${[['date','按日期'],['place','按地点'],['cat','按类别']].map(s=>`<span class="chip ${V.sort===s[0]?'on':''}" data-sort="${s[0]}">${s[1]}</span>`).join('')}</div>`:''}`:'')+`<div class="scroll lsc" data-sc>${body}${busy&&A.items.length?`<div class="cp-busyline"><span class="spin"></span>TA 正在拍…</div>`:''}<div class="lend"></div></div>`;
+  bindHead(E);$$('[data-tab]',E).forEach(t=>t.onclick=()=>{V.tab=t.dataset.tab;V.book='';p.lr()});$$('[data-sort]',E).forEach(t=>t.onclick=()=>{V.sort=t.dataset.sort;p.lr()});
+  on(E,'[data-bk]',()=>{V.book='';p.lr()});$$('[data-book]',E).forEach(b=>b.onclick=()=>{V.book=b.dataset.book;p.lr()});
+  on(E,'[data-newbook]',()=>cpForm({cap:'album',title:'新建相簿',fields:[{k:'n',label:'名字'}],onok:v=>{if(!v.n)return false;if(!A.x.albums.includes(v.n))A.x.albums.push(v.n.slice(0,12));save();p.lr()}}));
+  const add=()=>cpPhotoForm(cid,null,p);on(E,'[data-add]',add);on(E,'[data-add2]',add);on(E,'[data-retry]',()=>{A.fail=0;cpEnsureGen(cid,'album',p)});
+  on(E,'[data-more]',()=>actions([{t:'让 TA 再拍几张',ic:'cp_spark',fn:()=>{if(!apiReady()){toast('请先在 设置 → API 中连接');return}cpGenApp(cid,'album',true)}},{t:'手动添加',ic:'plus',fn:add},...(V.book==='__del'?[{t:'清空最近删除',ic:'trash',dz:true,fn:()=>{A.items=A.items.filter(x=>!x.del);save();p.lr()}}]:[])],'相册'));
+  $$('[data-ph]',E).forEach(n=>n.onclick=()=>cpPhotoPage(cid,n.dataset.ph))},{cpApp:'album'})}
+function cpGroup(list,sort){const g=[];const key=x=>sort==='place'?(x.place||'未知地点'):sort==='cat'?(x.cat||'其他'):dayLabel(x.ts);const L=list.slice().sort((a,b)=>sort==='date'?b.ts-a.ts:key(a).localeCompare(key(b),'zh')||b.ts-a.ts);
+ L.forEach(x=>{const k=key(x);let last=g.find(y=>y.k===k);if(!last){last={k,a:[]};g.push(last)}last.a.push(x)});return g}
+function cpPhotoForm(cid,x,p){const A=cpA(cid,'album');let sel=x?x.pic:'b:'+CPK[0];
+ const s=cpForm({cap:'photo',title:x?'编辑照片':'添加照片',fields:[{k:'desc',label:'画面描述',type:'area',rows:3,val:x?x.desc:''},{k:'place',label:'地点',val:x?x.place:''},{k:'cat',label:'类别',type:'sel',opts:['风景','美食','日常','物品','截图','宠物','旅行'],val:x?x.cat:'日常'},{k:'album',label:'相簿（可空）',val:x?x.album:''}],
+  extra:`<div class="fld"><label>选一张内置图片（风景和物品）</label><div class="cp-pick">${CPK.map(k=>`<div class="photo ${sel==='b:'+k?'on':''}" data-pk="b:${k}" style="${bg('b:'+k)}"></div>`).join('')}</div></div>`,
+  onok:v=>{if(!v.desc){toast('写一句画面描述');return false}if(x)Object.assign(x,v,{pic:sel,edited:Date.now()});else A.items.unshift(Object.assign({id:uid(),by:'user',ts:Date.now(),fav:false,hidden:false,del:0,pic:sel},v));if(v.album&&!(A.x.albums||[]).includes(v.album))A.x.albums=(A.x.albums||[]).concat(v.album);save();refreshLife()}});
+ $$('[data-pk]',s).forEach(n=>n.onclick=()=>{sel=n.dataset.pk;$$('[data-pk]',s).forEach(y=>y.classList.toggle('on',y===n))})}
+function cpPhotoPage(cid,id){cpPush(cid,(E,p)=>{const A=cpA(cid,'album');const x=A.items.find(i=>i.id===id);if(!x){pop();return}
+ E.innerHTML=cpHead(cid,'photo','',`<div class="ib" data-e>${I('edit')}</div>`)+`<div class="scroll lsc" data-sc><div class="photo cp-big" style="${bg(x.pic)}"></div><div class="pad24 cp-det"><div class="cap">${esc(cpTime(x.ts))}${x.place?' · '+esc(x.place):''} · ${esc(x.cat||'')}${x.album?' · 相簿 '+esc(x.album):''}</div>
+ <div class="cp-desc"><span class="cap">画面描述</span>${esc(x.desc||'')}</div>${x.hidden?`<div class="g" style="font-size:12px;margin-top:8px">这张在「隐藏」里</div>`:''}
+ <div class="cp-dact">${x.del?`<div class="btn d s" data-rs>恢复</div><div class="btn o s" data-kill style="color:#c0392b">永久删除</div>`:`<div class="btn o s" data-fv>${x.fav?'取消收藏':'收藏'}</div><div class="btn o s" data-hd>${x.hidden?'取消隐藏':'隐藏'}</div><div class="btn o s" data-bk>加入相簿</div><div class="btn o s" data-d style="color:#c0392b">删除</div>`}</div></div><div class="lend"></div></div>`;
+ bindHead(E);on(E,'[data-e]',()=>cpPhotoForm(cid,x,p));on(E,'[data-fv]',()=>{x.fav=!x.fav;save();p.lr()});on(E,'[data-hd]',()=>{x.hidden=!x.hidden;save();p.lr()});
+ on(E,'[data-bk]',()=>{const L=(A.x.albums||[]).map(n=>({t:n,ic:'album',fn:()=>{x.album=n;save();p.lr()}}));L.push({t:'新建相簿…',ic:'plus',fn:()=>cpForm({cap:'album',title:'新建相簿',fields:[{k:'n',label:'名字'}],onok:v=>{if(!v.n)return false;A.x.albums=(A.x.albums||[]).concat(v.n.slice(0,12));x.album=v.n.slice(0,12);save();p.lr()}})});if(x.album)L.push({t:'移出相簿',ic:'x',fn:()=>{x.album='';save();p.lr()}});actions(L,'加入相簿')});
+ on(E,'[data-d]',()=>{x.del=Date.now();save();pop();toast('已移到 最近删除',1200)});on(E,'[data-rs]',()=>{x.del=0;save();p.lr();toast('已恢复',900)});
+ on(E,'[data-kill]',()=>confirmSheet('delete','永久删除这张照片？','不能恢复。','删除',()=>{A.items=A.items.filter(i=>i!==x);save();pop()}))})}
+/* ---- weather ---- */
+CPGEN.weather={max:700,ask:c=>`生成「${c.name}」手机天气 app 显示的天气：TA 所在的城市（按人设和世界书，没有就选一个合适的城市）、现在的温度和天气、今天最高最低、未来 5 天，以及 TA 给自己写的一句天气备注。返回 JSON：{"city":"城市","t":温度,"desc":"天气","hi":最高,"lo":最低,"aqi":"空气 良","days":[{"d":"周三","desc":"多云","hi":9,"lo":2}],"note":"一句备注"}`,
+ take:(j,A)=>{if(!j||typeof j!=='object'||Array.isArray(j))return 0;A.x={city:str(j.city,12)||'某座城市',now:{t:Math.round(cpNum(j.t,12)),desc:str(j.desc,8)||'多云'},hi:Math.round(cpNum(j.hi,15)),lo:Math.round(cpNum(j.lo,5)),aqi:str(j.aqi,10),days:(Array.isArray(j.days)?j.days:[]).slice(0,6).map(d=>({d:str(d.d,4),desc:str(d.desc,6),hi:Math.round(cpNum(d.hi)),lo:Math.round(cpNum(d.lo))})),note:str(j.note,60)};A.items=[{id:'w',ts:Date.now()}];return 1}};
+function cpWeather(cid){let first=true;cpPush(cid,(E,p)=>{const A=cpA(cid,'weather');if(first){first=false;if(cpNeedGen(cid,'weather'))setTimeout(()=>cpEnsureGen(cid,'weather',p),0)}const w=A.x;const busy=cpBusy(cid,'weather');
+ let body;if(busy&&!w.now)body=cpGenning('天气');else if(!w.now)body=cpEmpty('weather',A.fail?'这次没有生成成功。':apiReady()?'还没有天气。':'还没有连接 API，<br>可以手动填写。',`${A.fail&&apiReady()?cpRetryBtn(cid,'weather'):''}<div class="btn ${A.fail?'o':'d'} s" data-e2>手动填写</div>`);
+ else body=`<div class="cp-wx"><div class="cap">${esc(w.city)} · 模拟天气</div><div class="cp-wxt">${w.now.t}°</div><div class="ns">${esc(w.now.desc)}</div><div class="g">最高 ${w.hi}° · 最低 ${w.lo}°${w.aqi?' · '+esc(w.aqi):''}</div></div>${w.note?`<div class="cp-said pad24">${esc(w.note)}<span class="cap">TA 的备注</span></div>`:''}<div class="pad24 cp-days">${(w.days||[]).map(d=>`<div><span>${esc(d.d)}</span><span>${esc(d.desc)}</span><span>${d.lo}° / ${d.hi}°</span></div>`).join('')}</div>`;
+ E.innerHTML=cpHead(cid,'weather','',`<div class="ib" data-e>${I('edit')}</div>`)+`<div class="scroll lsc" data-sc>${body}<div class="lend"></div></div>`;bindHead(E);on(E,'[data-retry]',()=>{A.fail=0;cpEnsureGen(cid,'weather',p)});
+ const ed=()=>cpForm({cap:'weather',title:'编辑天气',fields:[{k:'city',label:'城市',val:w.city||''},{k:'t',label:'温度',type:'number',val:w.now?w.now.t:''},{k:'desc',label:'天气',val:w.now?w.now.desc:''},{k:'hi',label:'最高',type:'number',val:w.hi},{k:'lo',label:'最低',type:'number',val:w.lo},{k:'note',label:'TA 的备注',val:w.note||''}],onok:v=>{A.x=Object.assign(w,{city:v.city||'某座城市',now:{t:Math.round(cpNum(v.t)),desc:v.desc||'晴'},hi:Math.round(cpNum(v.hi)),lo:Math.round(cpNum(v.lo)),note:v.note,days:w.days||[]});A.items=[{id:'w',ts:Date.now()}];save();p.lr()}});
+ on(E,'[data-e]',ed);on(E,'[data-e2]',ed)},{cpApp:'weather'})}
+/* ---- calculator (local) ---- */
+function cpCalc(cid){let cur='0',expr='';cpPush(cid,(E,p)=>{const A=cpA(cid,'calc');A.gen=A.gen||1;
+ const keys=['C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','⌫','='];
+ E.innerHTML=cpHead(cid,'calculator','',`<div class="ib" data-h>${I('hist')}</div>`)+`<div class="cp-calc"><div class="cp-ce">${esc(expr)}</div><div class="cp-cv">${esc(cur)}</div><div class="cp-ckeys">${keys.map(k=>`<div data-k="${k}" class="${/[÷×−+=]/.test(k)?'op':''}">${k}</div>`).join('')}</div></div>`;
+ bindHead(E);const paint=()=>{$('.cp-ce',E).textContent=expr;$('.cp-cv',E).textContent=cur};
+ $$('[data-k]',E).forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+  if(/\d/.test(k)){cur=cur==='0'||cur==='错误'?k:cur+k}else if(k==='.'){if(!cur.includes('.'))cur+='.'}else if(k==='C'){cur='0';expr=''}else if(k==='⌫'){cur=cur.length>1?cur.slice(0,-1):'0'}else if(k==='±'){cur=cur.startsWith('-')?cur.slice(1):(cur==='0'?'0':'-'+cur)}else if(k==='%'){cur=String(+cur/100)}
+  else if(k==='='){const e=(expr+cur).replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');let r;try{if(!/^[\d.+\-*/ ]+$/.test(e))throw 0;r=Function('return ('+e+')')();r=Math.round(r*1e10)/1e10;if(!isFinite(r))throw 0}catch(x){r='错误'}A.items.unshift({id:uid(),e:expr+cur,r:String(r),ts:Date.now()});A.items=A.items.slice(0,50);save();expr='';cur=String(r)}
+  else{expr+=cur+k;cur='0'}paint()});
+ on(E,'[data-h]',()=>{if(!A.items.length){toast('还没有计算记录');return}actions([...A.items.slice(0,12).map(h=>({t:h.e+' = '+h.r,ic:'calc',fn:()=>{cur=h.r;paint()}})),{t:'清空记录',ic:'trash',dz:true,fn:()=>{A.items=[];save()}}],'计算记录')})},{cpApp:'calc'})}
+
+/* ============ CP · CHAR's 微信 (cp3) ============ */
+CPGEN.wx={max:3200,ask:(c,A,more)=>more?`给「${c.name}」的微信再生成 1–2 段 TA 和别人（不是${S.me.name}）最近的聊天，聊天对象从这些好友里选：${(A.x.friends||[]).map(f=>f.name).join('、')||'（可以新加一位朋友）'}。返回 JSON：{"threads":[{"with":"好友名","msgs":[{"from":"我 或 对方名字","text":"内容","type":"text|img|sticker|file"}]}]}`:
+`生成「${c.name}」自己手机里的微信内容（${S.me.name}之外的人都是虚构的）：
+- user_remark：TA 给${S.me.name}的微信备注名
+- friends：6 个好友（家人、同事、朋友），有关系和 TA 写的备注
+- groups：2 个群（名字 + 成员，成员从好友里选）
+- threads：4–5 段 TA 和好友或群里最近的聊天（每段 4–8 条，"我"代表 TA 自己；type 可以是 text/img/sticker/file，img 和 file 的 text 写画面或文件名；有的置顶、有的免打扰、有的未读）
+- moments：TA 自己发的 4 条朋友圈（配图名可空），附好友的点赞和评论
+- favs：TA 微信收藏里的 3 条
+- files：TA 聊天里收发过的 3 个文件
+- stickers：TA 常用的 6 个表情包名字
+聊天里提到${S.me.name}时，只能基于真实聊天和记忆。
+返回 JSON：{"user_remark":"","friends":[{"name":"","rel":"","note":""}],"groups":[{"name":"","members":["好友名"]}],"threads":[{"with":"好友名或群名","pin":false,"mute":false,"unread":false,"msgs":[{"from":"我","text":"","type":"text"}]}],"moments":[{"text":"","pic":"配图名或空","likes":["好友名"],"comments":[{"who":"好友名","text":""}],"days_ago":1}],"favs":[{"text":"","from":"来源"}],"files":[{"name":"","size":"200 KB"}],"stickers":["抱抱"]}`,
+ take:(j,A,cid,more)=>{if(!j||typeof j!=='object')return 0;const X=A.x;['friends','groups','threads','moments','favs','files','stickers'].forEach(k=>{if(!Array.isArray(X[k]))X[k]=[]});
+  const fr=n=>{n=str(n,12);if(!n)return null;let f=X.friends.find(x=>x.name===n);if(!f){const g=X.groups.find(x=>x.name===n);if(g)return g}if(!f&&n!=='我'){f={id:'f'+uid(),name:n,rel:'',note:'',kind:'f'};X.friends.push(f)}return f};
+  if(!more){if(j.user_remark)X.uRemark=str(j.user_remark,12);(Array.isArray(j.friends)?j.friends:[]).slice(0,10).forEach(x=>{if(x&&x.name&&!X.friends.find(f=>f.name===str(x.name,12)))X.friends.push({id:'f'+uid(),name:str(x.name,12),rel:str(x.rel,12),note:str(x.note,60),kind:'f'})});
+   (Array.isArray(j.groups)?j.groups:[]).slice(0,4).forEach(x=>{if(x&&x.name)X.groups.push({id:'g'+uid(),name:str(x.name,16),members:(Array.isArray(x.members)?x.members:[]).map(m=>str(m,12)).filter(Boolean).slice(0,12),kind:'g'})})}
+  let n=0;const now=Date.now();(Array.isArray(j.threads)?j.threads:[]).slice(0,6).forEach((t,ti)=>{if(!t||!Array.isArray(t.msgs)||!t.msgs.length)return;const w=fr(t.with);if(!w)return;const base=now-(ti*7+1)*36e5-(hash(t.with)%36e5);
+   const msgs=t.msgs.slice(0,12).map((m,i)=>({id:uid(),from:!m.from||m.from==='我'||m.from===C(cid).name?'me':str(m.from,12),text:str(m.text,400),type:['img','sticker','file'].includes(m.type)?m.type:'text',ts:base+i*90e3})).filter(m=>m.text);
+   if(!msgs.length)return;let th=X.threads.find(x=>x.with===w.id);if(th)th.msgs=th.msgs.concat(msgs);else X.threads.push({id:'t'+uid(),with:w.id,pin:!!t.pin,mute:!!t.mute,unread:!!t.unread,msgs});n++});
+  if(!more){(Array.isArray(j.moments)?j.moments:[]).slice(0,6).forEach(m=>{if(m&&m.text)X.moments.push({id:uid(),text:str(m.text,300),pic:m.pic?cpPic(m.pic,m.text):'',likes:(Array.isArray(m.likes)?m.likes:[]).map(x=>str(x,12)).slice(0,10),comments:(Array.isArray(m.comments)?m.comments:[]).filter(x=>x&&x.text).slice(0,6).map(x=>({who:str(x.who,12),text:str(x.text,120)})),ts:cpAgo(m)})});
+   (Array.isArray(j.favs)?j.favs:[]).slice(0,5).forEach(f=>{if(f&&f.text)X.favs.push({id:uid(),text:str(f.text,300),from:str(f.from,20),ts:cpAgo(f)})});
+   (Array.isArray(j.files)?j.files:[]).slice(0,5).forEach(f=>{if(f&&f.name)X.files.push({id:uid(),name:str(f.name,40),size:str(f.size,12),ts:cpAgo(f)})});
+   X.stickers=(Array.isArray(j.stickers)?j.stickers:[]).map(s=>str(s,8)).filter(Boolean).slice(0,10)}
+  A.items=[{id:'wx',ts:Date.now()}];return n||X.friends.length}};
+function cpWxX(cid){const A=cpA(cid,'wx');const X=A.x;['friends','groups','threads','moments','favs','files','stickers'].forEach(k=>{if(!Array.isArray(X[k]))X[k]=[]});if(X.uPin==null)X.uPin=true;return X}
+function cpWho(cid,id){const X=cpWxX(cid);return X.friends.find(f=>f.id===id)||X.groups.find(g=>g.id===id)}
+function cpThreadName(cid,t){const w=cpWho(cid,t.with);return w?w.name:'已删除'}
+function cpUserThread(cid){const X=cpWxX(cid);const a=(S.chats[cid]||[]).filter(m=>!m.recalled&&m.from!=='sys');const l=a[a.length-1];return{id:'__user',user:true,pin:X.uPin,mute:!!X.uMute,unread:false,last:l,ts:l?l.ts:0}}
+const CPWV={};
+function cpWx(cid){const V=CPWV[cid]=CPWV[cid]||{tab:'chats'};let first=true;
+ cpPush(cid,(E,p)=>{const A=cpA(cid,'wx');const X=cpWxX(cid);const c=C(cid);if(first){first=false;if(cpNeedGen(cid,'wx'))setTimeout(()=>cpEnsureGen(cid,'wx',p),0)}const busy=cpBusy(cid,'wx');
+  let body='';
+  if(V.tab==='chats'){const u=cpUserThread(cid);const ths=X.threads.map(t=>({t,ts:t.msgs.length?t.msgs[t.msgs.length-1].ts:0}));const rows=[{u,ts:u.ts,pin:u.pin},...ths.map(o=>({t:o.t,ts:o.ts,pin:o.t.pin}))].sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.ts-a.ts);
+   body=(busy&&!A.gen?cpGenning('微信'):'')+`<div class="cp-wl">${rows.map(r=>{if(r.u){const l=r.u.last;return `<div class="cp-wr ${r.pin?'pin':''}" data-th="__user">${mono(meMono(),'','width:46px;height:46px;font-size:18px')}<div class="t"><b>${esc(X.uRemark||S.me.name)}</b><span>${esc(l?(l.from==='me'?'':'')+mText(l):'还没有聊过天')}</span></div><div class="r"><i>${l?fmtTime(l.ts):''}</i>${r.u.mute?I('mute','width:12px;height:12px;stroke:#bbb'):''}</div></div>`}
+    const t=r.t;const w=cpWho(cid,t.with)||{name:'已删除'};const l=t.msgs[t.msgs.length-1];return `<div class="cp-wr ${t.pin?'pin':''}" data-th="${t.id}">${w.kind==='g'?`<div class="w-gav av" style="width:46px;height:46px">${(w.members||[]).slice(0,4).map(n=>mono({name:n},'')).join('')}</div>`:mono(w,'','width:46px;height:46px;font-size:18px')}${t.unread&&!t.mute?'<em class="cp-dot"></em>':''}<div class="t"><b>${esc(w.name)}</b><span>${esc(l?(w.kind==='g'&&l.from!=='me'?l.from+'：':'')+cpWxTxt(l):'')}</span></div><div class="r"><i>${l?fmtTime(l.ts):''}</i>${t.mute?I('mute','width:12px;height:12px;stroke:#bbb'):''}</div></div>`}).join('')}</div>`+(!busy&&!A.gen&&!X.threads.length?cpEmpty('wechat',A.fail?'这次没有生成成功。':apiReady()?'TA 的微信里还没有别的聊天。':'还没有连接 API。<br>和你的聊天在上面，其他的可以手动添加。',`${A.fail&&apiReady()?cpRetryBtn(cid,'wx'):''}<div class="btn o s" data-addf>添加好友</div>`):'')}
+  else if(V.tab==='contacts'){body=`<div class="cp-wl"><div class="cp-wr" data-me>${mono(meMono(),'','width:42px;height:42px;font-size:16px')}<div class="t"><b>${esc(X.uRemark||S.me.name)}</b><span>你 · 轻点修改 TA 给你的备注</span></div></div>${X.groups.length?`<div class="cap cp-wh">群聊 · ${X.groups.length}</div>`+X.groups.map(g=>`<div class="cp-wr" data-gr="${g.id}"><div class="w-gav av" style="width:42px;height:42px">${(g.members||[]).slice(0,4).map(n=>mono({name:n},'')).join('')}</div><div class="t"><b>${esc(g.name)}</b><span>${(g.members||[]).length} 人</span></div></div>`).join(''):''}<div class="cap cp-wh">好友 · ${X.friends.length}</div>${X.friends.slice().sort((a,b)=>a.name.localeCompare(b.name,'zh')).map(f=>`<div class="cp-wr" data-fr="${f.id}">${mono(f,'','width:42px;height:42px;font-size:16px')}<div class="t"><b>${esc(f.name)}${f.star?' '+I('star','width:11px;height:11px'):''}</b><span>${esc([f.rel,f.note].filter(Boolean).join(' · '))}</span></div></div>`).join('')}</div><div class="pad24" style="display:flex;gap:10px;margin-top:14px"><div class="btn o s" data-addf>添加好友</div><div class="btn o s" data-addg>新建群聊</div></div>`}
+  else if(V.tab==='moments'){const real=(S.L.moments||[]).filter(m=>m.who===cid).map(m=>({real:1,id:m.id,text:m.text,pic:(m.pics||[])[0]||'',likes:typeof momLikes==='function'?momLikes(m):(m.likes||[]),comments:(m.comments||[]).map(x=>({who:x.who,text:x.text})),ts:m.ts}));const all=real.concat(X.moments).sort((a,b)=>b.ts-a.ts);
+   body=`<div class="cp-mh">${mono(c,'','width:56px;height:56px;font-size:22px')}<div><b class="ns">${esc(c.name)}</b><span>${esc(c.line||'')}</span></div></div>${all.length?all.map(m=>`<div class="cp-mo" data-mo="${m.id}" ${m.real?'data-real':''}><div class="cap">${fmtFull(m.ts)}${m.real?' · 也发在了你能看到的朋友圈':''}</div><div class="x">${esc(m.text||'')}</div>${m.pic?`<div class="photo" style="${bg(m.pic)}"></div>`:''}${(m.likes||[]).length?`<div class="lk">${I('heart','width:12px;height:12px')} ${esc(m.likes.join('、'))}</div>`:''}${(m.comments||[]).length?`<div class="cm">${m.comments.map(x=>`<div><b>${esc(x.who)}</b>：${esc(x.text)}</div>`).join('')}</div>`:''}</div>`).join(''):cpEmpty('moments','还没有朋友圈。','')}<div class="pad24" style="margin-top:12px"><div class="btn o s" data-addm>以 TA 的身份发一条</div></div>`}
+  else{body=`<div class="cp-mh">${mono(c,'','width:56px;height:56px;font-size:22px')}<div><b class="ns">${esc(c.name)}</b><span>微信号：${esc(c.wxid||'—')}</span></div></div><div class="pad24">
+   <div class="kv" data-fav><span>收藏</span><span>${X.favs.length} ›</span></div><div class="kv" data-stk><span>表情</span><span>${X.stickers.length} ›</span></div><div class="kv" data-media><span>聊天里的媒体与文件</span><span>›</span></div><div class="kv" data-me><span>给 ${esc(S.me.name)} 的备注</span><span>${esc(X.uRemark||S.me.name)} ›</span></div>
+   <div class="kv" data-more2><span>让 TA 多聊几段</span><span>›</span></div></div>`}
+  E.innerHTML=cpHead(cid,'wechat',{chats:'微信',contacts:'通讯录',moments:'朋友圈',me:'我'}[V.tab],busy?'<span class="spin" style="margin-right:12px"></span>':'')+`<div class="scroll lsc" data-sc>${body}<div class="lend"></div></div><div class="cp-wtab">${[['chats','微信','chat'],['contacts','通讯录','user'],['moments','朋友圈','moments'],['me','我','me']].map(t=>`<div class="${V.tab===t[0]?'on':''}" data-wt="${t[0]}">${I(t[2])}<span>${t[1]}</span></div>`).join('')}</div>`;
+  bindHead(E);$$('[data-wt]',E).forEach(t=>t.onclick=()=>{V.tab=t.dataset.wt;p.lr()});on(E,'[data-retry]',()=>{A.fail=0;cpEnsureGen(cid,'wx',p)});
+  $$('[data-th]',E).forEach(r=>{const id=r.dataset.th;r.onclick=()=>cpThread(cid,id);longPress(r,()=>cpThreadMenu(cid,id,p))});
+  const meEd=()=>cpForm({cap:'remark',title:'TA 给你的备注',fields:[{k:'r',label:'备注名',val:X.uRemark||S.me.name}],onok:v=>{X.uRemark=v.r||'';save();p.lr()}});$$('[data-me]',E).forEach(n=>n.onclick=meEd);
+  $$('[data-fr]',E).forEach(r=>r.onclick=()=>cpFriend(cid,r.dataset.fr,p));$$('[data-gr]',E).forEach(r=>r.onclick=()=>cpGroupSheet(cid,r.dataset.gr,p));
+  $$('[data-addf]',E).forEach(n=>n.onclick=()=>cpFriend(cid,null,p));on(E,'[data-addg]',()=>{if(!X.friends.length){toast('先添加好友');return}pickMany('选择群成员',X.friends.map(f=>({id:f.id,name:f.name})),[],ids=>{cpForm({cap:'group',title:'群名',fields:[{k:'n',label:'群名'}],onok:v=>{if(!v.n)return false;X.groups.push({id:'g'+uid(),name:v.n.slice(0,16),members:ids.map(i=>(X.friends.find(f=>f.id===i)||{}).name).filter(Boolean),kind:'g'});save();p.lr()}})},{min:2,okT:'下一步'})});
+  on(E,'[data-addm]',()=>cpMomForm(cid,null,p));
+  $$('[data-mo]',E).forEach(n=>{if(n.hasAttribute('data-real')){n.onclick=()=>toast('这条是真实朋友圈，在 微信 → 朋友圈 里管理',1800);return}const m=X.moments.find(x=>x.id===n.dataset.mo);if(!m)return;longPress(n,()=>actions([{t:'编辑',ic:'edit',fn:()=>cpMomForm(cid,m,p)},{t:'删除',ic:'trash',dz:true,fn:()=>{X.moments=X.moments.filter(x=>x!==m);save();p.lr()}}],'朋友圈'));n.onclick=()=>cpMomForm(cid,m,p)});
+  on(E,'[data-fav]',()=>cpWxFavs(cid));on(E,'[data-stk]',()=>cpWxStk(cid));on(E,'[data-media]',()=>cpWxMedia(cid));
+  on(E,'[data-more2]',()=>{if(!apiReady()){toast('请先在 设置 → API 中连接');return}cpGenApp(cid,'wx',true)})},{cpApp:'wx'})}
+function cpWxTxt(m){if(!m)return '';return m.type==='img'?'[图片] '+(m.text||''):m.type==='sticker'?'[表情] '+(m.text||''):m.type==='file'?'[文件] '+(m.text||''):m.text||''}
+function cpThreadMenu(cid,id,p){const X=cpWxX(cid);if(id==='__user'){actions([{t:X.uPin?'取消置顶':'置顶',ic:'pin',fn:()=>{X.uPin=!X.uPin;save();p.lr()}},{t:X.uMute?'取消免打扰':'消息免打扰',ic:'mute',fn:()=>{X.uMute=!X.uMute;save();p.lr()}}],'和你的聊天');return}
+ const t=X.threads.find(x=>x.id===id);if(!t)return;actions([{t:t.pin?'取消置顶':'置顶',ic:'pin',fn:()=>{t.pin=!t.pin;save();p.lr()}},{t:t.mute?'取消免打扰':'消息免打扰',ic:'mute',fn:()=>{t.mute=!t.mute;save();p.lr()}},{t:t.unread?'标为已读':'标为未读',ic:'chat',fn:()=>{t.unread=!t.unread;save();p.lr()}},{t:'删除聊天',ic:'trash',dz:true,fn:()=>confirmSheet('delete','删除这段聊天？','只删除 TA 手机里的这段生成内容。','删除',()=>{X.threads=X.threads.filter(x=>x!==t);save();p.lr()})}],cpThreadName(cid,t))}
+function cpThread(cid,id){cpPush(cid,(E,p)=>{const X=cpWxX(cid);const c=C(cid);
+ if(id==='__user'){const a=(S.chats[cid]||[]).filter(m=>!m.recalled&&m.from!=='sys');
+  E.innerHTML=cpHead(cid,'chat','')+`<div class="cp-tht"><b>${esc(X.uRemark||S.me.name)}</b><span>你们真实的聊天 · 只读</span></div><div class="scroll lsc cp-msgs" data-sc>${a.length?a.map(m=>`<div class="cp-m ${m.from==='them'?'r':'l'}">${m.from==='them'?'':mono(meMono(),'','width:30px;height:30px;font-size:12px')}<div class="b">${esc(mText(m))}</div>${m.from==='them'?mono(c,'','width:30px;height:30px;font-size:12px'):''}</div>`).join(''):cpEmpty('empty','你们还没有聊过天。','')}<div class="lend"></div></div><div class="cp-tbar"><div class="btn d s" data-go>回到我的微信，和 TA 聊</div></div>`;
+  bindHead(E);on(E,'[data-go]',()=>openChat(cid));requestAnimationFrame(()=>{const s=$('[data-sc]',E);s.scrollTop=s.scrollHeight});return}
+ const t=X.threads.find(x=>x.id===id);if(!t){pop();return}t.unread=false;const w=cpWho(cid,t.with)||{name:'已删除'};
+ E.innerHTML=cpHead(cid,'chat','',`<div class="ib" data-m>${I('more')}</div>`)+`<div class="cp-tht"><b>${esc(w.name)}${t.mute?' '+I('mute','width:12px;height:12px'):''}</b><span>${w.kind==='g'?(w.members||[]).length+1+' 人':esc(w.rel||'')}</span></div><div class="scroll lsc cp-msgs" data-sc>${t.msgs.map(m=>{const mine=m.from==='me';const who=mine?c:{name:m.from||w.name};return `<div class="cp-m ${mine?'r':'l'}" data-mi="${m.id}">${mine?'':mono(who,'','width:30px;height:30px;font-size:12px')}<div class="b ${m.type!=='text'?'k':''}">${w.kind==='g'&&!mine?`<i>${esc(m.from)}</i>`:''}${m.type==='img'?`<span class="cp-mimg">${I('img')}${esc(m.text)}</span>`:m.type==='file'?`<span class="cp-mimg">${I('fileh')}${esc(m.text)}</span>`:m.type==='sticker'?`<span class="cp-stk">${esc(m.text)}</span>`:esc(m.text)}</div>${mine?mono(c,'','width:30px;height:30px;font-size:12px'):''}</div>`}).join('')}<div class="lend"></div></div><div class="cp-tbar"><div class="btn o s" data-add>添加一条消息</div></div>`;
+ bindHead(E);requestAnimationFrame(()=>{const s=$('[data-sc]',E);if(s)s.scrollTop=s.scrollHeight});
+ on(E,'[data-m]',()=>actions([{t:t.pin?'取消置顶':'置顶',ic:'pin',fn:()=>{t.pin=!t.pin;save();p.lr()}},{t:t.mute?'取消免打扰':'消息免打扰',ic:'mute',fn:()=>{t.mute=!t.mute;save();p.lr()}},{t:'清空聊天记录',ic:'trash',dz:true,fn:()=>{t.msgs=[];save();p.lr()}},{t:'删除聊天',ic:'trash',dz:true,fn:()=>{X.threads=X.threads.filter(x=>x!==t);save();pop()}}],w.name));
+ const msgForm=m=>{const opts=[c.name+'（TA 自己）',...(w.kind==='g'?(w.members||[]):[w.name])];cpForm({cap:'message',title:m?'编辑消息':'添加消息',fields:[{k:'f',label:'谁说的',type:'sel',opts,val:m?(m.from==='me'?opts[0]:m.from):opts[0]},{k:'type',label:'类型',type:'sel',opts:['文字','图片','表情','文件'],val:m?{text:'文字',img:'图片',sticker:'表情',file:'文件'}[m.type]:'文字'},{k:'t',label:'内容 / 画面描述 / 文件名',type:'area',rows:3,val:m?m.text:''}],
+  onok:v=>{if(!v.t)return false;const o={from:v.f===opts[0]?'me':v.f,type:{'文字':'text','图片':'img','表情':'sticker','文件':'file'}[v.type],text:v.t.slice(0,400)};if(m)Object.assign(m,o);else t.msgs.push(Object.assign({id:uid(),ts:Date.now()},o));save();p.lr()}})};
+ on(E,'[data-add]',()=>msgForm(null));$$('[data-mi]',E).forEach(n=>{const m=t.msgs.find(x=>x.id===n.dataset.mi);longPress(n,()=>actions([{t:'编辑',ic:'edit',fn:()=>msgForm(m)},{t:'删除',ic:'trash',dz:true,fn:()=>{t.msgs=t.msgs.filter(x=>x!==m);save();p.lr()}}],'消息'))})})}
+function cpFriend(cid,fid,p){const X=cpWxX(cid);const f=fid?X.friends.find(x=>x.id===fid):null;
+ const s=cpForm({cap:'friend',title:f?f.name:'添加好友',fields:[{k:'name',label:'名字',val:f?f.name:''},{k:'rel',label:'关系',val:f?f.rel:''},{k:'note',label:'TA 写的备注',val:f?f.note:''}],okT:'保存',
+  extra:f?`<div style="display:flex;gap:10px;margin-top:16px"><div class="btn o s" data-chat>聊天记录</div><div class="btn o s" data-star>${f.star?'取消星标':'星标'}</div><div class="btn o s" data-del style="color:#c0392b">删除好友</div></div>`:'',
+  onok:v=>{if(!v.name){toast('写个名字');return false}if(f)Object.assign(f,{name:v.name.slice(0,12),rel:v.rel,note:v.note});else X.friends.push({id:'f'+uid(),name:v.name.slice(0,12),rel:v.rel,note:v.note,kind:'f'});save();p&&p.lr()}});
+ if(f){$('[data-chat]',s).onclick=()=>{closeSheet();let t=X.threads.find(x=>x.with===f.id);if(!t){t={id:'t'+uid(),with:f.id,pin:false,mute:false,unread:false,msgs:[]};X.threads.push(t);save()}cpThread(cid,t.id)};
+  $('[data-star]',s).onclick=()=>{f.star=!f.star;save();closeSheet();p&&p.lr()};$('[data-del]',s).onclick=()=>{closeSheet();confirmSheet('delete','删除好友 '+f.name+'？','和 TA 的聊天也会删除。','删除',()=>{X.friends=X.friends.filter(x=>x!==f);X.threads=X.threads.filter(t=>t.with!==f.id);save();p&&p.lr()})}}}
+function cpGroupSheet(cid,gid,p){const X=cpWxX(cid);const g=X.groups.find(x=>x.id===gid);if(!g)return;actions([{t:'打开群聊',ic:'chat',fn:()=>{let t=X.threads.find(x=>x.with===g.id);if(!t){t={id:'t'+uid(),with:g.id,pin:false,mute:false,unread:false,msgs:[]};X.threads.push(t);save()}cpThread(cid,t.id)}},{t:'改群名 / 成员',ic:'edit',fn:()=>cpForm({cap:'group',title:'编辑群聊',fields:[{k:'n',label:'群名',val:g.name},{k:'m',label:'成员（用 、 分隔）',val:(g.members||[]).join('、')}],onok:v=>{if(!v.n)return false;g.name=v.n.slice(0,16);g.members=v.m.split(/[、,，]/).map(s=>s.trim()).filter(Boolean).slice(0,20);save();p.lr()}})},{t:'删除群聊',ic:'trash',dz:true,fn:()=>{X.groups=X.groups.filter(x=>x!==g);X.threads=X.threads.filter(t=>t.with!==g.id);save();p.lr()}}],g.name)}
+function cpMomForm(cid,m,p){const X=cpWxX(cid);let sel=m?m.pic:'';const s=cpForm({cap:'moment',title:m?'编辑朋友圈':'以 TA 的身份发朋友圈',fields:[{k:'t',label:'内容',type:'area',rows:4,val:m?m.text:''},{k:'l',label:'点赞的人（、分隔）',val:m?(m.likes||[]).join('、'):''}],
+ extra:`<div class="fld"><label>配图（可不选）</label><div class="cp-pick"><div class="cp-np ${!sel?'on':''}" data-pk="">无</div>${CPK.map(k=>`<div class="photo ${sel==='b:'+k?'on':''}" data-pk="b:${k}" style="${bg('b:'+k)}"></div>`).join('')}</div></div>`,
+ onok:v=>{if(!v.t&&!sel){toast('写点什么');return false}const o={text:v.t,pic:sel,likes:v.l.split(/[、,，]/).map(s=>s.trim()).filter(Boolean)};if(m)Object.assign(m,o);else X.moments.unshift(Object.assign({id:uid(),comments:[],ts:Date.now()},o));save();p.lr()}});
+ $$('[data-pk]',s).forEach(n=>n.onclick=()=>{sel=n.dataset.pk;$$('[data-pk]',s).forEach(y=>y.classList.toggle('on',y===n))})}
+function cpWxFavs(cid){cpPush(cid,(E,p)=>{const X=cpWxX(cid);E.innerHTML=cpHead(cid,'favorites','收藏',`<div class="ib" data-add>${I('plus')}</div>`)+`<div class="scroll lsc" data-sc><div class="cp-list">${X.favs.map(f=>`<div class="cp-row" data-f="${f.id}"><div class="t"><b style="white-space:normal">${esc(f.text)}</b><span>${esc(f.from||'')}</span></div><div class="r"><i>${fmtTime(f.ts)}</i></div></div>`).join('')||cpEmpty('favorites','TA 还没有收藏。','')}</div><div class="lend"></div></div>`;bindHead(E);
+ const fm=f=>cpForm({cap:'favorite',title:f?'编辑收藏':'添加收藏',fields:[{k:'t',label:'内容',type:'area',rows:4,val:f?f.text:''},{k:'f',label:'来源',val:f?f.from:''}],onok:v=>{if(!v.t)return false;if(f)Object.assign(f,{text:v.t,from:v.f});else X.favs.unshift({id:uid(),text:v.t,from:v.f,ts:Date.now()});save();p.lr()}});
+ on(E,'[data-add]',()=>fm(null));$$('[data-f]',E).forEach(r=>{const f=X.favs.find(x=>x.id===r.dataset.f);r.onclick=()=>fm(f);longPress(r,()=>actions([{t:'删除',ic:'trash',dz:true,fn:()=>{X.favs=X.favs.filter(x=>x!==f);save();p.lr()}}],'收藏'))})})}
+function cpWxStk(cid){cpPush(cid,(E,p)=>{const X=cpWxX(cid);E.innerHTML=cpHead(cid,'stickers','表情',`<div class="ib" data-add>${I('plus')}</div>`)+`<div class="scroll lsc" data-sc><div class="cp-stks pad24">${X.stickers.map((s,i)=>`<div data-s="${i}">${stkHTML('t:'+s,s)}<span>${esc(s)}</span></div>`).join('')||'<div class="g">还没有表情</div>'}</div><div class="g pad24" style="font-size:12px;margin-top:10px">长按删除</div><div class="lend"></div></div>`;bindHead(E);
+ on(E,'[data-add]',()=>cpForm({cap:'sticker',title:'添加表情',fields:[{k:'t',label:'表情名 / 文字'}],onok:v=>{if(!v.t)return false;X.stickers.push(v.t.slice(0,8));save();p.lr()}}));$$('[data-s]',E).forEach(n=>longPress(n,()=>{X.stickers.splice(+n.dataset.s,1);save();p.lr()}))})}
+function cpWxMedia(cid){cpPush(cid,(E,p)=>{const X=cpWxX(cid);const med=[];X.threads.forEach(t=>t.msgs.forEach(m=>{if(m.type==='img'||m.type==='file')med.push({m,t})}));
+ E.innerHTML=cpHead(cid,'media','媒体与文件',`<div class="ib" data-add>${I('plus')}</div>`)+`<div class="scroll lsc" data-sc><div class="cp-list">${X.files.map(f=>`<div class="cp-row" data-f="${f.id}"><div class="cp-lki">${I('fileh')}</div><div class="t"><b>${esc(f.name)}</b><span>${esc(f.size||'')} · 文件</span></div><div class="r"><i>${fmtTime(f.ts)}</i></div></div>`).join('')}${med.map(o=>`<div class="cp-row"><div class="cp-lki">${I(o.m.type==='img'?'img':'fileh')}</div><div class="t"><b>${esc(o.m.text)}</b><span>${esc(cpThreadName(cid,o.t))} · ${o.m.type==='img'?'图片（文字描述）':'文件'}</span></div><div class="r"><i>${fmtTime(o.m.ts)}</i></div></div>`).join('')}</div>${!X.files.length&&!med.length?cpEmpty('media','没有媒体和文件。',''):''}<div class="lend"></div></div>`;bindHead(E);
+ on(E,'[data-add]',()=>cpForm({cap:'file',title:'添加文件',fields:[{k:'n',label:'文件名'},{k:'s',label:'大小',val:'120 KB'}],onok:v=>{if(!v.n)return false;X.files.unshift({id:uid(),name:v.n,size:v.s,ts:Date.now()});save();p.lr()}}));
+ $$('[data-f]',E).forEach(r=>{const f=X.files.find(x=>x.id===r.dataset.f);longPress(r,()=>actions([{t:'删除',ic:'trash',dz:true,fn:()=>{X.files=X.files.filter(x=>x!==f);save();p.lr()}}],f.name));r.onclick=()=>toast(f.name+' · 模拟文件',1400)})})}
+
+/* ============ CP · 反查 USER 手机: permissions, real-data serializers, requests, peek, access log, marks (cp4) ============ */
+const CPU=[['desk','桌面','grid'],['wx','微信','chat'],['album','相册','album'],['shop','商店','shop'],['food','外卖','food'],['vn','视频/笔记','video'],['music','音乐','music'],['cal','日历','cal'],['memo','备忘录','memo'],['web','浏览器','compass'],['files','文件','fileh'],['contacts','通讯录','user'],['map','地图','map']];
+const CPUN=Object.fromEntries(CPU.map(a=>[a[0],a[1]]));
+const CP_LV=['未授权','只读','允许收藏','允许备注','允许共同编辑'];
+/* edit capabilities per USER app (what co-edit can do there) */
+const CP_UCAP={memo:{edit:'在备忘录末尾补充一段',add:'新建一条备忘录',del:'删除一条备忘录'},cal:{edit:'给日程补充备注',add:'新建一个日程',del:'删除一个日程'},album:{edit:'给照片补一句说明'},map:{edit:'给地点补一句备注'},web:{add:'添加一个书签'},shop:{add:'把商店里的商品加入你的「想要」清单'}};
+function cpPerm(cid,app){const P=S.cpx.perm[cid]||{};const o=P[app];return o&&o.lvl>0?o:null}
+function cpLv(cid,app){const o=cpPerm(cid,app);return o?o.lvl:0}
+function cpCan(cid,app,k){const o=cpPerm(cid,app);if(!o)return false;if(k==='read')return o.lvl>=1;if(k==='fav')return o.lvl>=2;if(k==='note')return o.lvl>=3;const cap=CP_UCAP[app]||{};if(k==='edit')return o.lvl>=4&&!o.noMod&&!!cap.edit;if(k==='add')return o.lvl>=4&&!o.noMod&&!!cap.add;if(k==='del')return o.lvl>=4&&!o.noDel&&!o.noMod&&!!cap.del;return false}
+function cpGranted(cid){return CPU.map(a=>a[0]).filter(a=>cpLv(cid,a)>0)}
+function cpSetPerm(cid,app,o,why){const P=S.cpx.perm[cid]=S.cpx.perm[cid]||{};const was=P[app]&&P[app].lvl||0;if(!o||!o.lvl){if(P[app]){P[app]=Object.assign({},P[app],{lvl:0,at:Date.now()})}if(was)cpLog(cid,{act:'revoke',apps:[app],text:'撤销了 '+CPUN[app]+' 的权限'+(why?' · '+why:'')})}
+ else{P[app]=Object.assign({noMod:false,noDel:false},P[app]||{},o,{at:Date.now()});cpLog(cid,{act:'grant',apps:[app],text:(was?'修改':'授予')+' '+CPUN[app]+' · '+CP_LV[o.lvl]+(P[app].noMod?' · 禁止修改':'')+(P[app].noDel?' · 禁止删除':'')+(why?' · '+why:'')})}save()}
+function cpLog(cid,e){S.cpx.log.unshift(Object.assign({id:uid(),cid,ts:Date.now()},e));S.cpx.log=S.cpx.log.slice(0,400)}
+/* ---- real USER data → compact lines with short keys (only ever called for granted apps) ---- */
+function cpUData(app){const L=S.L||{};const out=[];const add=(ref,text,obj,title)=>{out.push({k:'a'+(out.length+1),ref,text:String(text).replace(/\s+/g,' ').slice(0,220),obj,title:(title||text).toString().slice(0,40)})};
+ switch(app){
+ case 'desk':{const o=order();add('home','主屏 app 顺序：'+o.map(k=>APPS[k]?APPS[k].n:k).join('、'),null,'主屏布局');add('photo','主屏照片小组件：'+(S.img.home?'放了一张自己的照片':'没有放照片')+'；锁屏小字：'+(S.set.tagline||'默认'),null,'壁纸与小组件');if(S.quote&&S.quote.text)add('quote','今日一句：'+S.quote.text,null,'今日一句');break}
+ case 'wx':{(S.contacts||[]).filter(c=>!c.deleted&&c.kind!=='file').forEach(c=>{const a=(S.chats[c.id]||[]).filter(m=>!m.recalled&&m.from!=='sys');const l=a[a.length-1];if(!l)return;add('chat:'+c.id,`和「${dn(c)}」的聊天，共 ${a.length} 条，最后一条（${fmtTime(l.ts)}）：${l.from==='me'?'我':dn(c)}：${mText(l)}`,c,'和 '+dn(c)+' 的聊天')});
+  (L.moments||[]).filter(m=>m.who==='me').slice(0,10).forEach(m=>add('mom:'+m.id,`我发的朋友圈（${fmtTime(m.ts)}）：${m.text||'[图片]'}${(m.likes||[]).length?' · '+m.likes.length+' 个赞':''}`,m,'朋友圈 · '+(m.text||'图片')));break}
+ case 'album':(L.photos||[]).slice(0,40).forEach(p=>add(p.id,`照片（${ymd(new Date(p.ts))}）${p.cap?'：'+p.cap:'（没有说明）'}${p.by&&p.by!=='me'?' · '+whoName(p.by)+' 拍的':''}${p.fav?' · 已收藏':''}${p.src==='upload'?' · 我导入的':''}`,p,p.cap||'照片 '+ymd(new Date(p.ts))));break;
+ case 'shop':{const SH=L.shop||{};const it=id=>(SH.items||[]).find(x=>x.id===id);(SH.cart||[]).slice(0,12).forEach(c=>{const i=it(c.id);if(i)add('cart:'+c.key,'购物车：'+i.name+' ¥'+money(i.price),c,'购物车 · '+i.name)});(SH.orders||[]).slice(0,12).forEach(o=>add('ord:'+o.id,`订单（${fmtTime(o.ts)} · ${o.st}）：${(o.lines||[]).map(l=>l.name).join('、')}${o.gift&&o.gift.to?' · 送给 '+whoName(o.gift.to):''}`,o,'订单 · '+((o.lines||[])[0]||{}).name));(SH.favs||[]).slice(0,10).forEach(id=>{const i=it(id);if(i)add('fav:'+id,'收藏的商品：'+i.name,i,'收藏 · '+i.name)});
+  (SH.lists||[]).forEach(l=>(l.ids||[]).slice(0,8).forEach(id=>{const i=it(id);if(i)add('list:'+id,'清单「'+l.name+'」：'+i.name,i,l.name+' · '+i.name)}));(SH.items||[]).slice(0,10).forEach(i=>add('item:'+i.id,'商店里在卖：'+i.name+' ¥'+money(i.price),i,i.name));break}
+ case 'food':{const F=L.food||{};(F.orders||[]).slice(0,15).forEach(o=>add('ord:'+o.id,`外卖（${fmtTime(o.ts)} · ${o.st}）：${o.shop} · ${(o.lines||[]).map(l=>l.name+(l.optTxt?'('+l.optTxt+')':'')).join('、')}${o.to&&o.to.cid?' · 送给 '+whoName(o.to.cid):''}${o.price&&o.price.total!=null?' · ¥'+money(o.price.total):''}`,o,o.shop));(F.usual||[]).slice(0,6).forEach((u,i)=>add('usual:'+i,'常点：'+(u.name||u.shop||JSON.stringify(u).slice(0,40)),u,'常点'));break}
+ case 'vn':{(L.videos||[]).filter(v=>v.cid==='me').slice(0,10).forEach(v=>add('v:'+v.id,'我发的视频：'+(v.title||v.desc||''),v,'视频 · '+(v.title||'')));(L.xhs||[]).filter(n=>n.cid==='me').slice(0,10).forEach(n=>add('n:'+n.id,'我发的笔记：'+(n.title||n.text||''),n,'笔记 · '+(n.title||'')));
+  const so=L.so||{};(so.hist||[]).slice(0,15).forEach(h=>{const o=h.t==='v'?(L.videos||[]).find(x=>x.id===h.id):(L.xhs||[]).find(x=>x.id===h.id);if(o)add((h.t==='v'?'v:':'n:')+o.id,`最近看过的${h.t==='v'?'视频':'笔记'}（${fmtTime(h.ts)}）：${o.title||o.desc||o.text||''}`,o,o.title||'')});
+  (so.fold||[]).forEach(f=>(f.items||[]).slice(0,5).forEach(it=>{const id=it.id||it;const o=(L.xhs||[]).find(x=>x.id===id)||(L.videos||[]).find(x=>x.id===id);if(o)add('sv:'+o.id,'收藏夹「'+f.name+'」：'+(o.title||o.desc||''),o,f.name+' · '+(o.title||''))}));break}
+ case 'music':(L.songs||[]).slice(0,30).forEach(s=>add(s.id,`歌：${s.title} - ${s.artist||''}${s.fav?' · 已收藏':''}${s.cid?' · '+whoName(s.cid)+' 分享的':''}${(L.music&&L.music.recent||[]).includes(s.id)?' · 最近听过':''}`,s,s.title));break;
+ case 'cal':(L.events||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,30).forEach(e=>add(e.id,`日程 ${e.date}${e.time?' '+e.time:''}：${e.title}${e.note?'（'+e.note+'）':''}${e.done?' · 已完成':''}`,e,e.title));break;
+ case 'memo':(L.memos||[]).slice(0,25).forEach(m=>add(m.id,`备忘录「${m.title||'无标题'}」：${(m.body||'').slice(0,160)}${(m.items||[]).length?' · 清单：'+m.items.map(i=>(i.done?'✓':'')+i.t).join('，'):''}`,m,m.title||'无标题'));break;
+ case 'web':{const W=L.web||{};(W.hist||[]).slice(0,20).forEach(h=>add('h:'+h.id,`搜索过（${fmtTime(h.ts)}）：${h.q}`,h,'搜索 · '+h.q));(W.favs||[]).forEach(f=>add('f:'+f.id,'浏览器收藏：'+f.name+(f.q?'（'+f.q+'）':''),f,'收藏 · '+f.name));break}
+ case 'files':((S.wx&&S.wx.files)||[]).slice(0,25).forEach(f=>add(f.id,`文件：${f.name}${f.size?' · '+f.size:''}（${fmtTime(f.ts)}${f.cid&&C(f.cid)?' · 来自和 '+dn(C(f.cid))+' 的聊天':''}）${f.body?'：'+String(f.body).slice(0,80):''}`,f,f.name));break;
+ case 'contacts':(S.contacts||[]).filter(c=>!c.deleted&&c.kind!=='file').forEach(c=>add('c:'+c.id,`联系人：${dn(c)}${c.note&&c.note!==c.name?'（昵称 '+c.name+'）':''}${(c.relTag||c.rel)?' · '+(c.relTag||c.rel):''}${(c.tags||[]).length?' · 标签 '+c.tags.join('/'):''}${c.star?' · 星标':''}${c.kind==='group'?' · 群聊':''}`,c,dn(c)));break;
+ case 'map':(L.places||[]).slice(0,20).forEach(p=>add(p.id,`地点：${p.name}${p.desc?' · '+p.desc:''}${p.note?' · 备注 '+p.note:''}`,p,p.name));break}
+ return out}
+/* object lookup for writing marks back into USER data */
+function cpUObj(app,ref){const L=S.L||{};const sp=String(ref).split(':');const id=sp.length>1?sp.slice(1).join(':'):ref;
+ switch(app){case 'album':return (L.photos||[]).find(x=>x.id===ref);case 'memo':return (L.memos||[]).find(x=>x.id===ref);case 'cal':return (L.events||[]).find(x=>x.id===ref);case 'music':return (L.songs||[]).find(x=>x.id===ref);case 'map':return (L.places||[]).find(x=>x.id===ref);case 'files':return ((S.wx&&S.wx.files)||[]).find(x=>x.id===ref);
+  case 'web':return sp[0]==='h'?((L.web||{}).hist||[]).find(x=>x.id===id):((L.web||{}).favs||[]).find(x=>x.id===id);
+  case 'shop':{const SH=L.shop||{};if(sp[0]==='ord')return (SH.orders||[]).find(x=>x.id===id);if(sp[0]==='cart')return (SH.cart||[]).find(x=>x.key===id);return (SH.items||[]).find(x=>x.id===id)}
+  case 'food':return sp[0]==='ord'?((L.food||{}).orders||[]).find(x=>x.id===id):null;
+  case 'vn':return (L.videos||[]).find(x=>x.id===id)||(L.xhs||[]).find(x=>x.id===id);
+  case 'wx':return sp[0]==='mom'?(L.moments||[]).find(x=>x.id===id):null;
+  case 'contacts':return null;default:return null}}
+function cpMark(cid,app,ref,k,text){const o=cpUObj(app,ref);const mk={cid,k,text:text||'',ts:Date.now()};if(o){o.cpm=(o.cpm||[]).filter(x=>!(x.cid===cid&&x.k==='fav'&&k==='fav'));o.cpm.push(mk)}const key=app+'|'+ref;S.cpx.marks[key]=(S.cpx.marks[key]||[]).filter(x=>!(x.cid===cid&&x.k==='fav'&&k==='fav')).concat(mk);return mk}
+/* ---- prompt: CHAR browses the granted apps; only those apps' real data are serialized ---- */
+function cpPeekAsk(cid,apps){const c=C(cid);const blocks=[];const maps={};
+ apps.forEach(app=>{if(!cpCan(cid,app,'read'))return;const d=cpUData(app);maps[app]=d;const can=[];if(cpCan(cid,app,'fav'))can.push('可以收藏（favs）');if(cpCan(cid,app,'note'))can.push('可以写备注（notes）');const cap=CP_UCAP[app]||{};if(cpCan(cid,app,'edit'))can.push('可以共同编辑：'+cap.edit+'（edits）');if(cpCan(cid,app,'add'))can.push(cap.add+'（adds）');if(cpCan(cid,app,'del'))can.push(cap.del+'（dels，慎用）');
+  blocks.push(`【${CPUN[app]}】权限：${CP_LV[cpLv(cid,app)]}${can.length?'；'+can.join('；'):'；只能看，不能改'}\n${d.length?d.map(x=>`[${app}.${x.k}] ${x.text}`).join('\n'):'（这里是空的）'}`)});
+ const ask=`${S.me.name}允许你看 TA 手机里的这些 app。下面是里面真实的内容，每条前面是编号：\n\n${blocks.join('\n\n')}\n\n像你本人一样翻一翻，给出真实的反应。只能谈论上面真实存在的内容，不要编造没有列出的记录；没有权限的操作不要做。
+返回 JSON：{"say":["看完后你在微信里对${S.me.name}说的话，1-3 条"],"reacts":[{"id":"编号","text":"你对这条的反应"}],"favs":["编号"],"notes":[{"id":"编号","text":"你留下的备注"}],"edits":[{"id":"编号","text":"补充的内容"}],"adds":[{"app":"memo|cal|web|shop","title":"标题","body":"内容","date":"YYYY-MM-DD","id":"商店商品编号（shop 才需要）"}],"dels":["编号"]}`;
+ return{ask,maps}}
+const CPPK={};
+async function cpPeek(cid,apps,why){const c=cpChar(cid);if(!c)return;apps=(apps||cpGranted(cid)).filter(a=>cpCan(cid,a,'read'));if(!apps.length){toast('还没有授权任何 app');return}
+ if(!apiReady()){toast('请先在 设置 → API 中连接');return}if(CPPK[cid]){toast(dn(c)+' 正在看…',1200);return}CPPK[cid]=1;refreshLife();wxRefresh&&wxRefresh(cid);
+ try{const {ask,maps}=cpPeekAsk(cid,apps);const j=await cpAsk(cid,'peek',ask,{max:1600});if(!j)return;
+  const find=id=>{const m=String(id||'').match(/^([a-z]+)\.(a\d+)$/);if(!m)return null;const d=maps[m[1]];if(!d)return null;const x=d.find(y=>y.k===m[2]);return x?{app:m[1],x}:null};
+  const did=[];const undo=[];
+  (Array.isArray(j.favs)?j.favs:[]).slice(0,6).forEach(id=>{const f=find(id);if(f&&cpCan(cid,f.app,'fav')){cpMark(cid,f.app,f.x.ref,'fav','');did.push({k:'fav',app:f.app,ref:f.x.ref,title:f.x.title})}});
+  (Array.isArray(j.notes)?j.notes:[]).slice(0,6).forEach(n=>{const f=find(n&&n.id);if(f&&n.text&&cpCan(cid,f.app,'note')){const t=str(n.text,120);cpMark(cid,f.app,f.x.ref,'note',t);did.push({k:'note',app:f.app,ref:f.x.ref,title:f.x.title,text:t})}});
+  (Array.isArray(j.edits)?j.edits:[]).slice(0,4).forEach(n=>{const f=find(n&&n.id);if(!f||!n.text||!cpCan(cid,f.app,'edit'))return;const o=f.x.obj||cpUObj(f.app,f.x.ref);if(!o)return;const t=str(n.text,300);const snap=JSON.parse(JSON.stringify(o));
+   if(f.app==='memo'){o.body=(o.body||'')+`\n\n— ${c.name}：${t}`;o.upd=Date.now()}else if(f.app==='cal'){o.note=((o.note||'')+(o.note?' / ':'')+c.name+'：'+t).slice(0,200)}else if(f.app==='album'){o.cap=((o.cap||'')+(o.cap?' · ':'')+c.name+'：'+t).slice(0,160)}else if(f.app==='map'){o.note=((o.note||'')+(o.note?' / ':'')+c.name+'：'+t).slice(0,160)}else return;
+   cpMark(cid,f.app,f.x.ref,'edit',t);did.push({k:'edit',app:f.app,ref:f.x.ref,title:f.x.title,text:t});undo.push({t:'edit',app:f.app,ref:f.x.ref,snap})});
+  (Array.isArray(j.adds)?j.adds:[]).slice(0,3).forEach(a=>{if(!a)return;const app=a.app;if(!cpCan(cid,app,'add')||!maps[app]&&app!=='shop')return;const now=Date.now();
+   if(app==='memo'){const m={id:uid(),title:str(a.title,30)||c.name+' 的便签',body:str(a.body,800),items:[],img:null,ts:now,upd:now,cpBy:cid};S.L.memos.push(m);cpMark(cid,'memo',m.id,'add',m.title);did.push({k:'add',app,ref:m.id,title:m.title});undo.push({t:'add',app,ref:m.id})}
+   else if(app==='cal'){const d=/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')?a.date:ymd();const e={id:uid(),title:str(a.title,30)||'约定',date:d,time:'',note:str(a.body,80),cid,done:false,cpBy:cid};S.L.events.push(e);cpMark(cid,'cal',e.id,'add',e.title);did.push({k:'add',app,ref:e.id,title:e.title});undo.push({t:'add',app,ref:e.id})}
+   else if(app==='web'){const W=S.L.web;const f={id:uid(),name:str(a.title,10)||'书签',q:str(a.body,40)||str(a.title,40),label:'',cpBy:cid};W.favs.push(f);cpMark(cid,'web','f:'+f.id,'add',f.name);did.push({k:'add',app,ref:'f:'+f.id,title:f.name});undo.push({t:'add',app,ref:'f:'+f.id})}
+   else if(app==='shop'){const f=find(a.id);if(!f||f.app!=='shop'||!String(f.x.ref).match(/^(item|fav|list|cart):/))return;const o=f.x.obj;const iid=o&&o.id;if(!iid)return;const SH=S.L.shop;const wl=SH.lists.find(l=>l.id==='want')||SH.lists[0];if(wl&&!wl.ids.includes(iid)){wl.ids.push(iid);cpMark(cid,'shop','item:'+iid,'add','加入了想要清单');did.push({k:'add',app,ref:'item:'+iid,title:o.name||f.x.title});undo.push({t:'want',app,iid})}}});
+  (Array.isArray(j.dels)?j.dels:[]).slice(0,2).forEach(id=>{const f=find(id);if(!f||!cpCan(cid,f.app,'del'))return;const o=f.x.obj;if(!o)return;
+   if(f.app==='memo'){S.L.memos=S.L.memos.filter(x=>x!==o)}else if(f.app==='cal'){S.L.events=S.L.events.filter(x=>x!==o)}else return;did.push({k:'del',app:f.app,ref:f.x.ref,title:f.x.title});undo.push({t:'del',app:f.app,snap:JSON.parse(JSON.stringify(o))})});
+  const reacts=(Array.isArray(j.reacts)?j.reacts:[]).slice(0,8).map(r=>{const f=find(r&&r.id);return f&&r.text?{app:f.app,title:f.x.title,text:str(r.text,140)}:null}).filter(Boolean);
+  const say=(Array.isArray(j.say)?j.say:[j.say]).filter(Boolean).map(s=>str(s,300)).slice(0,3);
+  cpLog(cid,{act:'view',apps,why:why||'',viewed:apps.map(a=>({app:a,n:(maps[a]||[]).length,titles:(maps[a]||[]).slice(0,6).map(x=>x.title)})),did,reacts,say,undo});
+  const c2=C(cid);if(say.length&&!c2.blocked){addMsg(cid,{from:'sys',text:dn(c2)+' 看了你的'+apps.map(a=>CPUN[a]).join('、')+(did.length?' · '+cpDidSum(did):'')+' · 记录在 查手机 → 访问记录'});say.forEach((s,i)=>addMsg(cid,{from:'them',type:'text',text:s,cp:'peek',ts:Date.now()+i+1}))}
+  save();toast(dn(c2)+' 看完了'+(did.length?' · '+cpDidSum(did):''),1800)}
+ finally{delete CPPK[cid];refreshLife();if(typeof wxRefresh==='function')wxRefresh(cid)}}
+function cpDidSum(did){const n=k=>did.filter(d=>d.k===k).length;return [['fav','收藏'],['note','备注'],['edit','编辑'],['add','新增'],['del','删除']].filter(x=>n(x[0])).map(x=>x[1]+' '+n(x[0])).join(' · ')}
+function cpUndo(logId){const e=S.cpx.log.find(x=>x.id===logId);if(!e||!e.undo||!e.undo.length||e.undone)return;
+ e.undo.slice().reverse().forEach(u=>{if(u.t==='edit'){const o=cpUObj(u.app,u.ref);if(o){for(const k in o)delete o[k];Object.assign(o,u.snap)}}
+  else if(u.t==='add'){if(u.app==='memo')S.L.memos=S.L.memos.filter(x=>x.id!==u.ref);if(u.app==='cal')S.L.events=S.L.events.filter(x=>x.id!==u.ref);if(u.app==='web')S.L.web.favs=S.L.web.favs.filter(x=>'f:'+x.id!==u.ref)}
+  else if(u.t==='want'){S.L.shop.lists.forEach(l=>l.ids=l.ids.filter(i=>i!==u.iid))}
+  else if(u.t==='del'){if(u.app==='memo')S.L.memos.push(u.snap);if(u.app==='cal')S.L.events.push(u.snap)}});
+ (e.did||[]).forEach(d=>{const key=d.app+'|'+d.ref;if(S.cpx.marks[key])S.cpx.marks[key]=S.cpx.marks[key].filter(m=>!(m.cid===e.cid&&m.ts>=e.ts-5e3&&m.ts<=e.ts+6e4));const o=cpUObj(d.app,d.ref);if(o&&o.cpm)o.cpm=o.cpm.filter(m=>!(m.cid===e.cid&&m.ts>=e.ts-5e3&&m.ts<=e.ts+6e4))});
+ e.undone=Date.now();save();refreshLife();toast('已撤销 TA 这次的改动',1400)}
+/* ---- request cards in chat ---- */
+function cpAppKey(name){name=String(name||'').trim();const f=CPU.find(a=>a[1]===name||a[0]===name)||CPU.find(a=>name&&(a[1].includes(name)||name.includes(a[1])));if(f)return f[0];if(/视频|笔记|小红书/.test(name))return 'vn';if(/桌面|主屏/.test(name))return 'desk';if(/聊天|朋友圈/.test(name))return 'wx';if(/照片/.test(name))return 'album';if(/购物|淘宝/.test(name))return 'shop';if(/歌/.test(name))return 'music';return ''}
+function cpNewReq(cid,apps,lvl,why){apps=[...new Set(apps.filter(a=>CPUN[a]))].slice(0,3);if(!apps.length)return null;const id='q'+uid();S.cpx.reqs[id]={id,cid,apps,lvl:Math.max(1,Math.min(4,lvl||1)),why:str(why,120),st:'wait',ts:Date.now(),granted:[]};cpLog(cid,{act:'request',apps,text:'请求查看 '+apps.map(a=>CPUN[a]).join('、')+(why?'：'+why:'')});return id}
+function cpReqMsg(cid,apps,lvl,why){const id=cpNewReq(cid,apps,lvl,why);if(!id)return null;const R=S.cpx.reqs[id];return{type:'cpreq',rq:id,text:'[查看请求] 想看看你的'+R.apps.map(a=>CPUN[a]).join('、')+(R.why?'：'+R.why:'')}}
+function cpReqHTML(m,side){const R=S.cpx.reqs[m.rq];if(!R)return `<div class="cp-rq ${side} done"><div class="cap">查看请求</div><b>${esc(m.text||'')}</b><span>请求已失效</span></div>`;
+ const st={wait:'',ok:'已同意',part:'已授权：'+R.granted.map(a=>CPUN[a]).join('、'),no:'已拒绝'}[R.st];
+ return `<div class="cp-rq ${side} ${R.st!=='wait'?'done':''}" data-cprq="${R.id}"><div class="cap">${I('cp_eye','width:13px;height:13px;vertical-align:-2px')} 查看请求 · ${esc(CP_LV[R.lvl])}</div><b>想看看你的 ${esc(R.apps.map(a=>CPUN[a]).join('、'))}</b>${R.why?`<span>${esc(R.why)}</span>`:''}${R.st==='wait'?`<div class="cp-rqb"><em data-q="no">拒绝</em><em data-q="one">只授权此项</em><em data-q="ok" class="d">同意</em></div>`:`<div class="cp-rqs">${esc(st)}</div>`}</div>`}
+function cpReqAnswer(id,ans,cb){const R=S.cpx.reqs[id];if(!R||R.st!=='wait')return;const c=C(R.cid);
+ const done=(apps,lvl)=>{R.granted=apps;R.st=apps.length===R.apps.length&&lvl===R.lvl?'ok':'part';apps.forEach(a=>cpSetPerm(R.cid,a,{lvl},'回应请求'));save();cb&&cb();if(apiReady())cpPeek(R.cid,apps,'你同意了 TA 的请求');else toast('已授权。连接 API 后 TA 才能看',1800)};
+ if(ans==='no'){R.st='no';cpLog(R.cid,{act:'deny',apps:R.apps,text:'拒绝了查看 '+R.apps.map(a=>CPUN[a]).join('、')});save();cb&&cb();toast('已拒绝',900);return}
+ if(ans==='ok'){done(R.apps,R.lvl);return}
+ if(R.apps.length===1){done(R.apps,1);toast('只授权了 '+CPUN[R.apps[0]]+'（只读）',1400);return}
+ actions(R.apps.map(a=>({t:'只授权 '+CPUN[a]+'（只读）',ic:'cp_eye',fn:()=>done([a],1)})),'只授权其中一项')}
+/* ============ 权限中心 ============ */
+function cpPermPage(cid){cpGo((E,p)=>{const c=C(cid);if(!c){pop();return}const P=S.cpx.perm[cid]||{};const g=cpGranted(cid);
+ E.innerHTML=subHead('permissions',`<div class="ib" data-log>${I('cp_log')}</div>`)+`<div class="scroll lsc" data-sc><div class="pad24"><div class="ns w-pt">${esc(dn(c))} 能看什么</div><div class="g cp-intro">TA 只能在你授权的范围里看你手机里真实的内容，看过什么、做了什么都会记在访问记录里。随时可以修改或撤销。</div>
+ <div class="cp-perm">${CPU.map(([k,n,ic])=>{const o=P[k];const lv=o&&o.lvl||0;return `<div class="cp-pr" data-ap="${k}">${I(ic)}<b>${n}</b><span class="${lv?'on':''}">${CP_LV[lv]}${lv&&o.noMod?' · 禁止修改':''}${lv&&o.noDel?' · 禁止删除':''}</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>`}).join('')}</div>
+ <div class="cp-pbtns"><div class="btn d s" data-peek>${CPPK[cid]?'TA 正在看…':'让 TA 看看已授权的'}</div><div class="btn o s" data-ask>让 TA 发起请求</div><div class="btn o s" data-revall style="color:#c0392b">全部撤销</div></div>
+ <div class="kv" data-marks><span>TA 留下的痕迹</span><span>${cpMarkList(cid).length} 条 ›</span></div></div><div class="lend"></div></div>`;
+ bindHead(E);on(E,'[data-log]',()=>cpLogPage(cid));on(E,'[data-marks]',()=>cpMarksPage(cid));
+ $$('[data-ap]',E).forEach(r=>r.onclick=()=>cpPermSheet(cid,r.dataset.ap,p));
+ on(E,'[data-peek]',()=>{if(!g.length){toast('还没有授权任何 app');return}cpPeek(cid,g,'你让 TA 看看')});
+ on(E,'[data-ask]',()=>{if(typeof cpUsePhone==='function')cpUsePhone(cid,'req')});
+ on(E,'[data-revall]',()=>{if(!g.length){toast('没有可撤销的权限');return}confirmSheet('revoke','撤销 '+dn(c)+' 的全部权限？','TA 之后看不到任何 app。已经留下的收藏和备注保留，可在痕迹里删除。','全部撤销',()=>{g.forEach(a=>cpSetPerm(cid,a,null,'全部撤销'));p.lr();toast('已全部撤销')})})})}
+function cpPermSheet(cid,app,p){const P=S.cpx.perm[cid]||{};const o=Object.assign({lvl:0,noMod:false,noDel:false},P[app]||{});const cap=CP_UCAP[app];
+ const s=openSheet(`<div class="sh"><div class="cap">${esc(dn(C(cid)))} · permission</div><div class="ns">${esc(CPUN[app])}</div></div><div class="sc pad24"><div class="cp-lvs">${CP_LV.map((n,i)=>`<div class="cp-lv ${o.lvl===i?'on':''}" data-lv="${i}"><i></i><div><b>${n}</b><span>${['TA 看不到这个 app','可以看，不能改','可以收藏喜欢的内容（会带上 TA 的头像字）','可以收藏，也可以留备注',cap?'可以'+[cap.edit,cap.add,cap.del].filter(Boolean).join('、'):'这个 app 没有可共同编辑的内容，等同于允许备注'][i]}</span></div></div>`).join('')}</div>
+ <div class="wb-wr"><span>禁止修改</span><div class="tog ${o.noMod?'on':''}" data-t="noMod"></div></div><div class="wb-wr"><span>禁止删除</span><div class="tog ${o.noDel?'on':''}" data-t="noDel"></div></div></div><div class="ft"><div class="btn o" data-x>取消</div><div class="btn d" data-ok>保存</div></div>`);
+ $$('[data-lv]',s).forEach(r=>r.onclick=()=>{o.lvl=+r.dataset.lv;$$('[data-lv]',s).forEach(x=>x.classList.toggle('on',x===r))});$$('[data-t]',s).forEach(t=>t.onclick=()=>{o[t.dataset.t]=!o[t.dataset.t];t.classList.toggle('on',o[t.dataset.t])});
+ $('[data-x]',s).onclick=closeSheet;$('[data-ok]',s).onclick=()=>{closeSheet();cpSetPerm(cid,app,o.lvl?o:null);p&&p.lr();toast(o.lvl?'已保存':'已撤销',900)}}
+/* ============ 访问记录 ============ */
+function cpLogPage(cid){let flt='all';cpGo((E,p)=>{const all=S.cpx.log.filter(e=>!cid||e.cid===cid);const L=all.filter(e=>flt==='all'||(flt==='view'?e.act==='view':flt==='perm'?['grant','revoke','deny','request'].includes(e.act):false));
+ E.innerHTML=subHead('access log',all.length?`<div class="ib" data-clr>${I('trash')}</div>`:'')+`<div class="scroll lsc" data-sc><div class="pad24"><div class="ns w-pt">${cid?esc(dn(C(cid)||{name:'已删除'}))+' 的':''}访问记录</div></div>${cpSeg([['all','全部'],['view','查看与改动'],['perm','权限与请求']],flt,'f')}<div class="pad24">${L.length?L.map(e=>{const c=C(e.cid)||{name:'已删除'};return `<div class="cp-lg">${mono(c,'','width:30px;height:30px;font-size:12px')}<div class="t"><div class="h"><b>${esc(dn(c))}</b><span>${fmtFull(e.ts)}</span></div>
+  ${e.act==='view'?`<div>看了 ${esc((e.viewed||[]).map(v=>CPUN[v.app]+' '+v.n+' 条').join('、'))}${e.why?` <i>· ${esc(e.why)}</i>`:''}</div>${(e.viewed||[]).map(v=>v.titles.length?`<div class="cp-lt2">${esc(CPUN[v.app])}：${esc(v.titles.join(' / '))}</div>`:'').join('')}${(e.reacts||[]).slice(0,4).map(r=>`<div class="cp-lr">「${esc(r.title)}」${esc(r.text)}</div>`).join('')}${(e.did||[]).map(d=>`<div class="cp-ld">${{fav:'收藏',note:'备注',edit:'编辑',add:'新增',del:'删除'}[d.k]} · ${esc(CPUN[d.app])} · ${esc(d.title)}${d.text?'：'+esc(d.text):''}</div>`).join('')}${(e.undo||[]).length?(e.undone?'<div class="cp-lu">已撤销</div>':`<div class="cp-lu" data-undo="${e.id}">撤销 TA 这次的改动</div>`):''}`:`<div>${esc(e.text||e.act)}</div>`}
+  </div></div>`}).join(''):`<div class="empty"><div class="ns" style="font-size:14px;color:#aaa">还没有记录</div></div>`}</div><div class="lend"></div></div>`;
+ bindHead(E);$$('[data-f]',E).forEach(t=>t.onclick=()=>{flt=t.dataset.f;p.lr()});$$('[data-undo]',E).forEach(u=>u.onclick=()=>confirmSheet('undo','撤销这次的改动？','TA 这次的编辑、新增、删除和收藏备注会还原。','撤销',()=>{cpUndo(u.dataset.undo);p.lr()}));
+ on(E,'[data-clr]',()=>confirmSheet('clear','清空访问记录？','只删除记录，不影响权限和 TA 留下的痕迹。','清空',()=>{S.cpx.log=S.cpx.log.filter(e=>cid&&e.cid!==cid);save();p.lr()}))})}
+/* ============ marks (CHAR's favourites / notes / co-edits in USER data) ============ */
+function cpMarkList(cid){const out=[];for(const key in S.cpx.marks){const [app,ref]=key.split('|');(S.cpx.marks[key]||[]).forEach(m=>{if(!cid||m.cid===cid)out.push(Object.assign({app,ref,key},m))})}return out.sort((a,b)=>b.ts-a.ts)}
+function cpMarkTitle(app,ref){const d=cpUObj(app,ref);if(d)return d.cap||d.title||d.name||d.q||d.text||(d.lines&&d.lines[0]&&d.lines[0].name)||'';if(app==='wx'&&String(ref).startsWith('chat:')){const c=C(String(ref).slice(5));return c?'和 '+dn(c)+' 的聊天':''}if(app==='contacts'){const c=C(String(ref).slice(2));return c?dn(c):''}return CPUN[app]||''}
+function cpMarksPage(cid){cpGo((E,p)=>{const L=cpMarkList(cid);
+ E.innerHTML=subHead('marks')+`<div class="scroll lsc" data-sc><div class="pad24"><div class="ns w-pt">TA 留下的痕迹</div><div class="g cp-intro">角色在你允许的 app 里留下的收藏、备注和共同编辑，都写进了你的数据，并带着 TA 的头像字。</div>${L.length?L.map(m=>{const c=C(m.cid)||{name:'?'};return `<div class="cp-lg" data-mk="${esc(m.key)}" data-ts="${m.ts}" data-c="${m.cid}">${mono(c,'cp-mkm','width:30px;height:30px;font-size:12px')}<div class="t"><div class="h"><b>${esc(dn(c))} · ${{fav:'收藏了',note:'备注',edit:'补充了',add:'新增了'}[m.k]||m.k}</b><span>${fmtTime(m.ts)}</span></div><div>${esc(CPUN[m.app]||m.app)} · ${esc(String(cpMarkTitle(m.app,m.ref)).slice(0,40))}</div>${m.text?`<div class="cp-lr">${esc(m.text)}</div>`:''}</div></div>`}).join(''):`<div class="empty"><div class="ns" style="font-size:14px;color:#aaa">还没有痕迹</div></div>`}</div><div class="lend"></div></div>`;
+ bindHead(E);$$('[data-mk]',E).forEach(r=>longPress(r,()=>actions([{t:'删除这条痕迹',ic:'trash',dz:true,fn:()=>{const key=r.dataset.mk,ts=+r.dataset.ts,c0=r.dataset.c;const [app,ref]=key.split('|');S.cpx.marks[key]=(S.cpx.marks[key]||[]).filter(m=>!(m.ts===ts&&m.cid===c0));if(!S.cpx.marks[key].length)delete S.cpx.marks[key];const o=cpUObj(app,ref);if(o&&o.cpm)o.cpm=o.cpm.filter(m=>!(m.ts===ts&&m.cid===c0));save();p.lr()}}],'痕迹')))})}
+/* decorate USER app views with CHAR monograms (album photos, memo rows, calendar, music, browser bookmarks) — non-invasive, idempotent */
+function cpMarksFor(app,ref){return S.cpx&&S.cpx.marks[app+'|'+ref]||null}
+function cpBadge(ms){const ids=[...new Set(ms.map(m=>m.cid))].slice(0,3);return `<span class="cp-mk">${ids.map(id=>{const c=C(id);return c?mono(c,'',''):''}).join('')}</span>`}
+function cpDecorate(){if(!S||!S.cpx)return;const W=$('#win');if(!W)return;
+ const deco=(sel,app,refOf)=>$$(sel,W).forEach(n=>{if(n.querySelector(':scope > .cp-mk'))return;const ref=refOf(n);if(!ref)return;const ms=cpMarksFor(app,ref);if(ms&&ms.length)n.insertAdjacentHTML('beforeend',cpBadge(ms))});
+ deco('.alg [data-p]','album',n=>n.dataset.p);deco('.mmo[data-m]','memo',n=>n.dataset.m);deco('.bfav [data-f]','web',n=>'f:'+n.dataset.f);
+ stack.forEach(p=>{if(p.cid&&p.el&&!p.el.querySelector('.cp-ent')){const pa=p.el.querySelector('.w-pact');const c=cpChar(p.cid);if(pa&&c){pa.insertAdjacentHTML('afterend',`<div class="cp-ent pad24"><div class="btn o" data-cpopen>${I('cp_phone','width:16px;height:16px;margin-right:6px')}查手机</div><div class="btn o" data-cpperm>${I('cp_shield','width:16px;height:16px;margin-right:6px')}反查权限</div></div>`);const e=p.el.querySelector('.cp-ent');e.querySelector('[data-cpopen]').onclick=()=>cpOpen(p.cid);e.querySelector('[data-cpperm]').onclick=()=>cpPermPage(p.cid)}}
+  if(p.cpInfo&&p.el&&!p.el.querySelector('.cp-ci')){const c=cpChar(p.cpInfo);const sc=p.el.querySelector('.wb-sc');if(c&&sc){const pads=sc.querySelectorAll(':scope > .pad24');const anchor=pads[0]||sc.firstElementChild;if(anchor){anchor.insertAdjacentHTML('afterend',cpInfoSec(c.id));cpInfoBind(p.el.querySelector('.cp-ci'),c.id,p)}}}})}
+let cpDecoQ=false;function cpDecoSoon(){if(cpDecoQ)return;cpDecoQ=true;queueMicrotask(()=>{cpDecoQ=false;try{cpDecorate()}catch(e){console.warn('cpDecorate',e)}})}
+try{new MutationObserver(cpDecoSoon).observe($('#win'),{childList:true,subtree:true})}catch(e){}
+
+/* ============ CP · chat hooks, 让 CHAR 用手机, 主动模式, 共同经历, record index (cp5) ============ */
+/* ---- 共同经历: local suggestions from real records (no model call), user confirms ---- */
+const CP_EXKW=/第一次|生日|纪念|一起|答应|约好|约定|说好|喜欢你|想你|对不起|谢谢你|永远|毕业|搬家|见面|旅行|晚安|在一起|分手|和好|礼物|告白/;
+function cpExpSuggest(cid){const c=C(cid);if(!c)return 0;const E=S.cpx.exp[cid]=S.cpx.exp[cid]||[];const have=new Set(E.map(e=>e.ref).filter(Boolean));const add=(ref,text,ts,src)=>{if(have.has(ref))return;have.add(ref);E.push({id:uid(),ref,text:str(text,90),ts,src,ok:false,sug:Date.now()})};let n0=E.length;
+ (S.chats[cid]||[]).forEach(m=>{if(m.recalled||m.from==='sys')return;if(m.type==='tf')add('tf:'+m.id,`${m.from==='me'?S.me.name+' 给 '+c.name:c.name+' 给 '+S.me.name}转了 ¥${money(m.amt)}${m.note?'（'+m.note+'）':''}`,m.ts,'聊天 · 转账');
+  else if(m.type==='text'&&m.text&&m.text.length>=6&&CP_EXKW.test(m.text))add('m:'+m.id,`${m.from==='me'?S.me.name:c.name} 说：「${m.text.slice(0,60)}」`,m.ts,'聊天')});
+ const L=S.L||{};((L.food||{}).orders||[]).forEach(o=>{if(o.to&&o.to.cid===cid)add('fo:'+o.id,`${S.me.name}给${c.name}点了外卖：${o.shop}`,o.ts,'外卖')});
+ ((L.shop||{}).orders||[]).forEach(o=>{if(o.gift&&o.gift.to===cid)add('so:'+o.id,`${S.me.name}送了${c.name}礼物：${(o.lines||[]).map(l=>l.name).join('、')}`,o.ts,'商店')});
+ (L.events||[]).forEach(e=>{if(e.cid===cid)add('ev:'+e.id,`约定：${e.date} ${e.title}`,new Date(e.date+'T12:00').getTime()||Date.now(),'日历')});
+ (L.photos||[]).forEach(p=>{if(p.by===cid)add('ph:'+p.id,`${c.name}拍了一张照片${p.cap?'：'+p.cap:''}`,p.ts,'相册')});
+ ((S.games&&S.games.hist)||[]).forEach(h=>{if((h.team||[]).includes(cid))add('gm:'+h.id,`和${c.name}一起玩了${(typeof GMG!=='undefined'&&GMG[h.game]?GMG[h.game].n:'游戏')}${h.title?'（'+h.title+'）':''}`,h.ts,'游戏')});
+ E.sort((a,b)=>(b.ts||0)-(a.ts||0));if(E.length>200){const keep=E.filter(e=>e.ok).concat(E.filter(e=>!e.ok).slice(0,200));S.cpx.exp[cid]=keep}save();return E.length-n0}
+function cpExpPage(cid){let first=true;cpGo((E,p)=>{const c=C(cid);if(!c){pop();return}if(first){first=false;cpExpSuggest(cid)}const L=S.cpx.exp[cid]||[];const ok=L.filter(e=>e.ok),sg=L.filter(e=>!e.ok&&!e.ign);
+ E.innerHTML=subHead('shared moments',`<div class="ib" data-add>${I('plus')}</div>`)+`<div class="scroll lsc" data-sc><div class="pad24"><div class="ns w-pt">共同经历</div><div class="g cp-intro">你们之间重要的事。确认过的会写进 ${esc(dn(c))} 的提示词里，TA 聊天、用手机时会记得，也可以自然地提起。</div>
+ <div class="cap cp-sc">已确认 · ${ok.length}</div>${ok.length?ok.map(e=>`<div class="cp-ex" data-e="${e.id}"><i></i><div><b>${esc(e.text)}</b><span>${e.ts?ymd(new Date(e.ts)):''}${e.src?' · '+esc(e.src):''}</span></div></div>`).join(''):'<div class="g" style="font-size:13px;padding:6px 0 10px">还没有。可以在下面确认建议，或者右上角 + 手动写。</div>'}
+ <div class="cap cp-sc" style="display:flex;justify-content:space-between"><span>从真实记录里找到的 · ${sg.length}</span><span data-rescan style="cursor:pointer">重新找找</span></div>${sg.length?sg.slice(0,40).map(e=>`<div class="cp-ex sg" data-s="${e.id}"><div><b>${esc(e.text)}</b><span>${e.ts?ymd(new Date(e.ts)):''} · ${esc(e.src||'')}</span></div><em data-ok>确认</em><em data-no>忽略</em></div>`).join(''):'<div class="g" style="font-size:13px;padding:6px 0">暂时没有新的建议。</div>'}</div><div class="lend"></div></div>`;
+ bindHead(E);const form_=e=>cpForm({cap:'shared moment',title:e?'编辑':'添加共同经历',fields:[{k:'t',label:'发生了什么',type:'area',rows:3,val:e?e.text:''},{k:'d',label:'日期',type:'date',val:e&&e.ts?ymd(new Date(e.ts)):ymd()}],onok:v=>{if(!v.t)return false;const ts=new Date(v.d+'T12:00').getTime()||Date.now();if(e)Object.assign(e,{text:v.t.slice(0,90),ts});else{S.cpx.exp[cid]=S.cpx.exp[cid]||[];S.cpx.exp[cid].unshift({id:uid(),text:v.t.slice(0,90),ts,src:'手动',ok:true})}save();p.lr()}});
+ on(E,'[data-add]',()=>form_(null));on(E,'[data-rescan]',()=>{const n=cpExpSuggest(cid);toast(n?'找到 '+n+' 条新的':'没有新的',1000);p.lr()});
+ $$('[data-e]',E).forEach(r=>{const e=L.find(x=>x.id===r.dataset.e);r.onclick=()=>actions([{t:'编辑',ic:'edit',fn:()=>form_(e)},{t:'取消确认',ic:'x',fn:()=>{e.ok=false;e.ign=false;save();p.lr()}},{t:'删除',ic:'trash',dz:true,fn:()=>{S.cpx.exp[cid]=L.filter(x=>x!==e);save();p.lr()}}],'共同经历')});
+ $$('[data-s]',E).forEach(r=>{const e=L.find(x=>x.id===r.dataset.s);on(r,'[data-ok]',()=>{e.ok=true;save();p.lr()});on(r,'[data-no]',()=>{e.ign=true;save();p.lr()})})})}
+/* ---- compact index of real records for chat prompts (only granted USER apps) ---- */
+function cpIndex(c){try{if(!c||c.kind!=='role'||!S.cpx)return '';const me=S.me.name;const parts=[];const ex=cpExpText(c.id,12);if(ex)parts.push(`你们的共同经历：\n${ex}`);
+ const P=S.cphone&&S.cphone[c.id];if(P){const own=[];const it=(k,n,f)=>{const A=P.apps[k];if(A&&A.items&&A.items.length)own.push(...A.items.filter(x=>!(k==='priv'&&!x.open)&&!x.del&&!x.hidden).slice(0,n).map(f))};
+  it('memo',3,x=>'备忘录「'+(x.title||'')+'」');it('album',2,x=>'相册：'+(x.desc||'').slice(0,24));it('music',2,x=>'在听《'+x.title+'》');it('web',2,x=>(x.kind==='搜索'?'搜过：':'看过：')+(x.q||x.title||'').slice(0,20));it('cal',2,x=>'日历 '+x.date+' '+x.title);
+  if(own.length)parts.push(`你自己手机里的真实记录：${own.join('；')}`)}
+ const g=cpGranted(c.id);if(g.length){const ul=[];g.forEach(a=>{const d=cpUData(a).slice(0,4);if(d.length)ul.push(`${CPUN[a]}：${d.map(x=>x.title).join(' / ')}`)});if(ul.length)parts.push(`${me}允许你看的 TA 手机里的记录（只有这些）：\n${ul.join('\n')}`)}
+ const miss=CPU.filter(a=>!g.includes(a[0])).map(a=>a[1]);let s=parts.length?`\n【可以自然提起的真实记录 · 不要编造不存在的记录】\n${parts.join('\n')}\n`:'';
+ if(miss.length&&!Object.values(S.cpx.reqs).some(r=>r.cid===c.id&&r.st==='wait'))s+=`如果你很想看${me}手机里的某个 app（${miss.slice(0,13).join('、')}），可以单独一行写：[查看请求 app名 理由]，但不要频繁。\n`;return s}catch(e){return ''}}
+const _cpRoleSys=roleSys;roleSys=function(c,g,wb){return _cpRoleSys(c,g,wb)+cpIndex(c)};
+/* [查看请求 相册 理由] → request card */
+const _cpParseReply=parseReply;parseReply=function(out,cid,whoId){const r=_cpParseReply(out,cid,whoId);try{const c=C(cid);if(!c||isGroup(c))return r;r.msgs=r.msgs.map(m=>{if(m.type!=='text')return m;const mm=String(m.text).match(/^\[(?:查看请求|请求查看)\s*([^\]\s]+)\s*([^\]]*)\]$/);if(!mm)return m;const app=cpAppKey(mm[1]);if(!app||cpLv(cid,app)>0)return null;return cpReqMsg(cid,[app],1,mm[2])||null}).filter(Boolean)}catch(e){}return r};
+const _cpMsgBody=msgBody;msgBody=function(m,c,side){if(m.type==='cpreq')return cpReqHTML(m,side);if(m.type==='cpinv')return `<div class="card ${side} cp-inv" data-cpinv="${esc(m.app||'')}"><div class="ci">${I((CPU.find(a=>a[0]===m.app)||[0,0,'cp_phone'])[2])}</div><div><b>${esc(m.title||'')}</b><span>邀请你 · ${esc(CPUN[m.app]||m.app||'')}</span></div></div>`;if(m.type==='cpshare')return `<div class="card ${side} cp-inv" data-cpshare="${esc(m.ref||'')}"><div class="ci">${I('lock')}</div><div><b>${esc(m.title||'')}</b><span>私人空间 · TA 给你看了</span></div></div>`;return _cpMsgBody(m,c,side)};
+function cpOpenUApp(app){const f={desk:()=>{closeApp()},wx:()=>openApp(0),album:openAlbum,shop:openShop,food:openFood,vn:openVideo,music:openMusic,cal:openCal,memo:openMemo,web:openBrowser,files:()=>{if(typeof openWxFiles==='function')openWxFiles();else openApp(0)},contacts:()=>openApp(1),map:openMap,moments:openMoments,game:()=>{if(typeof gmOpen==='function')gmOpen()}}[app];if(f)f();else toast('打不开')}
+const _cpPaint=paintChat;paintChat=function(E,cid,st,p,first){_cpPaint(E,cid,st,p,first);try{const c=C(cid);
+  $$('[data-cprq]',E).forEach(n=>$$('[data-q]',n).forEach(b=>b.onclick=e=>{e.stopPropagation();cpReqAnswer(n.dataset.cprq,b.dataset.q,()=>p.paint&&p.paint())}));
+  $$('[data-cpinv]',E).forEach(n=>n.onclick=e=>{e.stopPropagation();cpOpenUApp(n.dataset.cpinv)});$$('[data-cpshare]',E).forEach(n=>n.onclick=e=>{e.stopPropagation();const [k,id]=String(n.dataset.cpshare).split(':');if(cpChar(cid)){cpPh(cid);cpItemPage(cid,'priv',id)}});
+  if(c&&c.kind==='role'&&!c.blocked&&!sendBlockReason(cid)){const rb=$('[data-rbar]',E);if(rb&&!rb.querySelector('[data-cpuse]')){const b=CPUSE[cid];rb.insertAdjacentHTML('beforeend',`<span class="w-rbtn ${b?'busy':''}" data-cpuse>${I('cp_phone','width:14px;height:14px;vertical-align:-2px')} ${b?'TA 在用手机…':'让 '+esc(dn(c))+' 用手机'}</span>`);rb.querySelector('[data-cpuse]').onclick=()=>cpUsePhone(cid)}}}catch(e){console.warn(e)}};
+/* ---- chat info section ---- */
+function cpInfoSec(cid){const pr=S.cpx.pro[cid];const g=cpGranted(cid);const ex=(S.cpx.exp[cid]||[]).filter(e=>e.ok).length;const chev='<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+ return `<div class="pad24 cp-ci"><div class="wb-wr" data-ci="phone"><span>查手机</span><span class="v">${S.cphone[cid]?'':'还没打开过'}</span>${chev}</div><div class="wb-wr" data-ci="perm"><span>反查权限</span><span class="v">${g.length?g.length+' 个 app':'未授权'}</span>${chev}</div><div class="wb-wr" data-ci="pro"><span>主动模式</span><span class="v">${pr&&pr.on?{low:'低',mid:'中',high:'高'}[pr.freq||'low']+'频':'关闭'}</span>${chev}</div><div class="wb-wr" data-ci="exp"><span>共同经历</span><span class="v">${ex} 条</span>${chev}</div><div class="wb-wr" data-ci="use"><span>让 TA 用手机</span><span class="v">${CPUSE[cid]?'进行中…':''}</span>${chev}</div><div class="wb-wr" data-ci="log"><span>访问记录</span><span class="v"></span>${chev}</div></div>`}
+function cpInfoBind(n,cid,p){if(!n)return;$$('[data-ci]',n).forEach(r=>r.onclick=()=>({phone:()=>cpOpen(cid),perm:()=>cpPermPage(cid),pro:()=>cpProPage(cid),exp:()=>cpExpPage(cid),use:()=>cpUsePhone(cid),log:()=>cpLogPage(cid)}[r.dataset.ci]()))}
+const _cpOCI=openChatInfo;openChatInfo=function(cid){const r=_cpOCI.apply(this,arguments);const t=stack[stack.length-1];if(t)t.cpInfo=cid;cpDecoSoon();return r};
+/* ============ 让 CHAR 用手机 (one action = at most one model call) ============ */
+const CPUSE={};
+const CP_ACTS=[['auto','随 TA 决定'],['msg','给你发消息'],['post','发一条朋友圈'],['like','给你的朋友圈点赞 / 评论'],['photo','往自己相册里添一张照片'],['memo','写一条备忘'],['search','在浏览器里搜点东西'],['wall','换一张壁纸'],['invite','邀请你一起用某个 app'],['req','请求看你的某个 app'],['share','给你看一条私人空间的内容']];
+function cpUsePhone(cid,pre){const c=cpChar(cid);if(!c){toast('只有角色可以用手机');return}if(CPUSE[cid]){toast(dn(c)+' 正在用手机…',1200);return}
+ if(pre){cpDo(cid,pre,'manual');return}actions(CP_ACTS.map(a=>({t:a[1],ic:a[0]==='auto'?'cp_spark':'cp_phone',fn:()=>cpDo(cid,a[0],'manual')})),'让 '+dn(c)+' 用手机')}
+function cpUserMoments(cid){const c=C(cid);return (S.L.moments||[]).filter(m=>m.who==='me'&&!m.sched&&!(typeof momLikes==='function'?momLikes(m):m.likes||[]).includes(c.name)&&!(c.perm&&(c.perm.chatOnly||c.perm.hideMine)))}
+function cpAvail(cid){const c=C(cid);const P=cpPh(cid);const pv=(P.apps.priv&&P.apps.priv.items||[]).filter(x=>!x.open&&x.lock&&x.lock.mode==='share');const a=['msg','photo','memo','search','wall','invite'];
+ if(!(c.perm&&c.perm.chatOnly))a.push('post');if(cpUserMoments(cid).length)a.push('like');if(CPU.some(x=>cpLv(cid,x[0])===0)&&!Object.values(S.cpx.reqs).some(r=>r.cid===cid&&r.st==='wait'))a.push('req');if(pv.length)a.push('share');return a}
+async function cpDo(cid,act,mode){const c=cpChar(cid);if(!c)return false;if(CPUSE[cid])return false;
+ if(c.blocked||sendBlockReason(cid)){if(mode==='manual')toast(sendBlockReason(cid)||'已拉黑');return false}
+ const av=cpAvail(cid);if(act==='auto'){const w={msg:3,post:1,like:1.2,photo:1.2,memo:1.2,search:1,wall:.6,invite:.8,req:.6,share:.5};const pool=av.flatMap(a=>Array(Math.round((w[a]||1)*5)).fill(a));act=pool[Math.floor(Math.random()*pool.length)]||'msg'}
+ if(!av.includes(act)){toast({like:'没有可以互动的朋友圈',req:'没有可请求的 app（或已有一个请求在等你回应）',share:'私人空间里没有等 TA 分享的内容',post:'朋友权限里设置了仅聊天'}[act]||'现在做不了这个',1800);return false}
+ const needApi=!['wall','share'].includes(act);if(needApi&&!apiReady()){toast('请先在 设置 → API 中连接');return false}
+ CPUSE[cid]=act;wxRefresh(cid);refreshLife();const tag=mode==='auto'?'（主动）':'';let ok=false;
+ try{const P=cpPh(cid);
+  if(act==='msg'){await wxReply(cid);ok=true}
+  else if(act==='post'){const m={id:uid(),who:cid,text:'',pics:[],loc:'',ts:Date.now(),likes:[],liked:false,comments:[],vis:'all',at:[],topics:[],rl:{}};S.L.moments.unshift(m);const rid=mrepNew('post',m.id,{});m.rid=rid;ok=await momRun(S.wx.mrep[rid],rid,null,true);if(!ok){S.L.moments=S.L.moments.filter(x=>x!==m)}else{wxNote('post',dn(c)+' 发了一条朋友圈',{pid:m.id});cpFeed(cid,'发了一条朋友圈','wx')}}
+  else if(act==='like'){const ms=cpUserMoments(cid);const m=ms[0];const rid=mrepNew('ix',m.id,{likes:[],comments:[]});const R=S.wx.mrep[rid];R.who=[cid];R.rid=rid;R.ts=Date.now();m.rl=m.rl||{};m.rl[rid]=[];ok=await momRun(R,rid,null,true);if(!ok)delete m.rl[rid];else cpFeed(cid,'看了你的朋友圈','wx')}
+  else if(act==='photo'||act==='memo'||act==='search'){const k={photo:'album',memo:'memo',search:'web'}[act];const A=cpA(cid,k);
+   const ask={album:`你刚刚用手机拍了一张照片（只能是风景或物品，没有人物）。返回 JSON：{"photos":[{"pic":"配图名","desc":"画面描述","place":"地点","cat":"风景|美食|日常|物品|宠物|旅行","hours_ago":0}]}`,memo:`你刚刚在备忘录里写了一条（可以是日记、想法、待办或关于${S.me.name}的小事，只基于真实聊天）。返回 JSON：{"memos":[{"cat":"${cpMemoC().join('|')}","title":"标题","body":"内容","hours_ago":0}]}`,web:`你刚刚在浏览器里搜了点东西（和你最近的生活或你们最近的聊天有关）。返回 JSON：{"hist":[{"kind":"搜索","q":"搜索词","title":"打开的页面标题","note":"为什么搜","hours_ago":0}]}`}[k];
+   const j=await cpAsk(cid,'use_'+act,ask,{max:500,quiet:mode==='auto'});if(j){const n=(k==='album'?CPGEN.album:CPGEN[k]).take(j,A,cid,true);if(n){A.items[0].ts=Date.now();A.items[0].by='use';ok=true;cpFeed(cid,{album:'拍了一张照片：',memo:'写了一条备忘：',web:'搜索了：'}[k]+(A.items[0].desc||A.items[0].title||A.items[0].q||'').slice(0,20),k)}}}
+  else if(act==='wall'){const cur=P.wall;const opts=CPK.filter(k=>'b:'+k!==cur);P.wall='b:'+opts[Math.floor(Math.random()*opts.length)];cpFeed(cid,'换了一张壁纸：'+CP_PICS[P.wall.slice(2)],'set');ok=true;if(mode==='manual')toast(dn(c)+' 换了壁纸：'+CP_PICS[P.wall.slice(2)],1600)}
+  else if(act==='invite'){const apps=[['music','一起听歌'],['food','一起点外卖'],['vn','一起刷视频'],['shop','一起逛商店'],['game','一起打游戏'],['cal','一起定个日子'],['map','一起去个地方']];const j=await cpAsk(cid,'use_invite',`你想邀请${S.me.name}和你一起用手机里的某个 app。从这些里选一个：${apps.map(a=>a[0]+'='+a[1]).join('、')}。返回 JSON：{"app":"英文名","title":"邀请卡片上的一句话（12 字内）","say":"你发给${S.me.name}的一句话"}`,{max:300,quiet:mode==='auto'});
+   if(j){const app=apps.find(a=>a[0]===j.app)?j.app:'music';const say=str(j.say,200);if(say)addMsg(cid,{from:'them',type:'text',text:say,cp:'use'});addMsg(cid,{from:'them',type:'cpinv',app,title:str(j.title,24)||apps.find(a=>a[0]===app)[1],text:'[邀请] '+(str(j.title,24)||'')});ok=true}}
+  else if(act==='req'){const miss=CPU.filter(a=>cpLv(cid,a[0])===0);const j=await cpAsk(cid,'use_req',`你想看看${S.me.name}手机里的某个 app。只能从这些里选 1–2 个：${miss.map(a=>a[1]).join('、')}。说一个符合人设、真诚的理由。返回 JSON：{"apps":["app名"],"why":"理由（20 字内）","say":"你发给${S.me.name}的一句话"}`,{max:300,quiet:mode==='auto'});
+   if(j){const apps=(Array.isArray(j.apps)?j.apps:[j.apps]).map(cpAppKey).filter(a=>a&&cpLv(cid,a)===0);const say=str(j.say,200);const rm=cpReqMsg(cid,apps.length?apps:[miss[0][0]],1,j.why);if(rm){if(say)addMsg(cid,{from:'them',type:'text',text:say,cp:'use'});addMsg(cid,Object.assign({from:'them'},rm));ok=true}}}
+  else if(act==='share'){const pv=P.apps.priv.items.filter(x=>!x.open&&x.lock&&x.lock.mode==='share');const x=pv[0];x.open=true;x.openBy='share';x.openAt=Date.now();addMsg(cid,{from:'them',type:'cpshare',ref:'priv:'+x.id,title:x.kind+' · '+x.title,text:'[私人空间] '+x.title});cpFeed(cid,'把私人空间里的一条给你看了','priv');ok=true}
+  if(ok){S.cpx.act.unshift({id:uid(),cid,act,mode,ts:Date.now()});S.cpx.act=S.cpx.act.slice(0,200)}save();return ok}
+ catch(e){if(mode==='manual')toast('没有完成：'+e.message,2400);return false}
+ finally{delete CPUSE[cid];wxRefresh(cid);refreshLife()}}
+/* ============ 主动模式 (default OFF; while app is open; rate-limited with daily cap) ============ */
+const CP_FREQ={low:{n:'低',cap:3,gap:90,p:.3},mid:{n:'中',cap:6,gap:40,p:.4},high:{n:'高',cap:12,gap:15,p:.55}};
+function cpPro(cid){const o=S.cpx.pro[cid]=Object.assign({on:false,freq:'low',qs:'23:00',qe:'08:00',day:'',n:0,last:0,acts:{msg:true,post:true,like:true,photo:true,memo:true,search:true,wall:true,invite:true,req:true,share:true}},S.cpx.pro[cid]||{});if(o.day!==cpDayKey()){o.day=cpDayKey();o.n=0}return o}
+function cpQuiet(o,d){d=d||new Date();const t=d.getHours()*60+d.getMinutes();const p=s=>{const m=String(s||'').match(/^(\d{1,2}):(\d{2})$/);return m?(+m[1])*60+(+m[2]):null};const a=p(o.qs),b=p(o.qe);if(a==null||b==null||a===b)return false;return a<b?(t>=a&&t<b):(t>=a||t<b)}
+let cpTickBusy=false;
+async function cpTick(){try{if(!S||!S.cpx||cpTickBusy||document.hidden)return;if(!apiReady())return;const lock=$('#lock');if(lock&&!lock.classList.contains('gone'))return;
+ const ids=Object.keys(S.cpx.pro).filter(id=>S.cpx.pro[id]&&S.cpx.pro[id].on&&cpChar(id));if(!ids.length)return;
+ for(const cid of ids.sort(()=>Math.random()-.5)){const o=cpPro(cid);const F=CP_FREQ[o.freq]||CP_FREQ.low;const now=Date.now();
+  if(cpQuiet(o))continue;if(o.n>=F.cap)continue;if(now-(o.last||0)<F.gap*6e4)continue;if(Math.random()>F.p)continue;
+  const av=cpAvail(cid).filter(a=>o.acts[a]!==false);if(!av.length)continue;
+  o.last=now;o.n++;save();cpTickBusy=true;const w={msg:3,post:1,like:1.2,photo:1.2,memo:1.2,search:1,wall:.6,invite:.8,req:.6,share:.5};const pool=av.flatMap(a=>Array(Math.round((w[a]||1)*5)).fill(a));const act=pool[Math.floor(Math.random()*pool.length)];
+  try{await cpDo(cid,act,'auto')}finally{cpTickBusy=false}break}}catch(e){cpTickBusy=false;console.warn('cpTick',e)}}
+setInterval(cpTick,60e3);
+function cpProPage(cid){cpGo((E,p)=>{const c=C(cid);if(!c){pop();return}const o=cpPro(cid);const F=CP_FREQ[o.freq];const today=S.cpx.act.filter(a=>a.cid===cid&&a.mode==='auto'&&cpDayKey(a.ts)===cpDayKey());
+ E.innerHTML=subHead('proactive')+`<div class="scroll lsc" data-sc><div class="pad24"><div class="ns w-pt">主动模式</div><div class="g cp-intro">默认关闭。关闭时 ${esc(dn(c))} 不会自己做任何事，只有你点「让 TA 回复」「让 TA 用手机」时才会调用 API。<br>打开后，只在 zolie. 开着的时候，TA 偶尔会主动做一件事（每次最多调用一次 API），有每日上限，安静时段内不会打扰。</div>
+ <div class="wb-wr"><span>开启主动模式</span><div class="tog ${o.on?'on':''}" data-on></div></div>
+ <div class="cap cp-sc">频率</div><div class="seg2">${Object.entries(CP_FREQ).map(([k,f])=>`<span class="chip ${o.freq===k?'on':''}" data-fq="${k}">${f.n} · 每天最多 ${f.cap} 次</span>`).join('')}</div>
+ <div class="g" style="font-size:12px;margin-top:8px">两次之间至少间隔 ${F.gap} 分钟。今天已用 <b data-cnt>${o.n}</b> / ${F.cap} 次。</div>
+ <div class="cap cp-sc">安静时段</div><div style="display:flex;gap:12px;align-items:center"><input type="time" class="cp-tm" data-qs value="${esc(o.qs)}"><span class="g">到</span><input type="time" class="cp-tm" data-qe value="${esc(o.qe)}"></div>
+ <div class="cap cp-sc">允许 TA 主动做的事</div>${CP_ACTS.slice(1).map(a=>`<div class="wb-wr"><span>${a[1]}</span><div class="tog ${o.acts[a[0]]!==false?'on':''}" data-ac="${a[0]}"></div></div>`).join('')}
+ <div class="cap cp-sc">今天 TA 主动做过的事</div>${today.length?today.map(a=>`<div class="cp-ex"><i></i><div><b>${esc((CP_ACTS.find(x=>x[0]===a.act)||[0,a.act])[1])}</b><span>${hm(a.ts)}</span></div></div>`).join(''):'<div class="g" style="font-size:13px">还没有。</div>'}
+ <div style="margin-top:18px"><div class="btn o s" data-now>现在让 TA 用一次手机</div></div></div><div class="lend"></div></div>`;
+ bindHead(E);on(E,'[data-on]',()=>{o.on=!o.on;if(o.on)o.last=Date.now()-((CP_FREQ[o.freq].gap-5)*6e4);save();p.lr();toast(o.on?'主动模式已开启':'主动模式已关闭',1000)});
+ $$('[data-fq]',E).forEach(x=>x.onclick=()=>{o.freq=x.dataset.fq;save();p.lr()});$$('[data-ac]',E).forEach(x=>x.onclick=()=>{o.acts[x.dataset.ac]=o.acts[x.dataset.ac]===false;save();p.lr()});
+ $('[data-qs]',E).onchange=e=>{o.qs=e.target.value;save()};$('[data-qe]',E).onchange=e=>{o.qe=e.target.value;save()};on(E,'[data-now]',()=>cpUsePhone(cid))})}
+APPS.cphone={n:'查手机',ic:'cp_phone',go:()=>cpHub()};
+window.__cp={cpOpen,cpHub,cpOpenApp,cpPermPage,cpLogPage,cpProPage,cpExpPage,cpUsePhone,cpDo,cpTick,cpPeek,cpUData,cpIndex,cpGenApp,cpSetPerm,cpReqAnswer,cpReqMsg,cpExpSuggest,cpMarksPage,cpPro,cpQuiet};
 
 /* ---- wiring ---- */
 Object.assign(APPS.moments,{go:openMoments});Object.assign(APPS.xhs,{go:openXhs});Object.assign(APPS.video,{go:openVideo});Object.assign(APPS.album,{go:openAlbum});Object.assign(APPS.music,{go:openMusic});
