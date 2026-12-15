@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261215d';
+const VER='20261215e';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -75,6 +75,8 @@ const ZO_PROMPT=`你是 zo，zolie. 里内置的使用帮助。zolie. 是一个�
 - 导入角色卡：通讯录右上 + → 导入角色卡（SillyTavern PNG / JSON），或 我 → 导入角色卡；自带世界书会绑定到这个角色。资料页可导出角色卡 JSON。
 - 表情包：我 → 表情包，可一次导入多张（含 GIF）、图片链接、「名称：链接」列表，分组、改名、排序、删除；聊天信息里设置 TA 能发哪些组。
 - 分段发送：聊天信息里打开后（默认开），TA 的回复会拆成几条依次出现，可调速度和最多段数。
+- 文件导入：导入角色卡、世界书、人设、表情列表都可以直接选手机「文件」里的 .docx / .txt / .md / .json / .csv / .html，自动识别 UTF-8 或 GBK，确认前会预览。纯文本导入角色卡会新建一个联系人。
+- 我的资料与人设：我 → 我的资料，可改头像、昵称、性别、年龄、生日、签名，并保存多个「我的人设」；聊天信息 →「TA 看到的我」可为每个聊天单独选择。人设可导入导出 txt / docx / json。
 - 游戏（主屏第二页）：游戏中心，有峡湾（5v5 推塔）、零点协议（战术射击）、孤岛余烬（百人生存）、软糖乐园（派对闯关）、月下密语（狼人杀）。可以拉通讯录里的角色组队开黑，对局是本地模拟的轻量玩法（摇杆移动、技能冷却、结算 KDA/MVP/段位），战绩和段位保存在本机。角色只有在你点「让 TA 说一句 / 说话 / 报点 / 发言」时才会用你的 API 说话，可以 ‹ › 切换版本、重 Roll、编辑、删除。
 - 世界书（主屏第二页）：把城市、店铺、人物、旧事写成条目，每条有关键词、优先级、插入位置（人设之前/之后），也可设为常驻。书可以全局生效或只绑定某些角色；书设置里有扫描深度、大小写、全词匹配、Token 预算、超出预算时的处理、递归扫描。点「让 TA 回复」或重 Roll 时，常驻条目和最近几条消息里提到关键词的条目会按优先级加进提示词。聊天信息里可以按聊天开关、添加书、看触发预览。支持导入导出 JSON（含 SillyTavern 世界书格式）、分类文件夹。
 - 朋友圈：朋友/最新/特别关心/我的；自己发（多图、视频、位置、@、#话题、可见范围、草稿、定时）；点赞、评论、回复、置顶评论、收藏、转发、编辑、删除。角色不会自动互动：点动态右下 … →「让 CHAR 点赞 / 评论」，或右上 ✦「让 CHAR 发朋友圈」，生成的内容都可以重 Roll。
@@ -6842,6 +6844,118 @@ function adDeco(){try{stack.forEach(p=>{if(!p.el)return;
 let adT=0;function adDecoSoon(){clearTimeout(adT);adT=setTimeout(adDeco,40)}
 try{new MutationObserver(adDecoSoon).observe($('#win'),{childList:true,subtree:true})}catch(e){}
 window.__ad={adPngText,adB64,adCreate,adStkLines,adStk,ADR,adExportCard};
+
+/* ============ AE (20261215e): 文件导入 / 我的资料 / 我的人设 ============ */
+/* ---- 1. file reading: docx (inline unzip), txt/md/csv/html/json, UTF-8 → GBK ---- */
+const AE_TXT='.txt,.md,.markdown,.csv,.json,.html,.htm,.docx,text/plain,text/markdown,text/csv,text/html,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+function aeDecode(buf){const u=new Uint8Array(buf);
+ if(u[0]===0xFF&&u[1]===0xFE)return new TextDecoder('utf-16le').decode(u.subarray(2));if(u[0]===0xFE&&u[1]===0xFF)return new TextDecoder('utf-16be').decode(u.subarray(2));
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(u).replace(/^\uFEFF/,'')}catch(e){}
+ try{return new TextDecoder('gbk').decode(u)}catch(e){return new TextDecoder('utf-8').decode(u)}}
+async function aeInflate(data){const ds=new DecompressionStream('deflate-raw');const s=new Blob([data]).stream().pipeThrough(ds);return new Uint8Array(await new Response(s).arrayBuffer())}
+async function aeUnzip(buf,want){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}if(e<0)throw new Error('不是有效的 docx 文件');
+ const cnt=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const td=new TextDecoder();
+ for(let k=0;k<cnt;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);const name=td.decode(u.subarray(p+46,p+46+nl));
+  if(name===want){const ln=dv.getUint16(lo+26,true),lx=dv.getUint16(lo+28,true);const d=u.subarray(lo+30+ln+lx,lo+30+ln+lx+csz);return meth===0?d:await aeInflate(d)}p+=46+nl+xl+cl}throw new Error('docx 里没有正文')}
+function aeXmlEnt(s){return s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#x([0-9a-f]+);/gi,(m,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(m,d)=>String.fromCodePoint(+d)).replace(/&nbsp;/g,' ').replace(/&amp;/g,'&')}
+async function aeDocx(buf){const x=new TextDecoder().decode(await aeUnzip(buf,'word/document.xml'));const body=(x.match(/<w:body[\s\S]*<\/w:body>/)||[x])[0];
+ return body.split(/<\/w:p>/).map(p=>{let o='';p.replace(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\/>|<w:br[^>]*\/>|<w:cr\/>/g,(m,t)=>{o+=t!=null?t:m.startsWith('<w:tab')?'\t':'\n';return ''});return aeXmlEnt(o)}).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+function aeHtml(t){t=t.replace(/<(script|style)[\s\S]*?<\/\1>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|h\d|li|tr|section|article)>/gi,'\n').replace(/<[^>]+>/g,'');return aeXmlEnt(t).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
+async function aeFileText(f){const nm=f.name||'';const ext=(nm.match(/\.([^.]+)$/)||['',''])[1].toLowerCase();const buf=await f.arrayBuffer();
+ if(ext==='docx'||/wordprocessingml/.test(f.type)){if(typeof DecompressionStream==='undefined')throw new Error('这台设备的浏览器不支持读取 docx，请更新 iOS');return {text:await aeDocx(buf),ext:'docx'}}
+ if(ext==='doc')throw new Error('不支持旧版 .doc，请另存为 .docx');
+ let t=aeDecode(buf);if(ext==='html'||ext==='htm'||/text\/html/.test(f.type))t=aeHtml(t);return {text:t.replace(/\r\n?/g,'\n'),ext}}
+const aeBase=n=>String(n||'').replace(/\.[^.]+$/,'').trim();
+/* every text picker accepts the extra formats and hands back decoded plain text */
+const _aePick=pickFile;pickFile=function(accept){const a=String(accept||'');const txt=/json|txt|text\/plain/.test(a);
+ return _aePick(txt?a+','+AE_TXT:a).then(async f=>{if(!f||!txt)return f;const n=f.name||'';if(f.type==='image/png'||/\.png$/i.test(n))return f;
+  if(/\.json$/i.test(n))return (await aeNeedConv(f))?aeConv(f):f;if(/\.(txt|md|markdown|csv|docx|html?)$/i.test(n)||/text|word/.test(f.type))return aeConv(f);return f})};
+async function aeNeedConv(f){try{new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(await f.arrayBuffer()));return false}catch(e){return true}}
+async function aeConv(f){try{const r=await aeFileText(f);const keepJson=/\.json$/i.test(f.name);return new File([r.text],aeBase(f.name)+(keepJson?'.json':'.txt'),{type:keepJson?'application/json':'text/plain'})}catch(e){toast(e.message||'读取文件失败',2600);return null}}
+/* generic preview sheet for plain text */
+function aePreview({cap,title,name,nameLabel,text,okT,onok}){const s=openSheet(`<div class="sh"><div class="cap">${esc(cap||'preview')}</div><div class="ns">${esc(title||'预览')}</div></div><div class="sc pad24">${name!=null?`<div class="fld"><label>${esc(nameLabel||'名字')}</label><input data-n value="${esc(name)}" maxlength="40"></div>`:''}<div class="fld"><label>内容 · 可修改 <span class="g" data-cnt></span></label><textarea data-t rows="12" class="ae-ta">${esc(text)}</textarea></div></div><div class="ft"><div class="btn o" data-x>取消</div><div class="btn d" data-ok>${esc(okT||'确定')}</div></div>`);
+ const ta=$('[data-t]',s),cn=$('[data-cnt]',s);const up=()=>cn.textContent=ta.value.length+' 字';ta.oninput=up;up();
+ $('[data-x]',s).onclick=closeSheet;$('[data-ok]',s).onclick=()=>{const n=$('[data-n]',s);const v={name:n?n.value.trim():'',text:ta.value.trim()};if(!v.text){toast('内容是空的');return}if(n&&!v.name){toast('请填写名字');return}if(onok(v)!==false)closeSheet()};return s}
+/* 导入角色卡: PNG / JSON card / JSON worldbook / any text → new contact */
+const _aeCard=adImportCard;
+adImportCard=async function(){const f=await _aePick('image/png,.png,'+AE_TXT);if(!f)return;const isPng=f.type==='image/png'||/\.png$/i.test(f.name);
+ const viaOld=async file=>{const keep=pickFile;pickFile=()=>Promise.resolve(file);try{await _aeCard()}finally{pickFile=keep}};
+ if(isPng)return viaOld(f);let r;try{r=await aeFileText(f)}catch(e){toast(e.message||'读取文件失败',2600);return}
+ const t=r.text.trim();if(!t){toast('文件是空的');return}
+ if(/^[\[{]/.test(t)){let j=null;try{j=JSON.parse(t)}catch(e){}if(j&&typeof j==='object'){const d=j.data&&typeof j.data==='object'?j.data:j;
+   if(d&&d.name&&(j.spec||'description' in d||'first_mes' in d||'personality' in d))return viaOld(new File([t],aeBase(f.name)+'.json',{type:'application/json'}));
+   const bs=wbParse(t,aeBase(f.name));if(bs.length&&(j.entries||j.books||Array.isArray(j))){const n=bs.reduce((a,b)=>a+b.entries.length,0);
+    confirmSheet('worldbook','这是一份世界书','「'+bs[0].name+'」等 '+bs.length+' 本 · '+n+' 条条目。导入到世界书？','导入',()=>{const k=wbImport(bs,'merge');toast('已导入 '+k+' 条世界书条目');try{refreshLife()}catch(e){}});return}}}
+ aePreview({cap:'new character · '+(r.ext||'txt'),title:'导入为新角色',name:aeBase(f.name).slice(0,40)||'新角色',nameLabel:'角色名字（来自文件名，可修改）',text:t.slice(0,20000),okT:'创建联系人',onok:v=>{aeTextContact(v.name,v.text)}})};
+async function aeTextContact(name,text){const before=S.contacts.length;await adCreate({name,description:text},{},null);const n=S.contacts[S.contacts.length-1];if(n&&S.contacts.length>before&&n.name===name){n.persona=text.slice(0,20000);n.source='文件导入';delete n.card;n.cardTags=[];save();refreshAll()}}
+/* CHAR persona fields in any form get「从文件导入」 */
+const _aeForm=form;form=function(o){const s=_aeForm.apply(this,arguments);try{(o.fields||[]).forEach(fd=>{if(fd.type!=='area'||!(/人设|设定/.test(fd.label||'')||fd.k==='persona'))return;const ta=$(`textarea[data-k="${fd.k}"]`,s);if(!ta)return;
+  ta.insertAdjacentHTML('afterend','<div class="ae-imp" data-aeimp>'+I('file','width:14px;height:14px')+'<span>从文件导入 · txt / docx / md / json / csv / html</span></div>');const b=ta.nextElementSibling;
+  b.onclick=async()=>{const f=await _aePick(AE_TXT);if(!f)return;let r;try{r=await aeFileText(f)}catch(e){toast(e.message||'读取失败',2600);return}let t=r.text.trim();try{const j=JSON.parse(t);const d=j.data||j;if(d&&(d.description||d.personality))t=[d.description,d.personality&&'性格：'+d.personality,d.scenario&&'场景：'+d.scenario].filter(Boolean).join('\n\n');else if(d&&d.text)t=d.text}catch(e){}
+   aePreview({cap:'persona · '+(r.ext||'txt'),title:'导入人设',text:t,okT:ta.value.trim()?'替换内容':'填入',onok:v=>{ta.value=v.text;ta.dispatchEvent(new Event('input'))}})}})}catch(e){}return s};
+/* ---- 2. 我的资料 + 我的人设 presets ---- */
+function aeMe(){const M=S.me;if(!Array.isArray(M.personas)){M.personas=[];const old=M.persona||M.desc||M.bio;if(old&&String(old).trim())M.personas.push({id:'p'+uid(),name:'我的人设',text:String(old),at:Date.now()});}
+ if(M.pid&&!M.personas.find(p=>p.id===M.pid))M.pid=M.personas[0]?M.personas[0].id:'';if(!M.pid&&M.personas[0])M.pid=M.personas[0].id;return M}
+function aePersonaFor(c){const M=aeMe();const want=c&&c.mePid;if(want==='none')return null;return M.personas.find(p=>p.id===want)||M.personas.find(p=>p.id===M.pid)||null}
+function aeMeBlock(c){const M=aeMe();const p=aePersonaFor(c);const info=[M.gender&&'性别：'+M.gender,M.age&&'年龄：'+M.age,M.bday&&'生日：'+M.bday,M.sign&&'签名：'+M.sign].filter(Boolean).join('；');
+ if(!p&&!info)return '';return `\n【${M.name} 的人设（和你聊天的人）】\n${info?info+'\n':''}${p?String(p.text).replace(/\{\{user\}\}/gi,M.name).slice(0,6000):''}\n`}
+const _aeRS=roleSys;roleSys=function(c,g,wb){return _aeRS.apply(this,arguments)+aeMeBlock(g||c)};
+const _aeSP=sysPrompt;sysPrompt=function(c){const s=_aeSP.apply(this,arguments);return c&&c.id==='zo'?s:s+aeMeBlock(c)};
+try{const _aeCP=cpPersona;cpPersona=function(c){return _aeCP.apply(this,arguments)+aeMeBlock(c)}}catch(e){}
+function aeDl(name,data,type){const blob=data instanceof Blob?data:new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+let AECRC=null;function aeCrc(u){if(!AECRC){AECRC=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;AECRC[n]=c>>>0}}let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=AECRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function aeZip(files){const te=new TextEncoder();const parts=[],cen=[];let off=0;files.forEach(([n,s])=>{const nb=te.encode(n),d=te.encode(s),crc=aeCrc(d);const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);parts.push(h,nb,d);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);cen.push(c,nb);off+=30+nb.length+d.length});
+ const cs=cen.reduce((a,x)=>a+x.byteLength,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([...parts,...cen,e],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
+function aeDocxOut(text){const x=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const ps=String(text).split('\n').map(l=>`<w:p><w:r><w:t xml:space="preserve">${x(l)}</w:t></w:r></w:p>`).join('');
+ return aeZip([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+  ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+  ['word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+ps+'</w:body></w:document>']])}
+function aeExport(p){actions([['txt','纯文本 .txt'],['docx','Word .docx'],['json','JSON（可再导入）']].map(([k,t])=>({t,ic:'file',fn:()=>{const fn=(p.name||'我的人设').replace(/[\\/:*?"<>|]/g,'_');
+ if(k==='txt')aeDl(fn+'.txt',p.text,'text/plain;charset=utf-8');else if(k==='docx')aeDl(fn+'.docx',aeDocxOut(p.text));else{const M=S.me;aeDl(fn+'.json',JSON.stringify({type:'zolie_user_persona',version:1,name:p.name,text:p.text,profile:{name:M.name,gender:M.gender||'',age:M.age||'',bday:M.bday||'',sign:M.sign||''}},null,2),'application/json')}toast('已导出')}})),'导出「'+(p.name||'人设')+'」')}
+async function aeImportPersona(after){const f=await _aePick(AE_TXT);if(!f)return;let r;try{r=await aeFileText(f)}catch(e){toast(e.message||'读取失败',2600);return}let t=r.text.trim(),nm=aeBase(f.name)||'导入的人设';
+ try{const j=JSON.parse(t);if(j&&j.type==='zolie_user_persona'){t=j.text||'';nm=j.name||nm}else if(j&&(j.data||j).description){const d=j.data||j;t=[d.description,d.personality&&'性格：'+d.personality].filter(Boolean).join('\n\n');nm=d.name||nm}else if(j&&j.text)t=j.text}catch(e){}
+ aePreview({cap:'my persona · '+(r.ext||'txt'),title:'导入我的人设',name:nm,nameLabel:'预设名字',text:t,okT:'保存为新预设',onok:v=>{const M=aeMe();const p={id:'p'+uid(),name:v.name.slice(0,30),text:v.text.slice(0,20000),at:Date.now()};M.personas.push(p);if(!M.pid)M.pid=p.id;save();toast('已导入');after&&after()}})}
+function aePersonaEdit(id,after){lifePush((E,pg)=>{const M=aeMe();let p=M.personas.find(x=>x.id===id);const isNew=!p;if(isNew)p={id:'p'+uid(),name:'',text:'',at:Date.now()};
+ E.innerHTML=subHead('persona',`<div class="ib" data-m>${I('more')}</div>`)+`<div class="scroll lsc" data-sc><div class="pad24"><div class="ns w-pt">${isNew?'新建人设':'编辑人设'}</div>
+ <div class="fld" style="margin-top:14px"><label>预设名字</label><input data-pn maxlength="30" value="${esc(p.name)}" placeholder="比如：大学生的我"></div>
+ <div class="fld"><label>人设内容 · CHAR 会读到这段 <span class="g" data-cnt></span></label><textarea data-pt class="ae-big" placeholder="写下你是谁：性格、经历、和 TA 的关系、说话习惯……\n可以用 {{user}} 代表你的名字。">${esc(p.text)}</textarea></div>
+ <div class="ae-row2"><div class="btn o" data-imp>从文件导入</div><div class="btn d" data-sv>保存</div></div>${!isNew&&M.pid!==p.id?'<div class="btn o" data-def style="margin-top:10px;width:100%">设为默认</div>':''}</div></div>`;
+ const ta=$('[data-pt]',E),cn=$('[data-cnt]',E);const up=()=>cn.textContent=ta.value.length+' 字';ta.oninput=up;up();
+ on(E,'[data-back]',pop);
+ const sv=(quiet)=>{const nm=$('[data-pn]',E).value.trim()||'我的人设',tx=ta.value.trim();if(!tx){toast('人设内容是空的');return false}p.name=nm.slice(0,30);p.text=tx.slice(0,20000);p.at=Date.now();if(!M.personas.includes(p))M.personas.push(p);if(!M.pid)M.pid=p.id;save();if(!quiet)toast('已保存');after&&after();return true};
+ on(E,'[data-sv]',()=>{if(sv())pop()});
+ on(E,'[data-def]',()=>{if(sv(true)){M.pid=p.id;save();toast('已设为默认');after&&after();pg.lr()}});
+ on(E,'[data-imp]',async()=>{const f=await _aePick(AE_TXT);if(!f)return;let r;try{r=await aeFileText(f)}catch(e){toast(e.message||'读取失败',2600);return}let t=r.text.trim();try{const j=JSON.parse(t);if(j&&j.text)t=j.text}catch(e){}aePreview({cap:'import',title:'导入到这个人设',text:t,okT:ta.value.trim()?'替换内容':'填入',onok:v=>{ta.value=v.text;if(!$('[data-pn]',E).value.trim())$('[data-pn]',E).value=aeBase(f.name).slice(0,30);up()}})});
+ on(E,'[data-m]',()=>actions([{t:'导出',ic:'file',fn:()=>{if(!ta.value.trim()){toast('先写点内容');return}aeExport({name:$('[data-pn]',E).value.trim()||p.name,text:ta.value})}},{t:'复制为新预设',ic:'plus',fn:()=>{if(!ta.value.trim()){toast('先写点内容');return}const q={id:'p'+uid(),name:(($('[data-pn]',E).value.trim()||'人设')+' 副本').slice(0,30),text:ta.value.trim(),at:Date.now()};M.personas.push(q);save();toast('已复制');after&&after()}},
+  ...(isNew?[]:[{t:'删除这个人设',ic:'trash',dz:true,fn:()=>confirmSheet('delete','删除「'+p.name+'」？','正在使用它的聊天会改用默认人设。','删除',()=>{M.personas=M.personas.filter(x=>x.id!==p.id);if(M.pid===p.id)M.pid=M.personas[0]?M.personas[0].id:'';S.contacts.forEach(c=>{if(c.mePid===p.id)delete c.mePid});save();after&&after();pop()})}])],'人设'))})}
+function aeMeEditor(){lifePush((E,pg)=>{const M=aeMe();const chev='<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';const used=id=>S.contacts.filter(c=>c.mePid===id).length;
+ E.innerHTML=subHead('my profile',`<div class="ib" data-io>${I('file')}</div>`)+`<div class="scroll lsc" data-sc><div class="pad24">
+ <div class="ae-hd" data-av>${mono(meMono(),'',"width:84px;height:84px;font-size:32px")}<span class="g">点击更换头像</span></div>
+ ${[['name','昵称 · 角色会这样称呼你','text',40],['mono','头像字','text',2],['gender','性别','sel'],['age','年龄','number',3],['bday','生日','date'],['sign','个性签名','text',60]].map(([k,l,t,mx])=>t==='sel'?`<div class="fld"><label>${l}</label><div class="ae-sel" data-gd>${esc(M.gender||'未设置')}${chev}</div></div>`:`<div class="fld"><label>${l}</label><input data-mk="${k}" type="${t}" ${mx?`maxlength="${mx}"`:''} value="${esc(M[k]||'')}" ${k==='mono'?`placeholder="${esc(M.name.slice(0,1))}"`:''}></div>`).join('')}
+ <div class="ae-sec"><span class="cap">my personas · 我的人设</span><span class="g" style="font-size:12px">CHAR 读到的「你」</span></div>
+ ${M.personas.map(p=>`<div class="ae-pr" data-p="${p.id}"><div class="ae-dot ${M.pid===p.id?'on':''}" data-use="${p.id}"></div><div style="flex:1;min-width:0"><b>${esc(p.name)}</b><span>${String(p.text).length} 字${M.pid===p.id?' · 默认':''}${used(p.id)?' · '+used(p.id)+' 个聊天单独使用':''}</span></div>${chev}</div>`).join('')||'<div class="g" style="font-size:13px;padding:14px 0">还没有人设。新建一个，或从文件导入。</div>'}
+ <div class="ae-row2"><div class="btn o" data-new>${I('plus','width:15px;height:15px;margin-right:4px')}新建人设</div><div class="btn o" data-imp>${I('file','width:15px;height:15px;margin-right:4px')}导入</div></div>
+ <div class="g" style="font-size:11.5px;line-height:1.7;margin-top:12px">圆点 = 默认人设。每个聊天可以在「聊天信息 → TA 看到的我」单独选择。</div></div></div>`;
+ on(E,'[data-back]',()=>{pop();try{renderTab()}catch(e){}try{refreshAll()}catch(e){}});
+ on(E,'[data-av]',()=>adAvMenu(S.me,'更换我的头像'));
+ $$('[data-mk]',E).forEach(i=>i.onchange=()=>{const k=i.dataset.mk,v=i.value.trim();if(k==='name'&&!v){toast('昵称不能为空');i.value=M.name;return}M[k]=v;save();if(k==='name'||k==='mono')pg.lr()});
+ on(E,'[data-gd]',()=>actions(['女','男','其他','不透露'].map(g=>({t:g,fn:()=>{M.gender=g==='不透露'?'':g;save();pg.lr()}})),'性别'));
+ $$('[data-use]',E).forEach(d=>d.onclick=e=>{e.stopPropagation();M.pid=d.dataset.use;save();toast('已设为默认');pg.lr()});
+ $$('[data-p]',E).forEach(d=>d.onclick=()=>aePersonaEdit(d.dataset.p,pg.lr));
+ on(E,'[data-new]',()=>aePersonaEdit(null,pg.lr));on(E,'[data-imp]',()=>aeImportPersona(pg.lr));
+ on(E,'[data-io]',()=>actions([{t:'导入人设文件',ic:'file',fn:()=>aeImportPersona(pg.lr)},{t:'导出默认人设',ic:'file',fn:()=>{const p=aePersonaFor(null);if(!p){toast('还没有人设');return}aeExport(p)}}],'导入 · 导出'))})}
+/* chat info: which preset CHAR sees */
+const _aeIS=adInfoSec;adInfoSec=function(c){const M=aeMe();const p=c.mePid==='none'?null:M.personas.find(x=>x.id===c.mePid);const v=c.mePid==='none'?'不提供':p?p.name:'默认'+(aePersonaFor(null)?'（'+aePersonaFor(null).name+'）':'');
+ return _aeIS(c).replace('<div class="pad24 ad-ci">',`<div class="pad24 ad-ci"><div class="wb-wr" data-ai="mep"><span>TA 看到的我</span><span class="v">${esc(v)}</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>`)};
+const _aeIB=adInfoBind;adInfoBind=function(n,c,p){_aeIB.apply(this,arguments);const r=n&&n.querySelector('[data-ai=mep]');if(!r)return;r.onclick=e=>{e.stopPropagation();const M=aeMe();const re=()=>{n.outerHTML=adInfoSec(c);adInfoBind(p.el.querySelector('.ad-ci'),c,p)};
+ actions([{t:'跟随默认'+(!c.mePid?' ✓':''),fn:()=>{delete c.mePid;save();re()}},...M.personas.map(x=>({t:x.name+(c.mePid===x.id?' ✓':''),fn:()=>{c.mePid=x.id;save();re()}})),{t:'不提供我的人设'+(c.mePid==='none'?' ✓':''),fn:()=>{c.mePid='none';save();re()}},{t:'管理我的人设',ic:'edit',fn:aeMeEditor}],c.name+' 看到的我')}};
+/* 我 tab entries */
+function aeDeco(){try{$$('.ad-me').forEach(g=>{if(g.querySelector('[data-r=aeme]'))return;const r=g.querySelector('[data-r=adav]');const html=[['user','我的资料','aeme',''],['edit','我的人设','aeper',(aeMe().personas.length||'')+'']].map(meRow).join('');if(r)r.outerHTML=html;else g.insertAdjacentHTML('afterbegin',html);on(g,'[data-r=aeme]',aeMeEditor);on(g,'[data-r=aeper]',aeMeEditor)});
+ $$('[data-prof]').forEach(x=>{if(!x.dataset.ae){x.dataset.ae=1;x.onclick=aeMeEditor}})}catch(e){}}
+let aeT=0;try{new MutationObserver(()=>{clearTimeout(aeT);aeT=setTimeout(aeDeco,60)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+try{aeMe()}catch(e){}
+window.__ae={aeDecode,aeDocx,aeHtml,aeFileText,aeDocxOut,aeMeBlock,aeMe,aeTextContact};
 
 /* ---- wiring ---- */
 Object.assign(APPS.moments,{go:openMoments});Object.assign(APPS.xhs,{go:openXhs});Object.assign(APPS.video,{go:openVideo});Object.assign(APPS.album,{go:openAlbum});Object.assign(APPS.music,{go:openMusic});
