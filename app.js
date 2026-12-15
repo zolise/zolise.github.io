@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261215a';
+const VER='20261215b';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -68,6 +68,7 @@ const ZO_PROMPT=`你是 zo，zolie. 里内置的使用帮助。zolie. 是一个�
 - 档案：每个角色一份纸质档案夹，点后面的档案夹把它抽到前面，点前面的纸可编辑 姓名/生日/关系/记忆/人设。“记忆”会一起发给 AI，帮助角色记得你们的事。
 - 我：修改自己的名字；API 设置（填 Base URL、API Key、模型名，可拉取模型列表、测试连接，兼容 OpenAI 格式的接口）；壁纸与主题（锁屏图片、主屏照片）；字体（标题宋体或黑体、聊天字号）；消息通知开关；夜间勿扰（22:00–07:00 不弹横幅）；锁屏密码；收藏；备份与导出（导出/导入 JSON 备份）；清除数据。
 - 生活类 app 的内容都由用户自己的 API 围绕角色生成，开始是空的，点“生成”类按钮（或右上角刷新）就会出现；长按一条内容可删除。
+- 游戏（主屏第二页）：游戏中心，有峡湾（5v5 推塔）、零点协议（战术射击）、孤岛余烬（百人生存）、软糖乐园（派对闯关）、月下密语（狼人杀）。可以拉通讯录里的角色组队开黑，对局是本地模拟的轻量玩法（摇杆移动、技能冷却、结算 KDA/MVP/段位），战绩和段位保存在本机。角色只有在你点「让 TA 说一句 / 说话 / 报点 / 发言」时才会用你的 API 说话，可以 ‹ › 切换版本、重 Roll、编辑、删除。
 - 世界书（主屏第二页）：把城市、店铺、人物、旧事写成条目，每条有关键词、优先级、插入位置（人设之前/之后），也可设为常驻。书可以全局生效或只绑定某些角色；书设置里有扫描深度、大小写、全词匹配、Token 预算、超出预算时的处理、递归扫描。点「让 TA 回复」或重 Roll 时，常驻条目和最近几条消息里提到关键词的条目会按优先级加进提示词。聊天信息里可以按聊天开关、添加书、看触发预览。支持导入导出 JSON（含 SillyTavern 世界书格式）、分类文件夹。
 - 朋友圈：朋友/最新/特别关心/我的；自己发（多图、视频、位置、@、#话题、可见范围、草稿、定时）；点赞、评论、回复、置顶评论、收藏、转发、编辑、删除。角色不会自动互动：点动态右下 … →「让 CHAR 点赞 / 评论」，或右上 ✦「让 CHAR 发朋友圈」，生成的内容都可以重 Roll。
 - 发现：朋友圈、视频号、扫一扫（模拟）、看一看、搜一搜、附近的人/附近动态（模拟）、游戏中心、小程序（计算器、记账本、番茄钟、抛硬币、倒数日、便签、单位换算、天气）、公众号、服务。
@@ -4890,6 +4891,1124 @@ function openChatInfo(cid){lifePush((E,p)=>{const c=C(cid);if(!c)return;const ro
 APPS.wb={n:'世界书',ic:'wb_book',go:()=>wbOpen()};
 (function wbBoot(){const _l=load;load=function(){_l();wbEnsure()}})();
 window.__wb={wbScan,wbParse,wbImport,wbExportST,wbExportZ,wbInject,wbActive,wbFind,wbTok,wbOpen,wbDetail,wbEditor,wbTest,wbSet,wbIO,wbFolders,wbBind,wbBookForm,wbMenu};
+
+/* ============ ZOLIE GAME CENTER · 游戏中心 (20261215b) ============ */
+ICONS.gm_pad='<rect x="2.5" y="7" width="19" height="10.5" rx="5.25"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.3" r=".9"/><circle cx="17.8" cy="13.6" r=".9"/>';
+const GI={
+back:'<path d="M15 5l-7 7 7 7"/>',more:'<circle cx="5" cy="12" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="19" cy="12" r=".8"/>',
+search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',bell:'<path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',uplus:'<circle cx="10" cy="8" r="3.5"/><path d="M3.5 19c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M19 7v6M16 10h6"/>',
+users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.7-3 3-4.6 6-4.6s5.3 1.6 6 4.6"/><path d="M15.5 5a3 3 0 010 6M17.5 14.6c2 .5 3.2 2 3.5 4.4"/>',
+mic:'<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/>',chat:'<path d="M4 5.5h16v10.5H9l-4 3.5v-3.5H4z"/>',
+trophy:'<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4.5a3 3 0 003.6 3.6M16 6h3.5a3 3 0 01-3.6 3.6M12 13v4M8.5 20h7M10 17h4v3h-4z"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+share:'<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',chev:'<path d="M9 5l7 7-7 7"/>',
+star:'<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',shield:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>',
+sword:'<path d="M14 4h6v6L9 21l-3-3z"/><path d="M5 14l5 5M3.5 20.5l2-2"/>',target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',moon:'<path d="M19 14.5A7.5 7.5 0 019.5 5a7.5 7.5 0 109.5 9.5z"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+skull:'<path d="M5 11a7 7 0 0114 0v3l-2 1.5V19H7v-3.5L5 14z"/><circle cx="9.3" cy="11.5" r="1.4"/><circle cx="14.7" cy="11.5" r="1.4"/><path d="M11 19v-2M13 19v-2"/>',
+bag:'<path d="M6 8h12l-1 12H7z"/><path d="M9 8a3 3 0 016 0"/>',cart:'<path d="M3.5 4.5h2.5l2 11h11l1.5-8H7"/><circle cx="9" cy="19.5" r="1"/><circle cx="18" cy="19.5" r="1"/>',
+refresh:'<path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',bolt:'<path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/>',
+home:'<path d="M4 11l8-6.5 8 6.5v9H4z"/><path d="M10 20v-5.5h4V20"/>',game:'<rect x="2.5" y="7" width="19" height="10.5" rx="5.25"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.3" r=".9"/><circle cx="17.8" cy="13.6" r=".9"/>',
+vote:'<path d="M4 13l5 5L20 7"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',wave:'<path d="M3 12h2l2-5 3 10 3-12 3 9 2-2h3"/>',jump:'<path d="M12 19V6M7 11l5-5 5 5"/>',
+hand:'<path d="M8 13V6.5a1.5 1.5 0 013 0V12M11 11.5V5a1.5 1.5 0 013 0v6.5M14 11.5V6.5a1.5 1.5 0 013 0V14c0 4-2.5 6.5-6 6.5-2.5 0-4-1.3-5.5-3.5L4 14.2a1.5 1.5 0 012.4-1.7L8 14"/>',
+dive:'<path d="M4 7l9 5-2 3 9 3"/><circle cx="6" cy="5" r="1.6"/>',smile:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c1.8 2.2 5.2 2.2 7 0"/><circle cx="9.3" cy="10" r=".7"/><circle cx="14.7" cy="10" r=".7"/>',
+crouch:'<circle cx="12" cy="5.5" r="1.8"/><path d="M12 8v5l-3 3v4M12 13l4 2v5M8 10l4-1 4 1"/>',prone:'<circle cx="5" cy="14" r="1.8"/><path d="M7 15h11l3 2M9 15l2-3h4"/>',
+scope:'<circle cx="12" cy="12" r="7"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',bullet:'<path d="M10 20V9c0-3 2-5 2-5s2 2 2 5v11z"/><path d="M10 16h4"/>',
+grenade:'<circle cx="12" cy="14" r="6"/><path d="M10 8V6h4v2M14 6l3-2"/>',med:'<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M12 9.5v6M9 12.5h6M9 6V4h6v2"/>',
+edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+rot:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 15a9 9 0 0 0 6 6M21 9a9 9 0 0 0-6-6"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/>'};
+function gic(n,c='',st,w){return `<svg class="gi ${c}" viewBox="0 0 24 24"${w?` width="${w}" height="${w}" style="width:${w}px;height:${w}px;${st?'stroke:'+st:''}"`:st?` style="stroke:${st}"`:''}>${GI[n]||''}</svg>`}
+function gmo(ch,s=40,k='',fs){fs=fs||Math.round(s*.4);return `<div class="g-mono ${k}" style="width:${s}px;height:${s}px;font-size:${fs}px">${esc(ch)}</div>`}
+const gmCh=c=>c?(c.mono||(dn(c)||'?').slice(0,1)):'?';
+const gmNm=c=>c?dn(c):'已删除';
+const GMC=id=>{const c=C(id);return c&&c.kind==='role'&&!c.deleted?c:null};
+/* ---------- covers / glyphs / emblems ---------- */
+function gmCover(k,s=64,sw=1.2){const st=`fill="none" stroke="#111" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"`;let b;
+ if(k==='moba')b=`<rect x="10" y="10" width="80" height="80" ${st}/><path d="M14 86L86 14" ${st}/><path d="M14 86V20Q14 14 20 14H86" ${st}/><path d="M14 86H80Q86 86 86 80V14" ${st}/><circle cx="20" cy="80" r="5" fill="#111"/><circle cx="80" cy="20" r="5" ${st}/><path d="M42 58l16-16" ${st} stroke-width="${sw*2.2}"/>`;
+ else if(k==='fps')b=`<polygon points="50,8 86,29 86,71 50,92 14,71 14,29" ${st}/><circle cx="50" cy="50" r="16" ${st}/><path d="M50 26v12M50 62v12M26 50h12M62 50h12" ${st}/><circle cx="50" cy="50" r="1.8" fill="#111"/>`;
+ else if(k==='br')b=`<circle cx="50" cy="50" r="40" ${st}/><circle cx="58" cy="44" r="22" ${st} stroke-dasharray="3 3"/><circle cx="62" cy="40" r="9" ${st}/><path d="M18 74l14-10 10 6 12-12" ${st}/><path d="M30 20l8 8" ${st}/>`;
+ else if(k==='party')b=`<circle cx="34" cy="60" r="18" ${st}/><circle cx="66" cy="44" r="14" ${st}/><circle cx="58" cy="76" r="8" fill="#111"/><path d="M12 90h76" ${st}/><circle cx="30" cy="56" r="1.6" fill="#111"/><circle cx="38" cy="56" r="1.6" fill="#111"/><path d="M30 64q4 3 8 0" ${st}/><path d="M60 22q6-8 12 0" ${st}/>`;
+ else b=`<path d="M70 20a30 30 0 1 0 12 44a26 26 0 1 1-12-44z" ${st}/><circle cx="72" cy="30" r="1.4" fill="#111"/><circle cx="80" cy="44" r="1" fill="#111"/><path d="M10 90h80" ${st}/><path d="M30 90v-10M38 90v-6M62 90v-8" ${st}/>`;
+ return `<svg width="${s}" height="${s}" viewBox="0 0 100 100">${b}</svg>`}
+function gmEmblem(s=46,tier=3){const t=Array.from({length:tier},(_,i)=>`<path d="M${38+i*12} 86v6" stroke="#111" stroke-width="1.4"/>`).join('');
+ return `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><path d="M50 8L84 42L50 80L16 42z" fill="none" stroke="#111" stroke-width="1.6"/><path d="M50 22L70 42L50 64L30 42z" fill="none" stroke="#111" stroke-width="1.2"/><circle cx="50" cy="42" r="4" fill="#111"/>${t}</svg>`}
+function gmGlyph(i,s=40,sw=1.3){const st=`fill="none" stroke="#111" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"`;
+ const sh=[`<polygon points="20,6 34,30 6,30" ${st}/>`,`<rect x="8" y="8" width="24" height="24" ${st} transform="rotate(45 20 20)"/>`,`<circle cx="20" cy="20" r="13" ${st}/><circle cx="20" cy="20" r="5" ${st}/>`,
+ `<polygon points="20,5 33,13 33,27 20,35 7,27 7,13" ${st}/>`,`<path d="M8 32L20 6l12 26M13 22h14" ${st}/>`,`<path d="M6 20h28M20 6v28" ${st}/><circle cx="20" cy="20" r="9" ${st}/>`,
+ `<path d="M8 26q12-22 24 0" ${st}/><path d="M8 32q12-14 24 0" ${st}/>`,`<circle cx="20" cy="20" r="13" ${st}/><path d="M20 7v26" ${st}/>`,`<rect x="9" y="9" width="22" height="22" ${st}/><rect x="15" y="15" width="10" height="10" fill="#111"/>`,
+ `<path d="M26 7a13 13 0 1 0 0 26a10 10 0 1 1 0-26z" ${st}/>`,`<path d="M6 30l8-12 6 8 6-14 8 18z" ${st}/>`,`<path d="M8 12h24M8 20h24M8 28h24" ${st}/>`];
+ return `<svg width="${s}" height="${s}" viewBox="0 0 40 40">${sh[((i%12)+12)%12]}</svg>`}
+function gmBlob(s=60,ch='',fill='#fff',hat=0,acc=0,o={}){
+ const h={1:'<path d="M34 16l16-12 16 12" fill="none" stroke="#111" stroke-width="2"/>',2:'<circle cx="50" cy="8" r="6" fill="none" stroke="#111" stroke-width="2"/><path d="M50 14v6" stroke="#111" stroke-width="2"/>',3:'<path d="M26 22h48l-6-14H32z" fill="#111"/>'}[hat]||'';
+ const a={1:'<path d="M30 62h40" stroke="#111" stroke-width="2"/><path d="M60 62v14" stroke="#111" stroke-width="2"/>',2:'<circle cx="50" cy="70" r="6" fill="none" stroke="#111" stroke-width="2"/>'}[acc]||'';
+ const dark=fill==='#111';const ec=dark?'#fff':'#111';const txt=ch&&!acc?`<text x="50" y="76" font-size="14" text-anchor="middle" font-family="NS" fill="${ec}">${esc(ch)}</text>`:'';
+ const body=o.body||0;const pat=body===2?'<path d="M24 50h52M22 62h56M26 74h48" stroke="#111" stroke-width="1" opacity=".35"/>':body===3?'<g fill="#111" opacity=".3"><circle cx="34" cy="64" r="2"/><circle cx="64" cy="70" r="2"/><circle cx="50" cy="82" r="2"/><circle cx="68" cy="56" r="1.6"/></g>':'';
+ const face=o.face||0;const mouth=face===1?`<circle cx="50" cy="57" r="3.4" fill="none" stroke="${ec}" stroke-width="2"/>`:face===2?`<path d="M44 56h12" stroke="${ec}" stroke-width="2" stroke-linecap="round"/>`:face===3?`<path d="M43 54q7 8 14 0z" fill="${ec}"/>`:`<path d="M44 55q6 5 12 0" fill="none" stroke="${ec}" stroke-width="2" stroke-linecap="round"/>`;
+ const eyes=face===2?`<path d="M38 46h6M56 46h6" stroke="${ec}" stroke-width="2" stroke-linecap="round"/>`:`<circle cx="41" cy="46" r="3.2" fill="${ec}"/><circle cx="59" cy="46" r="3.2" fill="${ec}"/>`;
+ const fl=body===1?'#111':fill;
+ return `<svg width="${s}" height="${s}" viewBox="0 0 100 100">${h}<path d="M20 60C20 30 32 20 50 20S80 30 80 60 70 92 50 92 20 90 20 60z" fill="${fl}" stroke="#111" stroke-width="2"/>${pat}${body===1&&!dark?eyes.replace(/#111/g,'#fff')+mouth.replace(/#111/g,'#fff'):eyes+mouth}${txt}${a}</svg>`}
+/* ---------- meta ---------- */
+const GMG={
+ moba:{n:'峡湾',e:'Fjord',t:'5v5 推塔',slots:5,season:'S7 赛季',modes:[['排位赛','5v5 · 征召模式 · 计入段位','S7',1],['匹配赛','5v5 · 不计段位 · 熟悉英雄','',0],['巅峰对决','星辰以上开放 · 单排或双排','',1]]},
+ fps:{n:'零点协议',e:'Protocol Zero',t:'5v5 战术射击',slots:5,season:'第 3 幕',modes:[['竞技','13 胜制 · 计入段位 · 地图轮换','S3',1],['标准','不计段位 · 可中途加入','',0],['爆破速战','7 胜制 · 每局约 15 分钟','',0]]},
+ br:{n:'孤岛余烬',e:'Ember Isle',t:'百人生存',slots:4,season:'S5 赛季',modes:[['经典 · 孤岛','100 人 · 8×8 公里 · 四排','S5',1],['经典 · 雪原','64 人 · 6×6 公里 · 节奏更快','',1],['团队竞技','4v4 · 仓库 · 先到 40 击败','',0]]},
+ party:{n:'软糖乐园',e:'Jelly Park',t:'派对闯关',slots:4,season:'第 6 季',modes:[['经典闯关','32 人 · 4 轮淘汰 · 决赛 1 人夺冠','热门',1],['组队乱斗','4 队 · 抢糖果 · 每局 5 分钟','',1],['自制地图','玩家自制关卡 · 今日精选 12 张','',0]]},
+ wolf:{n:'月下密语',e:'Moonlit',t:'狼人杀 · 推理',slots:12,season:'第 4 季',modes:[['12 人 · 预女猎白','标准','',1],['9 人 · 简单','简单','',1]]}};
+const GMK=['moba','fps','br','party','wolf'];
+const GM_HN=['远岬','霜刃','回声','砾心','夜航','白隼','潮汐','烛照','铁杉','弦月','鸣沙','雾行'];
+const GM_HR=['射手','坦克','法师','坦克','打野','射手','辅助','法师','战士','刺客','战士','刺客'];
+const GM_HROLE={坦克:[1,3],战士:[8,10],刺客:[9,11,4],法师:[2,7],射手:[0,5]};
+const GM_AN=['棱镜','渡鸦','锚点','深潜','雾钟','折光','白噪','静默','回路','烬火'];
+const GM_AR=['先锋','决斗','哨卫','决斗','控场','先锋','控场','哨卫','哨卫','决斗'];
+const GM_NICK='云杉 小满 阿冬 栗子 海盐 布丁 年糕 阿九 斑鸠 青柠 白果 南风 木子 九月 小鹿 阿橘 十一 雾凇 麦芽 橙子 星野 小葵 山茶 鹿鸣 浅川 一禾 糯米 石榴 松果 晚风 芝士 柚子 汤圆 拾月 青梅 酥饼 大福 可颂 芋圆 豆沙 枇杷 莲雾 北岛 鲸落 小舟 半夏 阿蛮 初七 冬瓜 七喜 檀木 茶茶'.split(' ');
+function gmNicks(n,ex=[]){const pool=GM_NICK.filter(x=>!ex.includes(x));const out=[];while(out.length<n&&pool.length)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return out}
+const gmR=(a,b)=>a+Math.random()*(b-a),gmRI=(a,b)=>Math.floor(gmR(a,b+1)),gmPick=a=>a[Math.floor(Math.random()*a.length)];
+const gmClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const gmFmt=n=>Number(n).toLocaleString('en-US');
+const gmMS=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+pad(s%60)};
+/* ---------- state ---------- */
+function gmDef(){return{v:1,hist:[],rank:{moba:22,fps:740,br:1200,party:0,wolf:1000},crowns:0,team:{moba:[],fps:[],br:[],party:[],wolf:[]},mode:{moba:0,fps:0,br:0,party:0,wolf:0},
+ saved:[],talk:{},outfit:{hat:1,acc:0,body:0,face:0,act:0,trail:0},own:['h0','h1','h2','a4','a2b','b0','f0','m0','t0'],candy:300,block:[],voice:{moba:true,fps:true,br:true,party:true,wolf:true},
+ notes:[],hero:{moba:2,fps:0},skin:{},load:{fps:[0,0,0]},wolfCfg:{n:12,mute:false,sheriff:true,speak:90},season:{}}}
+function gmEnsure(){const d=gmDef();const o=S.games&&typeof S.games==='object'?S.games:{};S.games=Object.assign(d,o);const g=S.games;
+ for(const k of ['rank','team','mode','outfit','voice','hero','load','wolfCfg'])g[k]=Object.assign({},d[k],o[k]||{});
+ if(!Array.isArray(g.hist))g.hist=[];if(!Array.isArray(g.saved))g.saved=[];if(!Array.isArray(g.block))g.block=[];if(!Array.isArray(g.notes))g.notes=[];if(!Array.isArray(g.own))g.own=d.own;if(!g.talk||typeof g.talk!=='object')g.talk={};
+ GMK.forEach(k=>{g.team[k]=(Array.isArray(g.team[k])?g.team[k]:[]).filter((id,i,a)=>GMC(id)&&a.indexOf(id)===i).slice(0,GMG[k].slots-1)})}
+const GS=()=>S.games;
+function gmNote(t){const g=GS();g.notes.unshift({id:uid(),t,ts:Date.now(),read:false});g.notes=g.notes.slice(0,80)}
+/* ---------- ranks ---------- */
+const GM_MT=['青铜','白银','黄金','铂金','钻石','星辰','王者'],GM_DV=['III','II','I'];
+const GM_FT=['铁','青铜','白银','黄金','白金','钻石','超凡','神话'];
+const GM_BT=['青铜','白银','黄金','铂金','钻石','精英','战神'];
+const GM_WT=[[0,'新月'],[1100,'峨眉月'],[1250,'上弦月'],[1450,'盈凸月'],[1700,'满月']];
+function gmRank(k,v){const g=GS();v=v==null?g.rank[k]:v;
+ if(k==='moba'){v=Math.max(0,v);const t=Math.min(GM_MT.length-1,Math.floor(v/15));const dv=t>=GM_MT.length-1?2:Math.floor((v%15)/5);return{lab:`${GM_MT[t]} ${GM_DV[dv]} · ${v} 星`,short:`${GM_MT[t]} ${GM_DV[dv]}`,tier:3-dv,p:Math.round(((v%5)/5)*100)||4,need:5-v%5,unit:'星'}}
+ if(k==='fps'){v=Math.max(0,v);const idx=Math.min(GM_FT.length*3-1,Math.floor(v/100));const rr=v-idx*100;return{lab:`${GM_FT[Math.floor(idx/3)]} ${['I','II','III'][idx%3]} · ${rr} RR`,short:`${GM_FT[Math.floor(idx/3)]} ${['I','II','III'][idx%3]}`,tier:idx%3+1,p:Math.max(3,rr),rr}}
+ if(k==='br'){v=Math.max(0,v);const t=Math.min(GM_BT.length-1,Math.floor(v/500));const dv=Math.min(2,Math.floor((v%500)/167));return{lab:`${GM_BT[t]} ${GM_DV[dv]} · ${gmFmt(v)} 分`,short:`${GM_BT[t]} ${GM_DV[dv]}`,tier:dv+1,p:Math.max(3,Math.round(((v%167)/167)*100))}}
+ if(k==='party'){const lv=Math.floor(v/100)+1;return{lab:`糖星 Lv.${lv} · 金冠 ${g.crowns}`,short:`糖星 Lv.${lv}`,tier:Math.min(3,g.crowns%3+1),p:Math.max(3,v%100),lv}}
+ let n=GM_WT[0][1];GM_WT.forEach(([a,b])=>{if(v>=a)n=b});const nx=GM_WT.find(x=>x[0]>v);const pv=GM_WT.filter(x=>x[0]<=v).pop()[0];
+ return{lab:`${n} · ${gmFmt(v)} 分`,short:n,tier:3,p:nx?Math.max(3,Math.round((v-pv)/(nx[0]-pv)*100)):100}}
+function gmSeasonLeft(k){const d=new Date();const off={moba:0,fps:-19,br:7,party:-5,wolf:3}[k]||0;const end=new Date(d.getFullYear(),d.getMonth()+1,1);let n=Math.ceil((end-d)/864e5)+off;if(n<=0)n+=30;return n}
+const gmH=k=>GS().hist.filter(h=>!k||h.game===k);
+function gmWin20(k){const h=gmH(k).slice(0,20);return h.length?Math.round(h.filter(x=>x.win).length/h.length*100):null}
+/* ---------- character status (模拟) ---------- */
+function gmHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)}
+function gmStatus(c){const slot=Math.floor(Date.now()/(20*60e3));const h=gmHash(c.id+':'+slot);const r=h%10;
+ if(r<3){const k=['moba','fps','br','party','wolf'][(h>>>4)%5];const m=(h>>>8)%40+3;return{st:'游戏中',on:true,game:k,sub:k==='moba'?`峡湾 · 排位 · ${pad(m%30+1)}:${pad((h>>>3)%60)}`:k==='fps'?`零点协议 · 第 ${m%20+1} 回合`:k==='br'?`孤岛余烬 · 存活 ${m%60+4}`:k==='party'?`软糖乐园 · 第 ${m%4+1} 轮`:`月下密语 · 第 ${m%4+1} 天`}}
+ if(r<6)return{st:'在线',on:true,sub:'空闲 · 可邀请'};if(r<8)return{st:'离开',on:false,sub:`${(h>>>5)%50+2} 分钟前`};return{st:'离线',on:false,sub:`${(h>>>5)%8+1} 小时前在线`}}
+const gmFriends=()=>roles().filter(c=>!GS().block.includes(c.id));
+/* ---------- banter (button-only model calls) ---------- */
+function gmWB(c,text){try{if(typeof wbActive!=='function')return null;const books=wbActive(c.id);if(!books.length)return null;const r=wbScan(books,()=>text);if(!r.ins.length)return null;
+  const f=x=>`【${x.e.title||'设定'}】${wbSub(x.e.content,c.name)}`;return{before:r.ins.filter(x=>x.e.pos==='before').map(f).join('\n'),after:r.ins.filter(x=>x.e.pos!=='before').map(f).join('\n')}}catch(e){return null}}
+function gmSys(c,game,extra){const me=S.me.name;const G=GMG[game]||{n:'',t:''};const rel=c.relTag||c.rel;const ctx=(extra||'')+' '+G.n;const wb=gmWB(c,ctx);
+ let s=(wb&&wb.before?`【世界书 · 世界设定】\n${wb.before}\n\n`:'')+`你现在是「${c.name}」。\n人设：${c.persona||'（未填写，请根据名字自然地扮演一个真实的人）'}\n${rel?`你和${me}的关系：${rel}\n`:''}`;
+ const mt=typeof memText==='function'?memText(c):'';if(mt)s+=`你记得的事：\n${mt}\n`;if(c.memory)s+=`记忆：${str(c.memory,300)}\n`;if(wb&&wb.after)s+=`【世界书 · 相关设定（你知道这些事）】\n${wb.after}\n`;
+ s+=`\n你正和${me}一起在手机上玩游戏《${G.n}》（${G.t}）。这是 zolie. 里的模拟对局。`;return s}
+const GMBUSY={};const GMH={cur:null,sheetR:null};
+async function gmSay(key,cid,ctx,o={}){const c=GMC(cid);if(!c){toast('这个角色不在了');return}
+ if(!apiReady()){toast('请先在 设置 → API 中连接');return}
+ if(GMBUSY[key]){toast('正在生成，请稍等…',1200);return}
+ const T=GS().talk;const t=T[key]||(T[key]={cid,vers:[],i:0,game:o.game||'',ctx:'',lab:o.lab||''});t.cid=cid;t.ctx=ctx;if(o.lab)t.lab=o.lab;if(o.game)t.game=o.game;
+ GMBUSY[key]=true;gmRefresh();
+ const sys=gmSys(c,o.game||t.game,ctx)+(o.sys?'\n'+o.sys:'')+`\n只用 ${c.name} 自己的口吻说话，${o.long?'1–3 句，80 字以内':'一句话，像游戏里的队伍语音，口语、简短，35 字以内'}。只输出说的话本身，不要引号，不要写名字，不要旁白或动作描写。`;
+ const prev=t.vers.slice(-4);const user=`情境：${ctx}\n${prev.length?`换一种说法，别和这些重复：${prev.join(' / ')}\n`:''}现在说${o.long?'你的发言':'一句'}。`;
+ try{let out=await chatAPI([{role:'system',content:sys},{role:'user',content:user}],{max:o.long?260:120,temp:.95,timeout:60000});
+  out=String(out||'').replace(/^["“「『]+|["”」』]+$/g,'').replace(new RegExp('^'+c.name+'[：:]\\s*'),'').trim();if(!out)throw new Error('空回复');
+  t.vers.push(str(out,o.long?300:160));t.i=t.vers.length-1;t.ts=Date.now();save();o.done&&o.done(t)}
+ catch(e){toast(e.message==='noapi'?'请先在 设置 → API 中连接':'生成失败：'+e.message,2600)}
+ finally{delete GMBUSY[key];gmRefresh()}}
+function gmRefresh(){try{refreshLife()}catch(e){}if(GMH.cur&&GMH.cur.onTalk)GMH.cur.onTalk();if(GMH.sheetR)try{GMH.sheetR()}catch(e){}}
+const gmT=key=>GS().talk[key];
+const gmTxt=key=>{const t=gmT(key);return t&&t.vers.length?t.vers[Math.min(t.i,t.vers.length-1)]:''};
+/* the versioned card: ‹ i/n ›, 重 Roll, 编辑, 删除 */
+function gmTalkCard(key,cid,lab,emptyLine,o={}){const c=GMC(cid);const t=gmT(key);const has=t&&t.vers.length;const busyNow=GMBUSY[key];
+ if(!c)return `<div class="g-tk e"><span class="g-gr" style="font-size:12px">${esc(emptyLine||'还没有角色在场')}</span></div>`;
+ if(!has)return `<div class="g-tk e g-row" data-tk="${key}" data-cid="${cid}">${gmo(gmCh(c),28,'',12)}<div style="flex:1;margin-left:10px;font-size:12px;color:#999">${busyNow?'正在生成…':esc(emptyLine||gmNm(c)+' 还没开口')}</div><div class="g-btn s o" style="background:#fff" data-say>${gic('chat','s')}${esc(o.btn||'让 TA 说一句')}</div></div>`;
+ const i=Math.min(t.i,t.vers.length-1);
+ return `<div class="g-tk" data-tk="${key}" data-cid="${cid}"><div class="g-row" style="gap:8px">${gmo(gmCh(c),26,'',11)}<span style="font-size:12px">${esc(gmNm(c))}</span><span style="font-size:10px;color:#aaa">${esc(lab||'')} · 第 ${i+1} 个版本</span><span style="flex:1"></span><span class="g-gr" style="font-size:11px"><b data-pv>‹</b> ${i+1}/${t.vers.length} <b data-nx>›</b></span></div>
+ <div class="g-ns" style="font-size:14px;line-height:1.6;margin-top:8px">“${esc(t.vers[i])}”</div>
+ <div class="g-row" style="gap:14px;margin-top:8px;font-size:11px;color:#999"><span class="g-row" style="gap:3px" data-rr>${gic('refresh','s','#999')}${busyNow?'生成中…':'重 Roll'}</span><span data-ed>编辑</span><span data-del>删除</span><span style="flex:1"></span><span data-say>点击才生成</span></div></div>`}
+function gmBindTalk(E,ctxFn){$$('[data-tk]',E).forEach(n=>{const key=n.dataset.tk,cid=n.dataset.cid;const t=()=>gmT(key);const ctx=()=>typeof ctxFn==='function'?ctxFn(key,cid):ctxFn[key];
+ const say=()=>{const x=ctx();gmSay(key,cid,x.ctx,x)};
+ $$('[data-say]',n).forEach(b=>b.onclick=say);const rr=$('[data-rr]',n);if(rr)rr.onclick=say;
+ const pv=$('[data-pv]',n),nx=$('[data-nx]',n);if(pv)pv.onclick=()=>{const x=t();x.i=Math.max(0,x.i-1);save();gmRefresh()};if(nx)nx.onclick=()=>{const x=t();x.i=Math.min(x.vers.length-1,x.i+1);save();gmRefresh()};
+ const ed=$('[data-ed]',n);if(ed)ed.onclick=()=>{const x=t();form({cap:'edit',title:'编辑这句',fields:[{k:'v',label:'内容',type:'area',rows:3,val:x.vers[x.i]}],onok:v=>{if(!v.v){toast('写点什么吧',1200);return false}x.vers[x.i]=str(v.v,300);save();gmRefresh()}})};
+ const dl=$('[data-del]',n);if(dl)dl.onclick=()=>{const x=t();x.vers.splice(x.i,1);x.i=Math.max(0,Math.min(x.i,x.vers.length-1));if(!x.vers.length)delete GS().talk[key];save();gmRefresh()}})}
+/* versions sheet (for HUD bubbles) */
+function gmTalkSheet(key,cid,ctxFn){const s=openSheet(`<div class="sh"><div class="cap">voice line</div><div class="ns">${esc(gmNm(GMC(cid)))}</div></div><div class="pad24 gm" style="padding-bottom:20px" data-body></div>`);
+ const R=()=>{const b=$('[data-body]',s);if(!b)return;b.innerHTML=gmTalkCard(key,cid,'对局中','还没说话');gmBindTalk(b,ctxFn)};R();GMH.sheetR=R;const ob=sheets[sheets.length-1];if(ob)ob.onclose=()=>{GMH.sheetR=null};return s}
+
+/* ---------- hub (h1 / h3 / 战绩 / 首页) ---------- */
+function gmPage(E,inner){E.innerHTML=SB()+`<div class="gm g-page">${inner}</div>`}
+function gmNav(title,left='back',right=''){return `<div class="g-nav"><span class="g-ib" data-${left==='x'?'x':'back'}>${gic(left)}</span>${title}${right||'<span style="width:22px"></span>'}</div>`}
+function gmBindNav(E){const b=$('[data-back]',E);if(b)b.onclick=pop;const x=$('[data-x]',E);if(x)x.onclick=pop}
+function gmTabbar(on){const it=[['home','首页'],['game','游戏'],['users','好友'],['trophy','战绩']];
+ return `<div class="g-tabbar">${it.map(([n,t],i)=>`<div data-tab="${i}" style="color:${i===on?'#111':'#aaa'}">${gic(n,'',i===on?null:'#bbb')}${t}</div>`).join('')}</div>`}
+function gmOpen(){gmEnsure();lifeOpen((E,p)=>{p.tab=p.tab==null?1:p.tab;gmHub(E,p)})}
+function gmHub(E,p){const t=p.tab;const body=[gmHome,gmGames,gmFriendsTab,gmHistTab][t](p);gmPage(E,body+gmTabbar(t));
+ $$('[data-tab]',E).forEach(b=>b.onclick=()=>{p.tab=+b.dataset.tab;p.lr();const sc=$('.g-sc',E);if(sc)sc.scrollTop=0});
+ const cl=$('[data-closeapp]',E);if(cl)cl.onclick=closeApp;gmHubBind(E,p)}
+function gmHubBind(E,p){
+ on(E,'[data-search]',gmSearch);on(E,'[data-bell]',gmBell);on(E,'[data-team]',()=>gmInvite('fps',false));on(E,'[data-inv]',()=>gmInvite('fps',true));
+ $$('[data-game]',E).forEach(b=>b.onclick=()=>gmLobby(b.dataset.game));
+ $$('[data-fr]',E).forEach(b=>b.onclick=()=>gmFriendAct(b.dataset.fr));
+ on(E,'[data-allf]',()=>{p.tab=2;p.lr()});
+ $$('[data-ftab]',E).forEach(b=>b.onclick=()=>{p.ft=+b.dataset.ftab;p.lr()});
+ $$('[data-fa]',E).forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,id]=b.dataset.fa.split(':');const c=GMC(id);if(!c)return;
+  if(a==='watch')gmWatch(c);else if(a==='inv')gmInvite('fps',false,[id]);else if(a==='ping'){gmNote(`提醒了 ${gmNm(c)} 上线（模拟）`);save();toast('已提醒 '+gmNm(c)+'（模拟）')}else if(a==='unb'){GS().block=GS().block.filter(x=>x!==id);save();p.lr();toast('已移出黑名单')}});
+ on(E,'[data-uplus]',()=>{const s=openSheet(`<div class="sh"><div class="cap">friends</div><div class="ns">角色好友来自你的通讯录</div><div style="font-size:13px;color:#888;margin-top:8px;line-height:1.7">在 微信 → 通讯录 新建角色后，TA 就会出现在这里。</div></div><div class="ft"><div class="btn o" data-x>好的</div><div class="btn d" data-ok>去通讯录</div></div>`);$('[data-x]',s).onclick=closeSheet;$('[data-ok]',s).onclick=()=>{closeSheet();openApp(1)}});
+ $$('[data-hf]',E).forEach(b=>b.onclick=()=>{p.hf=b.dataset.hf;p.lr()});
+ $$('[data-hist]',E).forEach(b=>b.onclick=()=>{const h=GS().hist.find(x=>x.id===b.dataset.hist);if(h)gmResult(h)});
+ $$('[data-tkgo]',E).forEach(b=>b.onclick=()=>{const t=gmT(b.dataset.tkgo);if(!t)return;const h=GS().hist.find(x=>b.dataset.tkgo.indexOf(x.id)>=0);if(h)gmResult(h);else gmLobby(t.game||'moba')});
+}
+function gmRowRank(k){return gmRank(k).short}
+function gmGameLine(k){const fr=gmFriends().filter(c=>{const s=gmStatus(c);return s.game===k});if(k==='wolf')return fr.length?`${gmNm(fr[0])} 在玩 · 房间开放中`:'公开房间开放中（模拟）';
+ if(!fr.length){const n=gmH(k).length;return n?`你玩过 ${n} 局`:'还没有好友在玩'}return fr.length>1?`${gmNm(fr[0])} 等 ${fr.length} 人在玩`:`${gmNm(fr[0])} 在玩`}
+function gmGames(p){const fr=gmFriends();const st=fr.map(c=>[c,gmStatus(c)]);const onl=st.filter(x=>x[1].on).length;
+ const stack=fr.slice(0,3).map(c=>`<div style="margin-left:-10px;border:2px solid #fff;border-radius:50%">${gmo(gmCh(c),38)}</div>`).join('')+(fr.length>3?`<div style="margin-left:-10px;border:2px solid #fff;border-radius:50%">${gmo('+'+(fr.length-3),38,'dash',13)}</div>`:'')+(!fr.length?`<div style="margin-left:-10px;border:2px solid #fff;border-radius:50%">${gmo('+',38,'dash',16)}</div>`:'');
+ const frs=st.slice(0,5).map(([c,s])=>`<div data-fr="${c.id}" style="display:flex;flex-direction:column;align-items:center;gap:6px;width:56px"><div style="position:relative">${gmo(gmCh(c),48)}<span style="position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:${s.on?'#111':'#fff'};border:2px solid #fff;box-shadow:0 0 0 1px ${s.on?'#111':'#ccc'}"></span></div><span style="font-size:11px;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(gmNm(c))}</span><span style="font-size:9.5px;color:#aaa">${s.game?GMG[s.game].n.slice(0,2)+'中':s.st}</span></div>`).join('');
+ const empty=`<div data-uplus style="display:flex;flex-direction:column;align-items:center;gap:6px;width:56px">${gmo('+',48,'dash')}<span style="font-size:11px">邀请</span><span style="font-size:9.5px;color:#aaa">空位</span></div>`;
+ const rows=GMK.map(k=>{const G=GMG[k];return `<div class="g-row" style="gap:14px;padding:10px 0;border-bottom:1px solid #f2f2f2" data-game="${k}">
+<div style="width:62px;height:62px;border:1px solid #ececec;border-radius:14px;display:flex;align-items:center;justify-content:center">${gmCover(k,40)}</div>
+<div style="flex:1;min-width:0"><div class="g-row" style="gap:7px"><span class="g-ns" style="font-size:16px">${G.n}</span><span class="g-it g-gr" style="font-size:14px">${G.e}</span></div>
+<div style="font-size:11.5px;color:#888;margin-top:3px">${G.t.replace(' · 推理','')} · ${gmRowRank(k)}</div><div style="font-size:11px;color:#aaa;margin-top:3px" class="g-row"><span class="g-dot" style="width:5px;height:5px;margin-right:5px"></span>${esc(gmGameLine(k))}</div></div>
+<div class="g-btn s o">进入</div></div>`}).join('');
+ return `<div class="g-sc" data-sc style="padding-bottom:100px">
+<div style="padding:6px 22px 0;display:flex;justify-content:space-between;align-items:flex-end"><div><div class="g-cap g-row" style="gap:6px"><span data-closeapp class="g-home">${gic('back','s','#9a9a9a')}</span>Game Center</div><div class="g-ns" style="font-size:30px;margin-top:4px">游戏中心</div></div><div class="g-row" style="gap:16px;padding-bottom:6px"><span data-search>${gic('search')}</span><span data-bell style="position:relative">${gic('bell')}${GS().notes.some(n=>!n.read)?'<i class="g-badge"></i>':''}</span></div></div>
+<div style="margin:18px 22px 0;border:1px solid #111;border-radius:18px;padding:16px 16px 14px">
+ <div class="g-row" style="justify-content:space-between"><div><div class="g-it" style="font-size:22px">play with</div><div class="g-ns" style="font-size:17px;margin-top:1px">和 CHAR 一起玩</div></div>
+ <div class="g-row" style="padding-left:10px">${stack}</div></div>
+ <div style="font-size:12px;color:#888;margin-top:10px;line-height:1.6">选一个游戏、拉上角色组队。角色不会自己说话，想听 TA 说什么就点「让 TA 说一句」。</div>
+ <div class="g-row" style="gap:8px;margin-top:12px"><div class="g-btn d s" style="flex:1" data-team>${gic('users','s','#fff')}组队开黑</div><div class="g-btn o s" style="flex:1" data-inv>发送邀请</div></div>
+</div>
+<div style="padding:22px 22px 4px" class="g-row"><span class="g-ns" style="font-size:15px">好友在线</span><span class="g-gr" style="font-size:11px;margin-left:8px">${onl} / ${fr.length}</span><span class="g-sim" style="margin-left:6px">模拟</span><span style="flex:1"></span><span class="g-gr" style="font-size:12px" data-allf>全部 ›</span></div>
+<div class="g-row" style="gap:12px;padding:6px 22px 0">${frs||empty}</div>
+<div style="padding:22px 22px 0" class="g-row"><span class="g-ns" style="font-size:15px">全部游戏</span><span style="flex:1"></span><span class="g-cap">5 games</span></div>
+<div style="padding:0 22px">${rows}</div></div>`}
+/* 首页 tab: overview */
+function gmHome(p){const h=GS().hist.slice(0,4);const talks=Object.entries(GS().talk).filter(([k,t])=>t.vers&&t.vers.length).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).slice(0,4);
+ const rk=GMK.map(k=>`<div data-game="${k}" class="g-row" style="gap:12px;padding:11px 0;border-bottom:1px solid #f3f3f3">${gmEmblem(30,gmRank(k).tier)}<div style="flex:1"><div class="g-row" style="gap:6px"><span class="g-ns" style="font-size:14px">${GMG[k].n}</span><span class="g-it g-gr" style="font-size:13px">${GMG[k].e}</span></div><div style="font-size:11px;color:#999;margin-top:2px">${gmRank(k).lab}</div></div><span style="font-size:11px;color:#aaa">${gmH(k).length} 局</span>${gic('chev','s','#bbb')}</div>`).join('');
+ return `<div class="g-sc" data-sc style="padding-bottom:100px">
+<div style="padding:6px 22px 0"><div class="g-cap g-row" style="gap:6px"><span data-closeapp class="g-home">${gic('back','s','#9a9a9a')}</span>Game Center</div><div class="g-ns" style="font-size:30px;margin-top:4px">首页</div></div>
+<div style="padding:20px 22px 4px" class="g-row"><span class="g-ns" style="font-size:15px">最近对局</span><span style="flex:1"></span><span class="g-gr" style="font-size:12px" data-tab="3">全部 ›</span></div>
+<div style="padding:0 22px">${h.length?h.map(gmHistRow).join(''):`<div class="g-empty">还没有对局。去「游戏」里挑一个开始吧。</div>`}</div>
+<div style="padding:20px 22px 4px" class="g-row"><span class="g-ns" style="font-size:15px">TA 们说过的话</span><span class="g-gr" style="font-size:11px;margin-left:8px">只在你点按钮时生成</span></div>
+<div style="padding:0 22px">${talks.length?talks.map(([k,t])=>{const c=GMC(t.cid);return `<div class="g-row" style="gap:10px;padding:10px 0;border-bottom:1px solid #f3f3f3;align-items:flex-start" data-tkgo="${k}">${gmo(gmCh(c),30,'',12)}<div style="flex:1"><div style="font-size:11px;color:#aaa">${esc(gmNm(c))} · ${esc((GMG[t.game]||{}).n||'')} · ${esc(t.lab||'')}</div><div class="g-ns" style="font-size:13.5px;line-height:1.55;margin-top:2px">“${esc(t.vers[Math.min(t.i,t.vers.length-1)])}”</div></div></div>`}).join(''):`<div class="g-empty">还没有。对局里点「让 TA 说一句」。</div>`}</div>
+<div style="padding:20px 22px 4px" class="g-row"><span class="g-ns" style="font-size:15px">我的段位</span></div><div style="padding:0 22px">${rk}</div></div>`}
+function gmHistRow(h){const G=GMG[h.game];return `<div class="g-row" style="gap:12px;padding:11px 0;border-bottom:1px solid #f3f3f3" data-hist="${h.id}"><div style="width:44px;height:44px;border:1px solid #ececec;border-radius:12px;display:flex;align-items:center;justify-content:center">${gmCover(h.game,28)}</div><div style="flex:1;min-width:0"><div class="g-row" style="gap:6px"><span class="g-ns" style="font-size:14px">${esc(h.title)}</span><span class="g-tag" style="${h.win?'border-color:#111;color:#111':''}">${h.win?'胜':'负'}</span>${h.mvpMe?'<span class="g-tag" style="border-color:#111;color:#111">MVP</span>':''}</div><div style="font-size:11px;color:#999;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${G.n} · ${esc(h.modeN)} · ${fmtTime(h.ts)}${h.team&&h.team.length?' · 和 '+h.team.map(id=>gmNm(GMC(id))).join('、'):''}</div></div><span class="g-num" style="font-size:16px">${esc(h.delta)}</span></div>`}
+/* 战绩 tab */
+function gmHistTab(p){const f=p.hf||'all';const L=gmH(f==='all'?null:f);const w=L.length?Math.round(L.filter(x=>x.win).length/L.length*100):0;
+ return `<div class="g-sc" data-sc style="padding-bottom:100px">
+<div style="padding:6px 22px 0"><div class="g-cap g-row" style="gap:6px"><span data-closeapp class="g-home">${gic('back','s','#9a9a9a')}</span>Record</div><div class="g-ns" style="font-size:30px;margin-top:4px">战绩</div></div>
+<div class="g-row" style="gap:6px;padding:16px 22px 0;flex-wrap:wrap">${[['all','全部'],...GMK.map(k=>[k,GMG[k].n])].map(([k,n])=>`<span class="g-chip ${f===k?'on':''}" data-hf="${k}">${n}</span>`).join('')}</div>
+<div class="g-row" style="margin:16px 22px 0;padding:16px;border:1px solid #ececec;border-radius:18px"><div style="flex:1"><div class="g-num" style="font-size:30px">${L.length}</div><div style="font-size:11px;color:#999">对局</div></div><div style="flex:1"><div class="g-num" style="font-size:30px">${L.length?w:'—'}<span style="font-size:15px">${L.length?'%':''}</span></div><div style="font-size:11px;color:#999">胜率</div></div><div style="flex:1"><div class="g-num" style="font-size:30px">${L.filter(x=>x.mvpMe).length}</div><div style="font-size:11px;color:#999">MVP</div></div></div>
+<div style="padding:8px 22px 0">${L.length?L.slice(0,80).map(gmHistRow).join(''):`<div class="g-empty">还没有这类对局。</div>`}</div></div>`}
+/* h3 好友与战绩 */
+function gmWeek(){const now=new Date();const d0=new Date(now);d0.setHours(0,0,0,0);const wd=(d0.getDay()+6)%7;d0.setDate(d0.getDate()-wd);const L=GS().hist.filter(h=>h.ts>=d0.getTime()&&h.team&&h.team.length);
+ const per=[0,0,0,0,0,0,0];L.forEach(h=>{per[(new Date(h.ts).getDay()+6)%7]++});const W=L.filter(x=>x.win).length;
+ const cnt={};GS().hist.forEach(h=>{if(h.win)(h.team||[]).forEach(id=>{if(GMC(id))cnt[id]=(cnt[id]||0)+1})});const best=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+ return{n:L.length,wr:L.length?Math.round(W/L.length*100):null,mvp:L.filter(x=>x.mvpMe).length,per,best}}
+function gmFriendsTab(p){const ft=p.ft||0;const w=gmWeek();const mx=Math.max(1,...w.per);const pts=w.per.map((v,i)=>`${i*50},${44-v/mx*36}`).join(' ');
+ let L;if(ft===0)L=gmFriends();else if(ft===1){const seen=[];GS().hist.forEach(h=>(h.team||[]).forEach(id=>{if(!seen.includes(id)&&GMC(id))seen.push(id)}));L=seen.map(GMC)}else L=GS().block.map(GMC).filter(Boolean);
+ const fl=L.map(c=>{const s=gmStatus(c);const last=GS().hist.find(h=>(h.team||[]).includes(c.id));let btn;
+  if(ft===2)btn=`<div class="g-btn s o" data-fa="unb:${c.id}">移出</div>`;else if(s.st==='游戏中')btn=`<div class="g-btn s o" data-fa="watch:${c.id}">观战</div>`;else if(s.st==='在线')btn=`<div class="g-btn s d" data-fa="inv:${c.id}">邀请</div>`;else btn=`<div class="g-btn s o" style="color:#bbb" data-fa="ping:${c.id}">提醒</div>`;
+  const sub=ft===1&&last?`${GMG[last.game].n} · ${last.win?'一起赢了':'一起输了'} · ${fmtTime(last.ts)}`:s.sub;
+  return `<div class="g-row" style="gap:12px;padding:12px 0;border-bottom:1px solid #f3f3f3" data-fr="${c.id}">${gmo(gmCh(c),44)}<div style="flex:1;min-width:0"><div class="g-row" style="gap:6px"><span style="font-size:14.5px">${esc(gmNm(c))}</span>${ft===2?'':`<span class="g-tag" style="${s.on?'border-color:#111;color:#111':''}">${s.st}</span>`}</div><div style="font-size:11.5px;color:#999;margin-top:3px">${esc(sub)}</div></div>${btn}</div>`}).join('');
+ const bc=w.best&&GMC(w.best[0]);
+ return `<div class="g-sc" data-sc style="padding-bottom:100px">${gmNav('<span class="g-t">好友与战绩</span>','back',`<span class="g-ib" data-uplus>${gic('uplus')}</span>`).replace('data-back','data-tab="1"')}
+<div class="g-tabs" style="padding-top:4px">${['好友','最近一起玩','黑名单'].map((t,i)=>i===ft?`<b data-ftab="${i}">${t}</b>`:`<span data-ftab="${i}">${t}</span>`).join('')}</div>
+<div style="margin:22px 22px 0;padding:18px;border:1px solid #ececec;border-radius:18px">
+ <div class="g-cap">This week · 本周</div>
+ <div class="g-row" style="margin-top:12px">
+  <div style="flex:1"><div class="g-num" style="font-size:36px">${w.n}</div><div style="font-size:11px;color:#999">一起玩的局数</div></div>
+  <div style="flex:1"><div class="g-num" style="font-size:36px">${w.wr==null?'—':w.wr}<span style="font-size:18px">${w.wr==null?'':'%'}</span></div><div style="font-size:11px;color:#999">胜率</div></div>
+  <div style="flex:1"><div class="g-num" style="font-size:36px">${w.mvp}</div><div style="font-size:11px;color:#999">MVP</div></div></div>
+ <svg width="100%" height="56" viewBox="0 0 300 56" style="margin-top:12px"><polyline points="${pts}" fill="none" stroke="#111" stroke-width="1.2"/>${'一二三四五六日'.split('').map((d,i)=>`<text x="${i*43+2}" y="54" font-size="8" fill="#aaa">${d}</text>`).join('')}</svg>
+ <div class="g-row" style="gap:8px;margin-top:8px;font-size:11.5px;color:#777">${bc?`最佳搭档 ${gmo(gmCh(bc),22,'',10)} ${esc(gmNm(bc))} · 一起赢了 ${w.best[1]} 局`:'最佳搭档 · 还没有一起赢过的角色'}</div>
+</div>
+<div style="padding:20px 22px 0" class="g-row"><span class="g-ns" style="font-size:15px">${['角色好友','最近一起玩','黑名单'][ft]}</span><span class="g-gr" style="font-size:11px;margin-left:8px">${ft===0?'来自你的通讯录 · 状态为模拟':ft===2?'不会出现在邀请列表':'按最近对局'}</span></div>
+<div style="padding:0 22px">${fl||`<div class="g-empty">${ft===0?'通讯录里还没有角色。到 微信 → 通讯录 新建一个吧。':ft===1?'还没有和角色一起玩过。':'黑名单是空的。'}</div>`}</div></div>`}
+function gmFriendAct(id){const c=GMC(id);if(!c)return;const s=gmStatus(c);const bl=GS().block.includes(id);
+ actions([{t:'邀请组队',ic:'user',fn:()=>gmInvite('fps',false,[id])},...(s.game?[{t:'观战（模拟）',ic:'video',fn:()=>gmWatch(c)}]:[]),{t:'查看档案',ic:'file',fn:()=>openContact(id)},{t:bl?'移出游戏黑名单':'加入游戏黑名单',ic:'block',dz:!bl,fn:()=>{const g=GS();if(bl)g.block=g.block.filter(x=>x!==id);else{g.block.push(id);GMK.forEach(k=>g.team[k]=g.team[k].filter(x=>x!==id))}save();refreshLife();toast(bl?'已移出':'已加入游戏黑名单')}}],gmNm(c))}
+function gmWatch(c){const s=gmStatus(c);if(!s.game){toast(gmNm(c)+' 现在不在游戏里');return}const G=GMG[s.game];
+ const sh=openSheet(`<div class="sh"><div class="cap">spectate · 模拟</div><div class="ns">${esc(gmNm(c))} · ${G.n}</div><div style="font-size:12.5px;color:#888;margin-top:6px">${esc(s.sub)}</div></div><div class="pad24 gm" style="padding-bottom:6px"><div style="height:120px;border:1px solid #ececec;border-radius:14px;display:flex;align-items:center;justify-content:center">${gmCover(s.game,70)}</div><div style="font-size:11.5px;color:#999;margin-top:10px;line-height:1.6">观战画面为模拟。想一起玩，就邀请 TA 进队伍。</div></div><div class="ft"><div class="btn o" data-x>关闭</div><div class="btn d" data-ok>邀请 TA 下一局</div></div>`);
+ $('[data-x]',sh).onclick=closeSheet;$('[data-ok]',sh).onclick=()=>{closeSheet();gmInvite(s.game,false,[c.id])}}
+function gmSearch(){const s=openSheet(`<div class="sh"><div class="cap">search</div><div class="ns">搜索游戏或角色</div></div><div class="pad24 gm" style="padding-bottom:20px"><input class="g-in" data-q placeholder="输入名字…"><div data-r style="margin-top:8px"></div></div>`);
+ const q=$('[data-q]',s),r=$('[data-r]',s);const R=()=>{const v=q.value.trim();const gs=GMK.filter(k=>!v||GMG[k].n.includes(v)||GMG[k].e.toLowerCase().includes(v.toLowerCase()));const cs=v?gmFriends().filter(c=>gmNm(c).includes(v)||c.name.includes(v)):[];
+  r.innerHTML=gs.map(k=>`<div class="g-row" style="gap:10px;padding:9px 0;border-bottom:1px solid #f3f3f3" data-g="${k}">${gmCover(k,26)}<span class="g-ns" style="font-size:14px">${GMG[k].n}</span><span class="g-it g-gr">${GMG[k].e}</span></div>`).join('')+cs.map(c=>`<div class="g-row" style="gap:10px;padding:9px 0;border-bottom:1px solid #f3f3f3" data-c="${c.id}">${gmo(gmCh(c),26,'',11)}<span style="font-size:14px">${esc(gmNm(c))}</span></div>`).join('')||'<div class="g-empty">没有找到</div>';
+  $$('[data-g]',r).forEach(b=>b.onclick=()=>{closeSheet();gmLobby(b.dataset.g)});$$('[data-c]',r).forEach(b=>b.onclick=()=>{closeSheet();gmFriendAct(b.dataset.c)})};q.oninput=R;R()}
+function gmBell(){const g=GS();const s=openSheet(`<div class="sh"><div class="cap">notifications</div><div class="ns">游戏通知</div></div><div class="sc pad24 gm" style="padding-bottom:20px">${g.notes.length?g.notes.slice(0,40).map(n=>`<div class="g-row" style="gap:10px;padding:10px 0;border-bottom:1px solid #f3f3f3">${n.read?'':'<span class="g-dot"></span>'}<div style="flex:1;font-size:13px;line-height:1.5">${esc(n.t)}<div style="font-size:10.5px;color:#aaa">${fmtFull(n.ts)}</div></div></div>`).join(''):'<div class="g-empty">还没有通知</div>'}</div>${g.notes.length?'<div class="ft"><div class="btn o" data-clr>清空</div><div class="btn d" data-x>好的</div></div>':''}`);
+ g.notes.forEach(n=>n.read=true);save();const x=$('[data-x]',s);if(x)x.onclick=closeSheet;const c=$('[data-clr]',s);if(c)c.onclick=()=>{g.notes=[];save();closeSheet();refreshLife()};setTimeout(refreshLife,50)}
+/* ---------- h2 组队开黑 / 发送邀请 sheet ---------- */
+function gmInvite(game,send,pre){const g=GS();let k=game||'fps';let mode=g.mode[k]||0;let sel=(pre||g.team[k]||[]).filter(id=>GMC(id)&&!g.block.includes(id));
+ const s=openSheet(`<div class="gm g-inv" data-body></div>`);s.classList.add('g-tall');
+ const R=()=>{const G=GMG[k];const max=G.slots-1;sel=sel.slice(0,max);const fr=gmFriends();const skill=c=>{const h=gmHash(c.id);return ['擅长 · 控场 / 指挥','擅长 · 狙击 / 先手','擅长 · 辅助','擅长 · 打野','新手 · 跟着你','擅长 · 推理 / 发言'][h%6]};
+  $('[data-body]',s).innerHTML=`<div class="g-row" style="justify-content:space-between"><div class="g-ns" style="font-size:20px">${send?'发送邀请':'组队开黑'}</div><span data-x>${gic('x')}</span></div>
+<div class="g-cap" style="margin-top:18px">选择游戏</div>
+<div class="g-row" style="gap:8px;margin-top:10px;justify-content:space-between">${GMK.map(x=>`<div data-k="${x}" style="width:62px;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:58px;height:58px;border-radius:14px;border:1px solid ${x===k?'#111':'#ececec'};display:flex;align-items:center;justify-content:center">${gmCover(x,34)}</div><span style="font-size:11px;${x===k?'font-weight:600':'color:#888'}">${GMG[x].n}</span></div>`).join('')}</div>
+<div class="g-cap" style="margin-top:20px">模式</div>
+<div class="g-row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${G.modes.map((m,i)=>`<span class="g-chip ${i===mode?'on':''}" data-m="${i}">${m[0].replace(' · 预女猎白','')}</span>`).join('')}</div>
+<div class="g-row" style="margin-top:20px;justify-content:space-between"><span class="g-cap">邀请角色</span><span style="font-size:11px;color:#888">已选 ${sel.length} / ${max}</span></div>
+<div style="max-height:260px;overflow:auto" data-sc>${fr.map(c=>{const on=sel.includes(c.id);return `<div class="g-row" style="gap:12px;padding:8px 0;border-bottom:1px solid #f3f3f3" data-c="${c.id}">${gmo(gmCh(c),40,on?'k':'')}<div style="flex:1"><div style="font-size:14px">${esc(gmNm(c))}</div><div style="font-size:11px;color:#aaa;margin-top:2px">${skill(c)}</div></div><div style="width:22px;height:22px;border-radius:50%;border:1px solid ${on?'#111':'#d6d6d6'};background:${on?'#111':'#fff'};display:flex;align-items:center;justify-content:center">${on?gic('vote','s','#fff'):''}</div></div>`}).join('')||`<div class="g-empty">通讯录里还没有角色 · 到 微信 → 通讯录 新建后再来邀请</div>`}</div>
+${g.saved.length?`<div class="g-row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><span class="g-cap" style="margin-right:4px">常用队伍</span>${g.saved.map((t,i)=>`<span class="g-chip" data-sv="${i}">${esc(t.name)}</span>`).join('')}</div>`:''}
+<div style="margin-top:14px;padding:12px 14px;background:#f7f7f7;border-radius:12px;font-size:11.5px;color:#777;line-height:1.6">邀请发出后角色不会自动回应。到房间里点「让 TA 回应」，才会用你的 API 生成一句话。</div>
+<div class="g-row" style="gap:10px;margin-top:12px"><div class="g-btn o" style="flex:1" data-save>存为常用队伍</div><div class="g-btn d" style="flex:1.4" data-go>${send?'发送邀请':'组队'} · ${G.n}</div></div>`;
+  const B=$('[data-body]',s);on(B,'[data-x]',closeSheet);
+  $$('[data-k]',B).forEach(b=>b.onclick=()=>{k=b.dataset.k;mode=g.mode[k]||0;R()});$$('[data-m]',B).forEach(b=>b.onclick=()=>{mode=+b.dataset.m;R()});
+  $$('[data-c]',B).forEach(b=>b.onclick=()=>{const id=b.dataset.c;if(sel.includes(id))sel=sel.filter(x=>x!==id);else{if(sel.length>=max){toast(`${G.n} 最多再邀请 ${max} 人`);return}sel.push(id)}R()});
+  $$('[data-sv]',B).forEach(b=>b.onclick=()=>{const t=g.saved[+b.dataset.sv];k=t.game;mode=t.mode||0;sel=t.ids.filter(id=>GMC(id));R()});
+  on(B,'[data-save]',()=>{if(!sel.length){toast('先选几个角色');return}input1('team','队伍名字','例如：周末开黑','保存',v=>{g.saved.unshift({name:str(v,12),game:k,mode,ids:sel.slice()});g.saved=g.saved.slice(0,8);save();R();toast('已存为常用队伍')})});
+  on(B,'[data-go]',()=>{g.team[k]=sel.slice();g.mode[k]=mode;if(send&&sel.length){sel.forEach(id=>{try{sendCard(id,{ic:'game',tag:'游戏邀请',title:G.n+' · '+G.modes[mode][0],sub:'来 zolie. 游戏中心一起玩'})}catch(e){}});gmNote(`向 ${sel.map(id=>gmNm(GMC(id))).join('、')} 发送了 ${G.n} 邀请`)}
+   save();closeSheet();toast(send&&sel.length?'邀请已发送 · TA 们不会自动回复':'队伍已组好');const top=stack[stack.length-1];if(top&&top.gmK===k)top.lr();else setTimeout(()=>gmLobby(k),120)})};R()}
+
+/* ---------- lobby (m1 / f1 / b1 / p1) ---------- */
+function gmLobby(k){if(k==='wolf')return gmWolfLobby();gmEnsure();lifePush((E,p)=>gmLobbyR(E,p,k))}
+function gmTeamIds(k){return GS().team[k].filter(id=>GMC(id)&&!GS().block.includes(id))}
+function gmLobbyExtra(k){const L=gmH(k);const R=gmRank(k);
+ if(k==='moba')return `距离晋级还差 ${R.need} 场胜利`;
+ if(k==='fps'){const hs=L.length?Math.round(L.reduce((s,h)=>s+(h.hs||0),0)/L.length):0;return `本幕已打 ${L.length} 场 · 爆头率 ${hs}%`}
+ if(k==='br'){const t=L.length?Math.round(L.filter(h=>h.place<=10).length/L.length*100):0;return `本赛季 ${L.length} 场 · 前十率 ${t}%`}
+ const cw=L.filter(h=>h.win).length;return `本季夺冠 ${cw} 次 · 再赢 1 次升 金冠 ${GS().crowns+1}`}
+function gmLobbyR(E,p,k){p.gmK=k;const g=GS(),G=GMG[k],R=gmRank(k);const team=gmTeamIds(k);const w20=gmWin20(k);p.spk=team.includes(p.spk)?p.spk:team[0];
+ const slots=Array.from({length:G.slots},(_,i)=>{if(i===0)return `<div data-me style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1">${gmo('我',52,'k',18)}<span style="font-size:11.5px">我</span><span style="font-size:9.5px;color:#aaa">队长</span></div>`;
+  const id=team[i-1];if(id){const c=GMC(id);return `<div data-mem="${id}" style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1">${gmo(gmCh(c),52)}<span style="font-size:11.5px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(gmNm(c))}</span><span style="font-size:9.5px;color:#aaa">已准备</span></div>`}
+  return `<div data-add style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1">${gmo('+',52,'dash')}<span style="font-size:11.5px">邀请</span><span style="font-size:9.5px;color:#aaa">空位</span></div>`}).join('');
+ const mode=g.mode[k]||0;
+ const ms=G.modes.map((m,i)=>{const on=i===mode;return `<div class="g-row" data-mode="${i}" style="gap:12px;padding:11px 14px;border:1px solid ${on?'#111':'#ececec'};border-radius:14px;margin-bottom:8px">
+<div style="flex:1"><div class="g-row" style="gap:8px"><span class="g-ns" style="font-size:15px">${m[0]}</span>${m[2]?`<span class="g-tag" style="border-color:#111;color:#111">${m[2]}</span>`:''}</div><div style="font-size:11.5px;color:#999;margin-top:3px">${m[1]}</div></div>
+<div style="width:18px;height:18px;border-radius:50%;border:1px solid ${on?'#111':'#d6d6d6'};display:flex;align-items:center;justify-content:center">${on?'<span class="g-dot"></span>':''}</div></div>`}).join('');
+ const key='lobby:'+k+':'+(p.spk||'');
+ gmPage(E,`${gmNav(`<span class="g-row" style="gap:7px"><span class="g-t">${G.n}</span><span class="g-it g-gr" style="font-size:15px">${G.e}</span></span>`,'back',`<span class="g-ib" data-set>${gic('gear')}</span>`)}
+<div class="g-sc" data-sc style="padding-bottom:110px">
+<div style="margin:6px 22px 0;display:flex;gap:14px;align-items:center;padding:14px 16px;border:1px solid #ececec;border-radius:18px" data-rank>
+ ${gmEmblem(52,R.tier)}
+ <div style="flex:1"><div class="g-cap">${G.season} · 剩 ${gmSeasonLeft(k)} 天</div><div class="g-ns" style="font-size:18px;margin-top:4px">${R.lab}</div>
+ <div class="g-bar" style="margin-top:8px"><i style="width:${R.p}%"></i></div><div style="font-size:10.5px;color:#aaa;margin-top:5px">${gmLobbyExtra(k)}</div></div>
+ <div style="text-align:center"><div class="g-num" style="font-size:24px">${w20==null?'—':w20}<span style="font-size:13px">${w20==null?'':'%'}</span></div><div style="font-size:9.5px;color:#aaa">近 20 场胜率</div></div>
+</div>
+<div style="padding:20px 22px 0" class="g-row"><span class="g-ns" style="font-size:15px">开黑队伍</span><span class="g-gr" style="font-size:11px;margin-left:8px">${1+team.length} / ${G.slots}</span><span style="flex:1"></span><span class="g-row" style="gap:4px;font-size:12px;color:#888" data-voice>${gic('mic','s','#888')}语音 ${g.voice[k]?'开':'关'}</span></div>
+<div class="g-row" style="padding:14px 22px 0">${slots}</div>
+<div style="margin:16px 22px 0">${p.spk?gmTalkCard(key,p.spk,'大厅'):`<div class="g-tk e g-row">${gmo('+',28,'dash',14)}<div style="flex:1;margin-left:10px;font-size:12px;color:#999">还没有角色入队</div><div class="g-btn s o" style="background:#fff" data-add>${gic('uplus','s')}邀请角色</div></div>`}</div>
+<div style="padding:20px 22px 10px" class="g-row"><span class="g-ns" style="font-size:15px">模式</span>${k==='party'?`<span style="flex:1"></span><span class="g-gr" style="font-size:12px" data-ward>衣柜 ›</span>`:''}</div>
+<div style="padding:0 22px">${ms}</div>
+<div style="padding:4px 22px 0;font-size:10.5px;color:#bbb;line-height:1.6">对局为本地模拟（模拟）：${{moba:'约 4 分钟，推掉 3 座塔或时间到比击杀',fps:'先赢 7 回合获胜，每回合约 40 秒',br:'约 4 分钟，安全区持续缩小',party:'4 轮关卡，每轮约 50 秒'}[k]}。</div>
+</div>
+<div class="g-foot g-row"><div class="g-btn o" style="width:52px;padding:0" data-share>${gic('share')}</div><div class="g-btn d" style="flex:1;margin-left:10px;height:52px;border-radius:26px;font-size:15px" data-start>开始匹配</div></div>`);
+ gmBindNav(E);
+ const addOne=()=>{const fr=gmFriends().filter(c=>!team.includes(c.id));if(!fr.length){toast(roles().length?'通讯录里的角色都在队伍里了':'先在 微信 里新建一个角色');return}if(team.length>=G.slots-1){toast('队伍满了');return}
+  actions(fr.map(c=>({t:gmNm(c),ic:'user',fn:()=>{g.team[k]=team.concat(c.id);save();p.spk=c.id;p.lr();toast(gmNm(c)+' 已入队')}})),'邀请角色入队')};
+ $$('[data-add]',E).forEach(b=>b.onclick=addOne);
+ $$('[data-mem]',E).forEach(b=>b.onclick=()=>{const id=b.dataset.mem;actions([{t:'让 TA 说一句',ic:'chat',fn:()=>{p.spk=id;p.lr();gmSay('lobby:'+k+':'+id,id,gmLobbyCtx(k,id),{game:k,lab:'大厅'})}},{t:'设为说话的人',ic:'user',fn:()=>{p.spk=id;p.lr()}},{t:'移出队伍',ic:'close',dz:true,fn:()=>{g.team[k]=team.filter(x=>x!==id);save();p.lr()}}],gmNm(GMC(id)))});
+ on(E,'[data-me]',()=>{if(k==='party')gmWardrobe();else toast('你是队长')});on(E,'[data-ward]',gmWardrobe);
+ on(E,'[data-voice]',()=>{g.voice[k]=!g.voice[k];save();p.lr();toast('语音 '+(g.voice[k]?'开（模拟）':'关'))});
+ $$('[data-mode]',E).forEach(b=>b.onclick=()=>{g.mode[k]=+b.dataset.mode;save();p.lr()});
+ on(E,'[data-rank]',()=>gmRankSheet(k));
+ on(E,'[data-set]',()=>actions([{t:'段位说明',ic:'star2',fn:()=>gmRankSheet(k)},...(k==='party'?[{t:'衣柜',ic:'shop',fn:gmWardrobe}]:[]),{t:'本游戏战绩',ic:'chart',fn:()=>gmHistList(k)},{t:'清空队伍',ic:'close',fn:()=>{g.team[k]=[];save();p.lr()}}],G.n+' · 设置'));
+ on(E,'[data-share]',()=>gmShare(k));
+ on(E,'[data-start]',()=>gmMatchmake(k,()=>gmAfterMatch(k)));
+ gmBindTalk(E,(key,cid)=>({ctx:gmLobbyCtx(k,cid),game:k,lab:'大厅'}))}
+function gmLobbyCtx(k,cid){const G=GMG[k];const team=gmTeamIds(k).map(id=>gmNm(GMC(id)));return `你们在《${G.n}》的组队大厅，准备开一局「${G.modes[GS().mode[k]||0][0]}」。队伍：${S.me.name}（队长）${team.length?'、'+team.join('、'):''}。${S.me.name} 的段位：${gmRank(k).lab}。还没开始匹配。`}
+function gmRankSheet(k){const R=gmRank(k);const G=GMG[k];const L=gmH(k);
+ const s=openSheet(`<div class="sh"><div class="cap">${G.season}</div><div class="ns">${R.lab}</div></div><div class="pad24 gm" style="padding-bottom:6px"><div class="g-row" style="gap:14px">${gmEmblem(60,R.tier)}<div style="flex:1;font-size:12.5px;color:#666;line-height:1.8">已打 ${L.length} 局 · 胜 ${L.filter(h=>h.win).length} 局<br>${{moba:'胜利 +1 星，失败 −1 星；MVP 失败不掉星。',fps:'按回合胜负与 ACS 计算 RR 增减。',br:'按名次和击败数加减分。',party:'夺冠 +1 金冠；每局获得经验与糖果。'}[k]}<br><span style="color:#aaa">段位与积分都保存在本机。</span></div></div></div><div class="ft"><div class="btn d" data-x>好的</div></div>`);$('[data-x]',s).onclick=closeSheet}
+function gmHistList(k){lifePush((E,p)=>{const L=gmH(k);gmPage(E,`${gmNav(`<span class="g-t">${GMG[k].n} · 战绩</span>`)}<div class="g-sc" data-sc style="padding:0 22px 40px">${L.length?L.map(gmHistRow).join(''):'<div class="g-empty">还没有对局</div>'}</div>`);gmBindNav(E);$$('[data-hist]',E).forEach(b=>b.onclick=()=>{const h=GS().hist.find(x=>x.id===b.dataset.hist);if(h)gmResult(h)})})}
+function gmShare(k,h){const G=GMG[k];const line=h?`${G.n} · ${h.title} · ${h.sub}`:`来 ${G.n} 一起玩 · ${gmRank(k).lab}`;
+ actions([{t:'复制',ic:'link',fn:()=>{navigator.clipboard&&navigator.clipboard.writeText(line).catch(()=>{});toast('已复制',900)}},{t:'分享给角色',ic:'chat',fn:()=>pickRole('分享给',c=>{try{sendCard(c.id,{ic:'game',tag:h?'战绩':'游戏',title:G.n+(h?' · '+h.title:''),sub:h?h.sub:gmRank(k).lab})}catch(e){}toast('已分享给 '+gmNm(c)+' · TA 不会自动回复')})}],'分享')}
+/* matchmaking overlay (模拟) */
+function gmMatchmake(k,done){const ov=el(`<div class="gm g-mm"><div class="g-cap">matchmaking · 模拟</div><div class="g-ns" style="font-size:22px;margin-top:8px">正在匹配</div><div class="g-num" style="font-size:40px;margin-top:14px" data-t>0:00</div><div style="margin-top:14px">${gmCover(k,56)}</div><div class="g-btn o s" style="margin-top:26px" data-c>取消</div></div>`);
+ const host=stack[stack.length-1].el;host.appendChild(ov);let t=0;const iv=setInterval(()=>{t++;const n=$('[data-t]',ov);if(n)n.textContent=gmMS(t);if(t>=(window.__gmFast?0:2)){clearInterval(iv);ov.remove();done()}},window.__gmFast?30:1000);
+ $('[data-c]',ov).onclick=()=>{clearInterval(iv);ov.remove()}}
+function gmAfterMatch(k){const team=gmTeamIds(k);const n=GMG[k].slots-1-team.length;const ex=GM_NICK.filter(x=>0);const st=gmNicks(n);
+ GMH.pre={k,mode:GS().mode[k]||0,team:team.slice(),strangers:st,t0:Date.now()};
+ if(k==='moba')gmHeroSel();else if(k==='fps')gmAgentSel();else if(k==='br')gmDrop();else gmHud('party')}
+/* ---------- m2 英雄选择 · 禁用与锁定 ---------- */
+function gmHeroSel(){const P=GMH.pre;const g=GS();const all=[...Array(12).keys()];
+ P.bans={my:[],en:[]};P.picks={};P.phase='ban';P.sel=g.hero.moba;P.filter='全部';P.timer=30;
+ const mates=[...P.team.map(id=>({id,c:GMC(id)})),...P.strangers.map(n=>({n}))];
+ lifePush((E,p)=>{const used=[...P.bans.my,...P.bans.en,...Object.values(P.picks)];
+  const ban=i=>i==null?`<div style="width:34px;height:34px;border:1px dashed #e3e3e3;border-radius:8px"></div>`:`<div style="position:relative;width:34px;height:34px;border:1px solid #e3e3e3;border-radius:8px;display:flex;align-items:center;justify-content:center;opacity:.55">${gmGlyph(i,24,1.1)}<svg style="position:absolute;inset:0" width="34" height="34"><path d="M4 30L30 4" stroke="#111" stroke-width="1"/></svg></div>`;
+  const tl=[{me:1},...mates].map((m,i)=>{const h=m.me?P.picks.me:P.picks[i];const nm=m.me?'我':m.c?gmNm(m.c):'路人 · '+m.n;const ch=m.me?'我':m.c?gmCh(m.c):'路';
+   const s=m.me?(P.phase==='done'?GM_HR[h]+' · 已锁定':P.phase==='pick'?'选择中':'禁用阶段'):(h!=null?GM_HR[h]+' · 已锁定':'等待');
+   return `<div class="g-row" style="gap:10px;padding:8px 0;border-bottom:1px solid #f3f3f3">${gmo(ch,34,m.me?'k':'',13)}<div style="flex:1;min-width:0"><div style="font-size:12.5px">${esc(nm)}</div><div style="font-size:10px;color:#aaa">${s}</div></div><div style="width:34px;height:34px;border:1px solid ${h!=null||m.me?'#111':'#eee'};border-radius:8px;display:flex;align-items:center;justify-content:center;${m.me&&P.phase!=='done'?'border-style:dashed':''}">${h!=null?gmGlyph(h,22):''}</div></div>`}).join('');
+  const show=P.filter==='全部'?all:all.filter(i=>GM_HR[i]===P.filter);
+  const grid=show.map(i=>{const dis=used.includes(i);const on=i===P.sel;return `<div data-h="${i}" style="display:flex;flex-direction:column;align-items:center;gap:4px"><div style="width:62px;height:62px;border:${on?'1.5px solid #111':'1px solid #ececec'};border-radius:14px;display:flex;align-items:center;justify-content:center;${dis?'opacity:.3':''}">${gmGlyph(i,32)}</div><span style="font-size:10.5px;${on?'font-weight:600':''}">${GM_HN[i]}</span></div>`}).join('');
+  const sk=[['eye','被动'],['wave','回响'],['bolt','折光'],['target','终曲']].map(([n,t])=>`<div data-sk="${t}" style="display:flex;flex-direction:column;align-items:center;gap:3px"><div class="g-ring" style="width:38px;height:38px">${gic(n,'s')}</div><span style="font-size:9.5px;color:#888">${t}</span></div>`).join('');
+  const mine=gmH('moba').filter(h=>h.hero===P.sel);const wr=mine.length?Math.round(mine.filter(h=>h.win).length/mine.length*100):null;
+  const banner=P.phase==='ban'?'禁用阶段 · 选一个要禁用的英雄':P.phase==='pick'?'第 3 手 · 轮到你选择':'已锁定 · 即将进入对局';
+  gmPage(E,`${gmNav(`<span class="g-t" style="font-size:15px">英雄选择 · ${GMG.moba.modes[P.mode][0].slice(0,3)}</span>`,'back',`<span class="g-num" style="font-size:22px" data-tm>0:${pad(P.timer)}</span>`)}
+<div class="g-row" style="padding:0 22px;justify-content:space-between"><div class="g-row" style="gap:6px"><span class="g-cap" style="margin-right:4px">我方禁用</span>${ban(P.bans.my[0])}${ban(P.bans.my[1])}</div><div class="g-row" style="gap:6px">${ban(P.bans.en[0])}${ban(P.bans.en[1])}<span class="g-cap" style="margin-left:4px">敌方禁用</span></div></div>
+<div style="margin:12px 22px 0;padding:10px 12px;border:1px solid #111;border-radius:12px;font-size:12px" class="g-row">${gic('clock','s')}<span style="margin-left:8px">${banner}</span><span style="flex:1"></span><span class="g-gr">分路 · 中路</span></div>
+<div class="g-sc" data-sc style="padding-bottom:150px"><div style="padding:8px 22px 0">${tl}</div>
+<div class="g-row" style="gap:7px;padding:16px 22px 12px;overflow-x:auto">${['全部','坦克','战士','刺客','法师','射手'].map(f=>`<span class="g-chip ${f===P.filter?'on':''}" data-f="${f}">${f}</span>`).join('')}</div>
+<div style="display:grid;grid-template-columns:repeat(5,1fr);row-gap:10px;padding:0 18px">${grid}</div></div>
+<div class="g-sheetbar" style="height:138px">
+ <div class="g-row"><div><div class="g-row" style="gap:6px"><span class="g-ns" style="font-size:17px">${GM_HN[P.sel]}</span><span class="g-tag">${GM_HR[P.sel]}</span><span class="g-tag">${GM_HR[P.sel]==='射手'?'下路':GM_HR[P.sel]==='辅助'?'游走':GM_HR[P.sel]==='刺客'?'打野':GM_HR[P.sel]==='坦克'?'上路':'中路'}</span></div><div style="font-size:10.5px;color:#999;margin-top:3px">${mine.length?`精通 · ${mine.length} 场 · 胜率 ${wr}%`:'还没用过这个英雄'}</div></div><span style="flex:1"></span><div class="g-row" style="gap:9px">${sk}</div></div>
+ <div class="g-row" style="gap:10px;margin-top:10px"><div class="g-btn o s" style="flex:1" data-skin>皮肤 · ${g.skin['m'+P.sel]||'默认'}</div><div class="g-btn d" style="flex:2;height:38px" data-lock>${P.phase==='ban'?'禁用 '+GM_HN[P.sel]:P.phase==='pick'?'锁定英雄':'进入对局'}</div></div>
+</div>`);
+  gmBindNav(E);$$('[data-f]',E).forEach(b=>b.onclick=()=>{P.filter=b.dataset.f;p.lr()});
+  $$('[data-h]',E).forEach(b=>b.onclick=()=>{const i=+b.dataset.h;if(used.includes(i)){toast('这个英雄已被禁用或选走');return}P.sel=i;p.lr()});
+  $$('[data-sk]',E).forEach(b=>b.onclick=()=>toast({被动:'被动 · 每次技能命中叠加 1 层回响',回响:'回响 · 范围伤害（冷却 6 秒）',折光:'折光 · 向前冲刺并造成伤害（冷却 9 秒）',终曲:'终曲 · 大招，高额范围伤害（冷却 30 秒）'}[b.dataset.sk],2200));
+  on(E,'[data-skin]',()=>actions(['默认','霜纸','墨线','晨雾'].map(n=>({t:n+(n==='默认'?'':' · 已拥有'),fn:()=>{g.skin['m'+P.sel]=n;save();p.lr()}})),'皮肤'));
+  on(E,'[data-lock]',()=>step());
+  const step=()=>{if(P.phase==='ban'){P.bans.my[0]=P.sel;const pool=all.filter(i=>i!==P.sel);P.bans.my[1]=gmPick(pool);P.bans.en=[gmPick(pool.filter(i=>i!==P.bans.my[1])),0];P.bans.en[1]=gmPick(pool.filter(i=>![P.bans.my[1],P.bans.en[0]].includes(i)));
+    const used2=[...P.bans.my,...P.bans.en];let left=all.filter(i=>!used2.includes(i));mates.forEach((m,i)=>{if(i<2){const h=gmPick(left);P.picks[i]=h;left=left.filter(x=>x!==h)}});
+    P.phase='pick';P.timer=30;P.sel=left.includes(g.hero.moba)?g.hero.moba:left[0];p.lr()}
+   else if(P.phase==='pick'){P.picks.me=P.sel;g.hero.moba=P.sel;let left=all.filter(i=>![...P.bans.my,...P.bans.en,...Object.values(P.picks)].includes(i));mates.forEach((m,i)=>{if(P.picks[i]==null){const h=gmPick(left);P.picks[i]=h;left=left.filter(x=>x!==h)}});P.phase='done';save();p.lr();setTimeout(()=>{if(E.isConnected&&P.phase==='done'){P.phase='go';gmHud('moba')}},window.__gmFast?50:900)}
+   else if(P.phase==='done'){P.phase='go';gmHud('moba')}};
+  P.step=step;
+  if(!p.tm)p.tm=setInterval(()=>{if(!E.isConnected){clearInterval(p.tm);return}if(P.phase==='done'||P.phase==='go')return;P.timer--;const t=$('[data-tm]',E);if(t)t.textContent='0:'+pad(Math.max(0,P.timer));if(P.timer<=0){if(P.phase==='ban'){P.sel=all.find(i=>!used.includes(i))}step()}},1000)})}
+/* ---------- f2 特工选择 · 开局配装 ---------- */
+const GM_GUN=[['主武器',[['「游隼」突击步枪',2900],['「猎鹰」狙击枪',4700],['「黑隼」冲锋枪',1600],['「重锤」霰弹枪',1850]]],['副武器',[['「刺针」手枪',300],['「短吻」手枪',0],['「蜂鸟」冲锋手枪',500]]],['护甲',[['重型护甲 50',1000],['轻型护甲 25',400],['无护甲',0]]]];
+function gmAgentSel(){const P=GMH.pre;const g=GS();P.ag=g.hero.fps;P.filter='全部';P.timer=45;P.money=4200;P.load=(g.load.fps||[0,0,0]).slice();P.locked=false;
+ const mates=[...P.team.map(id=>({id,c:GMC(id)})),...P.strangers.map(n=>({n}))];const left=[...Array(10).keys()].filter(i=>i!==P.ag);P.mp={};mates.forEach((m,i)=>{if(i<3){const a=gmPick(left.filter(x=>!Object.values(P.mp).includes(x)));P.mp[i]=a}});
+ P.map=gmPick(['盐湖站','雾港','钟楼区','旧厂']);
+ lifePush((E,p)=>{const takenBy=Object.values(P.mp);const show=[...Array(10).keys()].filter(i=>P.filter==='全部'||GM_AR[i]===P.filter);
+  const team=[{me:1},...mates].map((m,i)=>{const a=m.me?(P.locked?P.ag:null):P.mp[i-1];const nm=m.me?'我':m.c?gmNm(m.c):'路人';return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1"><div style="width:48px;height:48px;border:1px solid ${a!=null?'#111':'#e6e6e6'};${a==null?'border-style:dashed;':''}border-radius:10px;display:flex;align-items:center;justify-content:center">${a!=null?gmGlyph(a+1,26):''}</div><span style="font-size:10.5px;max-width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(nm)}</span><span style="font-size:9px;color:#aaa">${a!=null?GM_AN[a]:'选择中'}</span></div>`}).join('');
+  const grid=show.map(i=>`<div data-a="${i}" style="display:flex;flex-direction:column;align-items:center;gap:4px"><div style="width:60px;height:60px;border:${i===P.ag?'1.5px solid #111':'1px solid #ececec'};border-radius:12px;display:flex;align-items:center;justify-content:center;${takenBy.includes(i)?'opacity:.3':''};position:relative">${gmGlyph(i+1,30)}${i===9&&gmH('fps').length<3?'<span style="position:absolute;right:4px;top:3px;font-size:8px;color:#999">锁</span>':''}</div><span style="font-size:10.5px;${i===P.ag?'font-weight:600':''}">${GM_AN[i]}</span></div>`).join('');
+  const ab=[['C','eye','侦察棱'],['Q','bolt','折射'],['E','shield','光幕'],['X','target','全频']].map(([k,n,t])=>`<div data-ab="${t}" style="flex:1;border:1px solid #ececec;border-radius:12px;padding:9px 8px;text-align:center"><div style="font-size:9px;color:#aaa">${k}</div><div style="margin:4px 0 2px;display:flex;justify-content:center">${gic(n,'s')}</div><div style="font-size:10.5px">${t}</div></div>`).join('');
+  const cost=P.load.reduce((s,v,i)=>s+GM_GUN[i][1][v][1],0);
+  const ld=GM_GUN.map(([k,L],i)=>`<div class="g-row" data-ld="${i}" style="padding:9px 0;border-bottom:1px solid #f3f3f3;gap:10px"><span class="g-tag">${k}</span><span style="font-size:13px;flex:1">${L[P.load[i]][0]}</span><span style="font-size:11px;color:#999">${gmFmt(L[P.load[i]][1])}</span></div>`).join('');
+  const mine=gmH('fps').filter(h=>h.hero===P.ag);
+  gmPage(E,`${gmNav(`<span class="g-t" style="font-size:15px">特工选择 · ${P.map}</span>`,'back',`<span class="g-num" style="font-size:22px" data-tm>0:${pad(P.timer)}</span>`)}
+<div class="g-sc" data-sc style="padding-bottom:110px">
+<div class="g-row" style="padding:2px 18px 0">${team}</div>
+<div class="g-row" style="gap:7px;padding:16px 22px 12px">${['全部','决斗','先锋','控场','哨卫'].map(f=>`<span class="g-chip ${f===P.filter?'on':''}" data-f="${f}">${f}</span>`).join('')}</div>
+<div style="display:grid;grid-template-columns:repeat(5,1fr);row-gap:10px;padding:0 18px">${grid}</div>
+<div style="padding:16px 22px 0" class="g-row"><span class="g-ns" style="font-size:18px">${GM_AN[P.ag]}</span><span class="g-tag" style="margin-left:8px">${GM_AR[P.ag]}</span><span style="flex:1"></span><span style="font-size:11px;color:#999">${mine.length?`本幕 ${mine.length} 场 · 胜率 ${Math.round(mine.filter(h=>h.win).length/mine.length*100)}%`:'还没用过'}</span></div>
+<div class="g-row" style="gap:8px;padding:10px 22px 0">${ab}</div>
+<div style="padding:14px 22px 0" class="g-row"><span class="g-cap">开局配装</span><span style="flex:1"></span><span style="font-size:11px">资金 <b class="g-num" style="font-weight:400;font-size:13px">${gmFmt(P.money)}</b>${cost<P.money?`<span class="g-gr"> · 余 ${gmFmt(P.money-cost)}</span>`:''}</span></div>
+<div style="padding:0 22px">${ld}</div></div>
+<div class="g-foot g-row"><div class="g-btn o" style="flex:1" data-preset>配装方案</div><div class="g-btn d" style="flex:1.6;margin-left:10px" data-lock>锁定 ${GM_AN[P.ag]}</div></div>`);
+  gmBindNav(E);$$('[data-f]',E).forEach(b=>b.onclick=()=>{P.filter=b.dataset.f;p.lr()});
+  $$('[data-a]',E).forEach(b=>b.onclick=()=>{const i=+b.dataset.a;if(takenBy.includes(i)){toast('队友已选择这名特工');return}if(i===9&&gmH('fps').length<3){toast('完成 3 局后解锁 烬火');return}P.ag=i;p.lr()});
+  $$('[data-ab]',E).forEach(b=>b.onclick=()=>toast({侦察棱:'C · 侦察棱：标记前方敌人（1 次）',折射:'Q · 折射：致盲闪光（2 次）',光幕:'E · 光幕：护盾（每回合充能）',全频:'X · 全频：大招，显示全部敌人'}[b.dataset.ab],2200));
+  $$('[data-ld]',E).forEach(b=>b.onclick=()=>{const i=+b.dataset.ld;const L=GM_GUN[i][1];actions(L.map((w,j)=>({t:`${w[0]} · ${gmFmt(w[1])}`,fn:()=>{const nl=P.load.slice();nl[i]=j;const c=nl.reduce((s,v,x)=>s+GM_GUN[x][1][v][1],0);if(c>P.money){toast('资金不够');return}P.load=nl;p.lr()}})),GM_GUN[i][0])});
+  on(E,'[data-preset]',()=>actions([{t:'进攻 · 步枪 + 手枪 + 重甲',fn:()=>{P.load=[0,0,0];p.lr()}},{t:'狙击 · 狙击枪 + 短吻',fn:()=>{P.load=[1,1,2];p.lr()}},{t:'经济 · 冲锋枪 + 轻甲',fn:()=>{P.load=[2,1,1];p.lr()}},{t:'保存当前为默认',fn:()=>{g.load.fps=P.load.slice();save();toast('已保存')}}],'配装方案'));
+  const lock=()=>{if(P.locked)return;P.locked=true;g.hero.fps=P.ag;g.load.fps=P.load.slice();save();mates.forEach((m,i)=>{if(P.mp[i]==null)P.mp[i]=gmPick([...Array(10).keys()].filter(x=>x!==P.ag&&!Object.values(P.mp).includes(x)))});p.lr();setTimeout(()=>gmHud('fps'),window.__gmFast?50:700)};
+  on(E,'[data-lock]',lock);P.step=lock;
+  if(!p.tm)p.tm=setInterval(()=>{if(!E.isConnected){clearInterval(p.tm);return}if(P.locked)return;P.timer--;const t=$('[data-tm]',E);if(t)t.textContent='0:'+pad(Math.max(0,P.timer));if(P.timer<=0)lock()},1000)})}
+/* ---------- b2 选择落点 · 航线地图 ---------- */
+const GM_PLACES=[['灯塔镇',29.5,25.5,'中资源 · 中风险'],['旧机场',63.5,31.5,'高资源 · 高风险'],['盐场',41.5,63.5,'中资源 · 低风险'],['渔港',73.5,71.5,'中资源 · 中风险'],['钟谷',23.5,73.5,'低资源 · 低风险'],['中心村',50,48,'中资源 · 高风险']];
+function gmDrop(){const P=GMH.pre;P.drop={x:63.5,y:31.5};P.timer=60;P.done=false;
+ const flight=(x,y)=>{const d=Math.abs(0.673*x-y+13.35)/Math.hypot(.673,1);return Math.round(d*80)};
+ const near=(x,y)=>{let b=GM_PLACES[0],bd=1e9;GM_PLACES.forEach(q=>{const d=Math.hypot(q[1]-x,q[2]-y);if(d<bd){bd=d;b=q}});return{q:b,d:bd}};
+ const mates=[...P.team.map(id=>({id,c:GMC(id)})),...P.strangers.map(n=>({n}))];
+ mates.forEach((m,i)=>{m.follow=m.c?gmHash(m.id+P.t0)%3!==0:false;m.dx=gmR(-5,5);m.dy=gmR(-5,5)});P.mates=mates;
+ lifePush((E,p)=>{const n=near(P.drop.x,P.drop.y);const lab=n.d<9?n.q[0]:n.q[0]+' 附近';
+  const dots=mates.filter(m=>m.c).map(m=>{const x=m.follow?P.drop.x+2.5:P.drop.x+m.dx,y=m.follow?P.drop.y+4.5:P.drop.y+m.dy;return `<circle cx="${x}" cy="${y}" r="1.6" fill="${m.follow?'#111':'#fff'}" stroke="#111" stroke-width=".4"/><text x="${x+2.5}" y="${y+1}" font-size="2.6" font-family="NS">${esc(gmCh(m.c))}</text>`}).join('');
+  const mp=`<svg data-map width="100%" viewBox="0 0 100 100" style="display:block;touch-action:none"><rect x=".5" y=".5" width="99" height="99" fill="#fff" stroke="#111" stroke-width=".5"/>
+<defs><pattern id="gmg" width="12.5" height="12.5" patternUnits="userSpaceOnUse"><path d="M12.5 0H0V12.5" fill="none" stroke="#f2f2f2" stroke-width=".4"/></pattern></defs><rect width="100" height="100" fill="url(#gmg)"/>
+<path d="M12 30Q8 14 26 10T60 8Q84 8 90 26T88 62Q92 84 70 90T34 90Q12 88 10 68T12 30z" fill="none" stroke="#111" stroke-width=".6"/>
+<path d="M30 20q10 10 6 24t10 26M60 18q-4 20 10 30M20 60q20-6 40 4t26 0" fill="none" stroke="#cfcfcf" stroke-width=".5"/><path d="M46 52q4-6 10-2" fill="none" stroke="#bbb" stroke-width=".4"/>
+<g fill="#111"><rect x="28" y="24" width="3" height="3"/><rect x="62" y="30" width="3" height="3"/><rect x="40" y="62" width="3" height="3"/><rect x="72" y="70" width="3" height="3"/><rect x="22" y="72" width="3" height="3"/></g>
+<g font-size="3" font-family="NS" fill="#555"><text x="20" y="22">灯塔镇</text><text x="66" y="24">旧机场</text><text x="36" y="70">盐场</text><text x="68" y="78">渔港</text><text x="16" y="80">钟谷</text><text x="44" y="46">中心村</text></g>
+<path d="M-2 12L102 82" stroke="#111" stroke-width=".6" stroke-dasharray="2 1.4"/><path d="M96 78l6 4-7 1" fill="none" stroke="#111" stroke-width=".6"/>
+<circle cx="${P.drop.x}" cy="${P.drop.y}" r="4.5" fill="none" stroke="#111" stroke-width=".8"/><path d="M${P.drop.x} ${P.drop.y-6.5}v13M${P.drop.x-6.5} ${P.drop.y}h13" stroke="#111" stroke-width=".4"/>${dots}</svg>`;
+  const sq=[{me:1},...mates].map(m=>{const nm=m.me?'我':m.c?gmNm(m.c):'路人 · '+m.n;const ch=m.me?'我':m.c?gmCh(m.c):'路';const s=m.me?'队长 · 已标记':m.c?(m.follow?'跟随你跳伞':'标记了附近'):'自由跳伞';const pl=m.me||m.follow?lab:m.c?near(P.drop.x+m.dx,P.drop.y+m.dy).q[0]+' '+(m.dy<0?'北':'南'):'—';
+   return `<div class="g-row" style="gap:10px;padding:9px 0;border-bottom:1px solid #f3f3f3">${gmo(ch,32,m.me?'k':'',12)}<div style="flex:1"><div style="font-size:12.5px">${esc(nm)}</div><div style="font-size:10px;color:#aaa">${s}</div></div><span style="font-size:11px">${esc(pl)}</span></div>`}).join('');
+  const spk=P.team[0];const key='drop:'+P.t0+':'+(spk||'');
+  gmPage(E,`${gmNav('<span class="g-t" style="font-size:15px">选择落点</span>','back',`<span class="g-row" style="gap:4px;font-size:12px">${gic('clock','s')}<span class="g-num" style="font-size:15px" data-tm>${gmMS(P.timer)}</span></span>`)}
+<div class="g-sc" data-sc style="padding-bottom:110px">
+<div style="padding:0 22px" class="g-row"><span class="g-chip on">${GMG.br.modes[P.mode][0].replace('经典 · ','')}</span><span class="g-chip" style="margin-left:6px">${P.mode===2?'4v4':'四排'}</span><span style="flex:1"></span><span style="font-size:11px;color:#999">航线 · 西北 → 东南</span></div>
+<div style="padding:12px 22px 0">${mp}</div>
+<div style="padding:12px 22px 0" class="g-row"><div class="g-ns" style="font-size:17px">${esc(lab)}</div><span class="g-tag" style="margin-left:8px">${n.q[3]}</span><span style="flex:1"></span><span style="font-size:11px;color:#999">距航线 ${flight(P.drop.x,P.drop.y)} 米</span></div>
+<div style="padding:4px 22px 0">${sq}</div>
+${spk&&gmTxt(key)?`<div style="padding:10px 22px 0">${gmTalkCard(key,spk,'选择落点')}</div>`:''}</div>
+<div class="g-foot g-row"><div class="g-btn o" style="flex:1" data-say2>${gic('chat','s')}${spk?`让 ${esc(gmNm(GMC(spk)))} 说一句`:'邀请角色'}</div><div class="g-btn d" style="flex:1.2;margin-left:10px" data-go>确认落点</div></div>`);
+  gmBindNav(E);const svg=$('[data-map]',E);svg.onclick=e=>{const r=svg.getBoundingClientRect();P.drop={x:gmClamp((e.clientX-r.left)/r.width*100,8,92),y:gmClamp((e.clientY-r.top)/r.height*100,8,92)};p.lr()};
+  const ctx=()=>({ctx:`你们在《孤岛余烬》的航线飞机上选落点。${S.me.name} 标记了「${lab}」（${n.q[3]}）。队伍：${[S.me.name,...mates.filter(m=>m.c).map(m=>gmNm(m.c))].join('、')}。`,game:'br',lab:'选择落点'});
+  on(E,'[data-say2]',()=>{if(!spk){toast('这局没有角色同队');return}const x=ctx();gmSay(key,spk,x.ctx,x)});gmBindTalk(E,()=>ctx());
+  const go=()=>{if(P.done)return;P.done=true;P.land=lab;gmHud('br')};on(E,'[data-go]',go);P.step=go;
+  if(!p.tm)p.tm=setInterval(()=>{if(!E.isConnected){clearInterval(p.tm);return}if(P.done)return;P.timer--;const t=$('[data-tm]',E);if(t)t.textContent=gmMS(P.timer);if(P.timer<=0)go()},1000)})}
+/* ---------- p2 衣柜 · 造型 ---------- */
+const GM_WD={头饰:[['h0',0,0,'无',0],['h1',1,0,'小尖顶',0],['h2',2,0,'天线',0],['h3',3,0,'平顶帽',120],['a4',0,1,'围巾',0],['a5',0,2,'铃铛',80],['h1b',1,2,'小尖顶·铃',0],['h3b',3,1,'绅士',260],['a2b',2,1,'天线·巾',0]],
+ 身体:[['b0',0,'素白',0],['b1',1,'墨黑',150],['b2',2,'横纹',90],['b3',3,'点点',90]],表情:[['f0',0,'微笑',0],['f1',1,'惊讶',60],['f2',2,'困困',60],['f3',3,'大笑',80]],
+ 动作:[['m0','招手',0],['m1','转圈',100],['m2','鞠躬',60],['m3','蹦跳',120]],拖尾:[['t0','无',0],['t1','小圆点',80],['t2','星星',140],['t3','虚线',60]]};
+function gmWardrobe(){const g=GS();let tab='头饰';let o=Object.assign({},g.outfit);
+ lifePush((E,p)=>{const L=GM_WD[tab];const prev=(s)=>gmBlob(s,'','#fff',o.hat,o.acc,{body:o.body,face:o.face});
+  const items=L.map(it=>{const id=it[0];const owned=g.own.includes(id)||!it[it.length-1];let on,pic;
+   if(tab==='头饰'){on=o.hat===it[1]&&o.acc===it[2];pic=gmBlob(50,'','#fff',it[1],it[2])}else if(tab==='身体'){on=o.body===it[1];pic=gmBlob(50,'','#fff',0,0,{body:it[1]})}else if(tab==='表情'){on=o.face===it[1];pic=gmBlob(50,'','#fff',0,0,{face:it[1]})}
+   else{const idx=L.indexOf(it);on=(tab==='动作'?o.act:o.trail)===idx;pic=gmBlob(50)}
+   const price=it[it.length-1];const name=tab==='头饰'?it[3]:it[tab==='身体'||tab==='表情'?2:1];
+   return `<div data-it="${id}" style="border:1px solid ${on?'#111':'#ececec'};border-radius:14px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative">${pic}<span style="font-size:9.5px;color:#888">${name}</span>${price&&!owned?`<span style="position:absolute;right:6px;top:5px;font-size:9px;color:#aaa">${price}</span>`:''}</div>`}).join('');
+  const spk=gmTeamIds('party')[0]||gmFriends()[0]&&gmFriends()[0].id;const key='ward:'+JSON.stringify(o).replace(/\W/g,'')+':'+(spk||'');
+  const trail=o.trail===1?'<g fill="#bbb"><circle cx="110" cy="212" r="3"/><circle cx="92" cy="216" r="2.4"/><circle cx="76" cy="219" r="1.8"/></g>':o.trail===2?'<path d="M100 206l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z" fill="none" stroke="#bbb"/>':o.trail===3?'<path d="M60 220h50" stroke="#bbb" stroke-dasharray="4 4"/>':'';
+  gmPage(E,`${gmNav('<span class="g-t" style="font-size:15px">衣柜</span>','back',`<span class="g-row" style="gap:4px;font-size:12px">${gic('star','s')} ${gmFmt(g.candy)} 糖果</span>`)}
+<div class="g-sc" data-sc style="padding-bottom:110px">
+<div style="height:250px;margin:4px 22px 0;border:1px solid #ececec;border-radius:20px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:22px;overflow:hidden">
+ <svg style="position:absolute;inset:0" width="100%" height="250" viewBox="0 0 346 250" preserveAspectRatio="xMidYMid meet"><ellipse cx="173" cy="214" rx="70" ry="10" fill="none" stroke="#e6e6e6"/><path d="M20 230h306" stroke="#f0f0f0"/>${trail}</svg>
+ <div class="g-blobpv ${['','g-wave','g-spin','g-bow','g-hop'][(o.act||0)+(p.anim?1:0)]||''}">${prev(170)}</div>
+ <div style="position:absolute;left:14px;top:12px"><div class="g-cap">Outfit</div><div class="g-ns" style="font-size:16px;margin-top:3px">我的软糖</div></div>
+ <div style="position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:8px">${['refresh','smile','share'].map(n=>`<div class="g-ring" style="width:32px;height:32px" data-pv="${n}">${gic(n,'s')}</div>`).join('')}</div>
+</div>
+<div class="g-tabs" style="padding:18px 22px 0">${Object.keys(GM_WD).map(t=>t===tab?`<b data-t="${t}">${t}</b>`:`<span data-t="${t}">${t}</span>`).join('')}</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:20px 22px 0">${items}</div>
+<div style="margin:14px 22px 0">${spk?gmTalkCard(key,spk,'看新造型',gmNm(GMC(spk))+' 还没评价你的新造型',{btn:'让 TA 看看'}):`<div class="g-tk e"><span style="font-size:12px;color:#999">通讯录里还没有角色来评价造型</span></div>`}</div></div>
+<div class="g-foot g-row"><div class="g-btn o" style="flex:1" data-rand>随机搭配</div><div class="g-btn d" style="flex:1.4;margin-left:10px" data-save>保存造型</div></div>`);
+  gmBindNav(E);$$('[data-t]',E).forEach(b=>b.onclick=()=>{tab=b.dataset.t;p.lr()});
+  $$('[data-it]',E).forEach(b=>b.onclick=()=>{const it=L.find(x=>x[0]===b.dataset.it);const price=it[it.length-1];const id=it[0];
+   const apply=()=>{if(tab==='头饰'){o.hat=it[1];o.acc=it[2]}else if(tab==='身体')o.body=it[1];else if(tab==='表情')o.face=it[1];else if(tab==='动作'){o.act=L.indexOf(it);p.anim=1;setTimeout(()=>{p.anim=0;if(E.isConnected)p.lr()},1200)}else o.trail=L.indexOf(it);p.lr()};
+   if(price&&!g.own.includes(id)){confirmSheet('candy',`用 ${price} 糖果解锁「${tab==='头饰'?it[3]:it[tab==='身体'||tab==='表情'?2:1]}」？`,`你有 ${g.candy} 糖果。糖果在对局中获得。`,'解锁',()=>{if(g.candy<price){toast('糖果不够，多玩几局吧');return}g.candy-=price;g.own.push(id);save();apply()})}else apply()});
+  const rnd=()=>{const own=x=>g.own.includes(x[0])||!x[x.length-1];const h=gmPick(GM_WD.头饰.filter(own));o.hat=h[1];o.acc=h[2];o.body=gmPick(GM_WD.身体.filter(own))[1];o.face=gmPick(GM_WD.表情.filter(own))[1];p.lr()};
+  on(E,'[data-rand]',rnd);$$('[data-pv]',E).forEach(b=>b.onclick=()=>{const n=b.dataset.pv;if(n==='refresh')rnd();else if(n==='smile'){const own=GM_WD.表情.filter(x=>g.own.includes(x[0])||!x[3]);const i=own.findIndex(x=>x[1]===o.face);o.face=own[(i+1)%own.length][1];p.lr()}else gmShare('party')});
+  on(E,'[data-save]',()=>{g.outfit=Object.assign({},o);save();toast('造型已保存')});
+  gmBindTalk(E,()=>({ctx:`${S.me.name} 在《软糖乐园》的衣柜里换了新造型：${GM_WD.头饰.find(x=>x[1]===o.hat&&x[2]===o.acc)?.[3]||'无头饰'}、身体「${GM_WD.身体[o.body][2]}」、表情「${GM_WD.表情[o.face][2]}」，问你好不好看。`,game:'party',lab:'看新造型'}))})}
+
+/* ---------- landscape HUD shell (shared) ---------- */
+function gmReplaceBelow(n){/* remove pages under the top one (selection screens) so 返回 goes to lobby */const top=stack[stack.length-1];for(let i=0;i<n;i++){const idx=stack.length-2;if(idx<0)break;const pg=stack[idx];if(pg.root)break;if(pg.tm)clearInterval(pg.tm);stack.splice(idx,1);pg.el.remove()}}
+function gmHud(k){const P=GMH.pre||{k,mode:GS().mode[k]||0,team:gmTeamIds(k),strangers:gmNicks(GMG[k].slots-1-gmTeamIds(k).length),t0:Date.now()};
+ const M={k,id:'m'+uid(),mode:P.mode,team:P.team.slice(),strangers:P.strangers.slice(),t:0,ended:false,paused:false,joy:{x:0,y:0},feed:[],spk:P.team[0]||null,pre:P,sim:true};
+ lifePush((E,p)=>{p.lr=()=>{};E.classList.add('g-hudpage');E.innerHTML=`<div class="gm g-hudwrap"><div class="g-stage" data-stage></div><div class="g-rotip" data-rotip>${gic('rot','',null,26)}<span>横屏模式 · 已为你旋转画面</span></div></div>`;
+  M.E=E;M.st=$('[data-stage]',E);GMH.cur=M;$('#win').classList.add('gm-hud');const fit=()=>{const W=E.clientWidth,H=E.clientHeight;if(!W||!H)return;M.rot=H>W;M.s=M.rot?Math.min(H/844,W/390):Math.min(W/844,H/390);M.st.style.transform=`translate(-50%,-50%) ${M.rot?'rotate(90deg) ':''}scale(${M.s})`};M.fit=fit;
+  ({moba:gmMoba,fps:gmFps,br:gmBr,party:gmParty})[k](M);fit();requestAnimationFrame(fit);M.onres=()=>fit();addEventListener('resize',M.onres);
+  setTimeout(()=>{const r=$('[data-rotip]',E);if(r)r.classList.add('off')},1600);
+  M.last=performance.now();const frame=now=>{if(!E.isConnected||M.ended){removeEventListener('resize',M.onres);$('#win').classList.remove('gm-hud');if(GMH.cur===M&&!M.ended)GMH.cur=null;return}const dt=Math.min(.1,(now-M.last)/1000);M.last=now;if(!M.paused){gmStep(M,dt)}M.draw();requestAnimationFrame(frame)};requestAnimationFrame(frame)});
+ gmReplaceBelow(1)}
+function gmStep(M,dt){if(window.__gmAuto)M.autoFn&&M.autoFn(dt);M.t+=dt;M.update(dt)}
+/* local stage coordinates from a pointer event */
+function gmLoc(M,e){const r=M.st.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;const dx=e.clientX-cx,dy=e.clientY-cy;return M.rot?{x:dy/M.s+422,y:-dx/M.s+195}:{x:dx/M.s+422,y:dy/M.s+195}}
+function gmJoy(M,base,knob,R=35){let id=null,c=null;base.style.touchAction='none';
+ const mv=e=>{const l=gmLoc(M,e);let dx=l.x-c.x,dy=l.y-c.y;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}knob.style.transform=`translate(${dx}px,${dy}px)`;M.joy={x:dx/R,y:dy/R}};
+ base.addEventListener('pointerdown',e=>{id=e.pointerId;base.setPointerCapture(id);const r=base.getBoundingClientRect();const l=gmLoc(M,{clientX:r.left+r.width/2,clientY:r.top+r.height/2});c=l;mv(e);e.preventDefault()});
+ base.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});
+ const up=e=>{if(e.pointerId!==id)return;id=null;knob.style.transform='';M.joy={x:0,y:0}};base.addEventListener('pointerup',up);base.addEventListener('pointercancel',up)}
+function gmBtns(M,map){$$('[data-b]',M.st).forEach(b=>{b.style.touchAction='none';b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const f=map[b.dataset.b];if(f)f(b)})})}
+function gmFeed(M,html,mine){M.feed.unshift({html,mine,t:M.t});M.feed=M.feed.slice(0,3)}
+function gmCd(b,left,tot,label){if(!b)return;const on=left>0;b.classList.toggle('cd',on);const n=b.querySelector('[data-cdn]');if(n)n.textContent=on?Math.ceil(left):'';if(label!=null){const l=b.querySelector('[data-lab]');if(l)l.style.display=on?'none':''}}
+/* banter inside a match */
+function gmHudTalk(M,ctxFn){const cid=M.spk;if(!cid||!GMC(cid)){toast('这局队伍里没有角色');return}const key='hud:'+M.id+':'+cid;
+ gmSay(key,cid,ctxFn(),{game:M.k,lab:'对局中',done:()=>{M.bub={cid,key,t:M.t};M.onTalk&&M.onTalk()}})}
+function gmBubble(M){const b=M.bub;if(!b)return '';const c=GMC(b.cid);const tx=gmTxt(b.key);if(!tx)return '';return `<b style="font-weight:600">${esc(gmNm(c))}</b>：${esc(tx)}`}
+function gmTalkBtnLabel(M,verb){const c=M.spk&&GMC(M.spk);return c?`让 ${esc(gmNm(c))} ${verb}`:'队伍里没有角色'}
+function gmHudSpk(M){const ids=M.team.filter(id=>GMC(id));if(ids.length<2)return;const i=ids.indexOf(M.spk);M.spk=ids[(i+1)%ids.length];M.relabel&&M.relabel();toast('换成 '+gmNm(GMC(M.spk))+' 说话',900)}
+function gmPause(M,extra=[]){M.paused=true;const s=openSheet(`<div class="sh"><div class="cap">paused · 模拟对局</div><div class="ns">${GMG[M.k].n} · ${gmMS(M.t)}</div><div style="font-size:12.5px;color:#888;margin-top:8px;line-height:1.7">这是本地模拟的轻量对局：敌我单位、击杀与胜负都由简单规则计算，不连接任何服务器。</div></div><div class="acts">${extra.map((a,i)=>`<div class="a" data-e="${i}">${esc(a.t)}</div>`).join('')}<div class="a" data-c>继续</div><div class="a" data-ts>${M.team.filter(id=>GMC(id)).length>1?'换一个角色说话':'说话的角色'}</div><div class="a dz" data-q>${M.k==='br'?'放弃并结算':'投降并结算'}</div></div>`,{onclose:()=>{M.paused=false}});
+ $('[data-c]',s).onclick=closeSheet;$('[data-ts]',s).onclick=()=>{closeSheet();gmHudSpk(M)};$('[data-q]',s).onclick=()=>{closeSheet();M.surrender=true;M.finish(false)};$$('[data-e]',s).forEach(b=>b.onclick=()=>{closeSheet();extra[+b.dataset.e].fn()})}
+function gmTeamSheet(M,rows){M.paused=true;const s=openSheet(`<div class="sh"><div class="cap">team</div><div class="ns">队伍 · ${gmMS(M.t)}</div></div><div class="pad24 gm" style="padding-bottom:6px">${rows.map(r=>`<div class="g-row" style="gap:10px;padding:9px 0;border-bottom:1px solid #f3f3f3">${gmo(r.ch,30,r.me?'k':'',12)}<span style="flex:1;font-size:13px">${esc(r.n)}</span><span style="font-size:11.5px;color:#888">${esc(r.s)}</span></div>`).join('')}</div><div class="ft"><div class="btn d" data-x>继续</div></div>`,{onclose:()=>{M.paused=false}});$('[data-x]',s).onclick=closeSheet}
+/* ================= 峡湾 · MOBA (模拟) ================= */
+const GMW=1800;
+function gmBez(t){const seg=t<.5?0:1;const u=seg?(t-.5)*2:t*2;const P=seg?[[420,200],[540,150],[660,90],[870,60]]:[[-20,330],[200,300],[300,250],[420,200]];const m=1-u;
+ const x=m*m*m*P[0][0]+3*m*m*u*P[1][0]+3*m*u*u*P[2][0]+u*u*u*P[3][0],y=m*m*m*P[0][1]+3*m*m*u*P[1][1]+3*m*u*u*P[2][1]+u*u*u*P[3][1];return{x:(x+20)/890*GMW,y}}
+function gmLaneY(x){let lo=0,hi=1;for(let i=0;i<20;i++){const m=(lo+hi)/2;if(gmBez(m).x<x)lo=m;else hi=m}return gmBez(lo).y}
+function gmMoba(M){const st=M.st;const mates=[...M.team.map(id=>({id,c:GMC(id)})),...M.strangers.map(n=>({n}))];const P=M.pre;
+ const heroOf=i=>P.picks?P.picks[i]:gmRI(0,11);const myH=P.picks&&P.picks.me!=null?P.picks.me:GS().hero.moba;
+ const enH=[...Array(12).keys()].filter(i=>i!==myH&&!Object.values(P.picks||{}).includes(i)&&!(P.bans&&[...P.bans.my,...P.bans.en].includes(i)));while(enH.length<5)enH.push(gmRI(0,11));
+ const U=[];const add=o=>{o.id=uid();o.cd=0;U.push(o);return o};
+ const me=add({side:0,kind:'me',x:300,y:gmLaneY(300),hp:100,max:100,k:0,d:0,a:0,dmg:0,lv:1,xp:0,dead:0,name:'我',h:myH});
+ const allies=mates.map((m,i)=>add({side:0,kind:'hero',x:80+i*12,y:gmLaneY(80)+gmR(-20,20),hp:100,max:100,k:0,d:0,a:0,dmg:0,dead:0,name:m.c?gmNm(m.c):'路人 · '+m.n,ch:m.c?gmCh(m.c):'路',cid:m.id||null,h:heroOf(i)??gmRI(0,11)}));
+ const enemies=enH.slice(0,5).map((h,i)=>add({side:1,kind:'hero',x:GMW-80-i*14,y:gmLaneY(GMW-80)+gmR(-20,20),hp:100,max:100,k:0,d:0,a:0,dmg:0,dead:0,name:GM_HN[h],h}));
+ const towers=[];[[.08,0],[.22,0],[.38,0],[.62,1],[.78,1],[.92,1]].forEach(([t,s])=>{const b=gmBez(t);towers.push(add({side:s,kind:'tower',x:b.x,y:b.y-40,hp:100,max:100}))});
+ M.gold=300;M.sc=[0,0];M.cam=0;M.sk={atk:0,wave:0,bolt:0,ult:0,heal:0,flash:0,back:0};M.ult={lv:1};M.pts=0;M.items=[];M.backing=0;M.wave=0;M.towersDown=[0,0];
+ const DUR=240;
+ st.innerHTML=`<svg class="g-fld" width="844" height="390" viewBox="0 0 844 390"><defs><pattern id="gmgd" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#f3f3f3"/></pattern></defs><rect width="844" height="390" fill="url(#gmgd)"/><g data-w></g></svg>
+<div class="g-hb" style="left:14px;top:12px" data-mm></div>
+<div class="g-hb g-row" style="left:14px;top:136px;font-size:10px;color:#777;gap:4px" data-b="sig">${gic('wave','s','#777')} 发信号</div>
+<div class="g-hb" style="left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.92);border:1px solid #111;border-radius:12px;padding:5px 16px">
+ <span class="g-num" style="font-size:24px;font-weight:300" data-s0>0</span><div style="text-align:center"><div class="g-num" style="font-size:12px" data-tm>00:00</div><div style="font-size:9px;color:#999" data-kda>K / D / A  0 / 0 / 0</div></div><span class="g-num" style="font-size:24px;color:#999" data-s1>0</span></div>
+<div class="g-hb" style="right:14px;top:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end" data-feed></div>
+<div class="g-hb g-row" style="right:14px;top:104px;gap:10px"><div class="g-ring" style="width:34px;height:34px" data-b="team">${gic('users','s')}</div><div class="g-ring" style="width:34px;height:34px" data-b="shop">${gic('cart','s')}</div><div class="g-ring" style="width:34px;height:34px" data-b="set">${gic('gear','s')}</div></div>
+<div class="g-hb g-bub" style="left:240px;top:70px;max-width:260px" data-bub></div>
+<div class="g-hb" style="left:42px;bottom:28px"><div class="g-ring l" style="width:116px;height:116px;background:rgba(255,255,255,.6)" data-joy><div class="g-ring" style="width:46px;height:46px;background:#fff" data-knob></div></div></div>
+<div class="g-hb" style="left:184px;bottom:30px;display:flex;gap:8px"><div class="g-ring g-cdb" style="width:40px;height:40px;font-size:10px" data-b="back"><span data-lab>回城</span><i data-cdn></i></div><div class="g-ring g-cdb" style="width:40px;height:40px;font-size:10px" data-b="heal"><span data-lab>恢复</span><i data-cdn></i></div><div class="g-ring g-cdb" style="width:40px;height:40px;font-size:10px" data-b="flash"><span data-lab>闪现</span><i data-cdn></i></div></div>
+<div class="g-hb g-row" style="left:184px;bottom:82px;gap:6px"><div class="g-btn d s" style="height:30px" data-b="talk">${gic('chat','s','#fff')}<span data-tl>${gmTalkBtnLabel(M,'说话')}</span></div>${M.team.filter(id=>GMC(id)).length>1?`<div class="g-ring" style="width:30px;height:30px;font-size:9px" data-b="swap">换人</div>`:''}</div>
+<div class="g-hb" style="right:28px;bottom:22px;width:220px;height:200px">
+ <div class="g-ring g-cdb" style="position:absolute;right:0;bottom:0;width:86px;height:86px;border-width:1.5px" data-b="atk">${gic('target','',null,30)}</div>
+ <div class="g-ring g-cdb" style="position:absolute;right:98px;bottom:2px;width:56px;height:56px" data-b="wave"><span data-lab>${gic('wave')}</span><i data-cdn></i></div>
+ <div class="g-ring g-cdb" style="position:absolute;right:86px;bottom:70px;width:56px;height:56px" data-b="ult"><span data-lab>${gic('sword')}</span><i data-cdn class="g-num" style="font-size:18px"></i></div>
+ <div class="g-ring g-cdb" style="position:absolute;right:16px;bottom:100px;width:56px;height:56px;border-width:1.5px" data-b="bolt"><span data-lab>${gic('bolt')}</span><i data-cdn></i></div>
+ <div style="position:absolute;right:146px;bottom:124px;font-size:9px;color:#999" data-ulv>Lv1</div>
+ <div class="g-ring" style="position:absolute;right:170px;bottom:70px;width:40px;height:40px" data-b="up">${gic('star','s')}</div>
+</div>
+<div class="g-hb" style="left:14px;bottom:8px;font-size:9px;color:#aaa" data-gold>金币 300</div>
+<div class="g-hb g-dead" data-dead></div><div class="g-hb" style="right:14px;bottom:6px;font-size:9px;color:#bbb">模拟</div>`;
+ gmJoy(M,$('[data-joy]',st),$('[data-knob]',st));
+ const near=(o,side,r,kinds)=>{let b=null,bd=r;U.forEach(u=>{if(u.side===side||u.dead||u.hp<=0||(kinds&&!kinds.includes(u.kind)))return;const d=Math.hypot(u.x-o.x,u.y-o.y);if(d<bd){bd=d;b=u}});return b};
+ const nm=u=>u.kind==='me'?'<b style="font-weight:600">我</b>':u.side===1?(u.kind==='hero'?u.name:'小兵'):u.name.startsWith('路人')?`<span class=g-gr>${esc(u.name)}</span>`:esc(u.name);
+ const kill=(killer,v)=>{if(v.kind==='tower'){v.dead=1;M.towersDown[v.side]++;gmFeed(M,`${nm(killer)}${gic('sword','s')}${v.side?'敌方防御塔':'我方防御塔'}`,killer===me);if(killer===me)me.tw=(me.tw||0)+1;return}
+  if(v.kind==='minion'){v.dead=1;if(killer===me){M.gold+=20;me.xp+=10;me.cs=(me.cs||0)+1}return}
+  v.dead=v.kind==='me'?6:8;v.d++;killer.k=(killer.k||0)+1;M.sc[killer.side]++;if(killer===me){M.gold+=150;me.xp+=40}
+  U.filter(u=>u.side===killer.side&&u!==killer&&(u.kind==='hero'||u.kind==='me')&&!u.dead&&Math.hypot(u.x-v.x,u.y-v.y)<200).forEach(u=>{u.a++;if(u===me){M.gold+=50;me.xp+=15}});
+  gmFeed(M,`${nm(killer)}${gic('sword','s')}${nm(v)}`,killer===me||v===me)};
+ const hit=(src,t,d)=>{if(!t||t.dead)return;t.hp-=d;src.dmg=(src.dmg||0)+d;if(t.hp<=0)kill(src,t)};
+ const fire=(sk,cd,fn)=>{if(me.dead){toast('复活中…',800);return}if(M.sk[sk]>0)return;if(M.backing)M.backing=0;fn();M.sk[sk]=cd};
+ const dmgMul=()=>1+M.items.filter(x=>x==='dmg').length*.25;
+ gmBtns(M,{atk:()=>fire('atk',.55,()=>{const t=near(me,0,125);if(t)hit(me,t,(t.kind==='tower'?7:11)*dmgMul());else M.miss=M.t}),
+  wave:()=>fire('wave',6,()=>{M.fx={k:'wave',x:me.x,y:me.y,t:M.t};U.forEach(u=>{if(u.side===1&&!u.dead&&u.kind!=='tower'&&Math.hypot(u.x-me.x,u.y-me.y)<115)hit(me,u,22*dmgMul())})}),
+  bolt:()=>fire('bolt',9,()=>{const d=Math.hypot(M.joy.x,M.joy.y)>.2?M.joy:{x:1,y:0};const L=Math.hypot(d.x,d.y);me.x=gmClamp(me.x+d.x/L*130,20,GMW-20);me.y=gmClamp(me.y+d.y/L*130,24,370);U.forEach(u=>{if(u.side===1&&!u.dead&&u.kind!=='tower'&&Math.hypot(u.x-me.x,u.y-me.y)<65)hit(me,u,26*dmgMul())});M.fx={k:'bolt',x:me.x,y:me.y,t:M.t}}),
+  ult:()=>fire('ult',30,()=>{M.fx={k:'ult',x:me.x,y:me.y,t:M.t};U.forEach(u=>{if(u.side===1&&!u.dead&&u.kind!=='tower'&&Math.hypot(u.x-me.x,u.y-me.y)<170)hit(me,u,(40+M.ult.lv*12)*dmgMul())})}),
+  heal:()=>fire('heal',30,()=>{me.regen=2;}),flash:()=>fire('flash',40,()=>{const d=Math.hypot(M.joy.x,M.joy.y)>.2?M.joy:{x:-1,y:0};const L=Math.hypot(d.x,d.y);me.x=gmClamp(me.x+d.x/L*110,20,GMW-20);me.y=gmClamp(me.y+d.y/L*110,24,370)}),
+  back:()=>{if(me.dead)return;if(M.sk.back>0)return;M.backing=3;toast('回城中 · 3 秒内别动',1200)},
+  up:()=>{if(M.pts<=0){toast('升级后获得技能点',900);return}M.pts--;M.ult.lv++;toast('终曲 升到 Lv'+M.ult.lv,900)},
+  sig:()=>{gmFeed(M,'<b style="font-weight:600">我</b>：集合推塔',true)},
+  team:()=>gmTeamSheet(M,[{ch:'我',me:1,n:'我 · '+GM_HN[me.h],s:`${me.k}/${me.d}/${me.a} · Lv${me.lv}`},...allies.map(a=>({ch:a.ch,n:a.name+' · '+GM_HN[a.h],s:`${a.k}/${a.d}/${a.a}${a.dead?' · 复活中':''}`}))]),
+  shop:()=>{M.paused=true;actions([{t:'攻击之刃 · 800 金币（伤害 +25%）',fn:()=>{if(M.gold<800){toast('金币不够');return}M.gold-=800;M.items.push('dmg');toast('已购买')}},{t:'守护铠甲 · 700 金币（生命 +30）',fn:()=>{if(M.gold<700){toast('金币不够');return}M.gold-=700;me.max+=30;me.hp+=30;M.items.push('hp');toast('已购买')}},{t:'疾行之靴 · 400 金币（移速提升）',fn:()=>{if(M.gold<400){toast('金币不够');return}M.gold-=400;M.items.push('spd');toast('已购买')}}],'商店 · 金币 '+gmFmt(M.gold));const o=sheets[sheets.length-1];if(o)o.onclose=()=>{M.paused=false}},
+  set:()=>gmPause(M),talk:()=>gmHudTalk(M,()=>`《峡湾》5v5 对局进行到 ${gmMS(M.t)}，比分 ${M.sc[0]}:${M.sc[1]}，${S.me.name} 用英雄「${GM_HN[me.h]}」，战绩 ${me.k}/${me.d}/${me.a}。${M.feed[0]?'刚刚：'+M.feed[0].html.replace(/<[^>]+>/g,' '):''}${me.dead?S.me.name+' 刚阵亡。':''}`),swap:()=>gmHudSpk(M)});
+ M.relabel=()=>{const t=$('[data-tl]',st);if(t)t.innerHTML=gmTalkBtnLabel(M,'说话')};M.onTalk=()=>{};
+ M.autoFn=()=>{const t=near(me,0,400);if(t){M.joy={x:Math.sign(t.x-me.x)*.8,y:Math.sign(t.y-me.y)*.5};if(Math.hypot(t.x-me.x,t.y-me.y)<120){if(M.sk.atk<=0){M.sk.atk=.55;hit(me,t,11*dmgMul())}}}else M.joy={x:.8,y:0};if(me.hp<35&&M.sk.heal<=0){M.sk.heal=30;me.regen=2}};
+ M.update=dt=>{
+  for(const k in M.sk)if(M.sk[k]>0)M.sk[k]=Math.max(0,M.sk[k]-dt);M.gold+=dt*2;
+  // waves of minions every 20s
+  if(M.t>=M.wave*20){M.wave++;for(let i=0;i<4;i++){add({side:0,kind:'minion',x:40-i*16,y:gmLaneY(40),hp:30,max:30});add({side:1,kind:'minion',x:GMW-40+i*16,y:gmLaneY(GMW-40),hp:30,max:30})}}
+  // me
+  if(me.dead){me.dead-=dt;if(me.dead<=0){me.dead=0;me.hp=me.max;me.x=300;me.y=gmLaneY(300)}}
+  else{const sp=(150+(M.items.includes('spd')?40:0))*dt;if(Math.hypot(M.joy.x,M.joy.y)>.05){me.x=gmClamp(me.x+M.joy.x*sp,20,GMW-20);me.y=gmClamp(me.y+M.joy.y*sp,24,370);if(M.backing)M.backing=0}
+   if(M.backing){M.backing-=dt;if(M.backing<=0){M.backing=0;me.x=300;me.y=gmLaneY(300);me.hp=me.max;M.sk.back=10}}
+   if(me.regen>0){me.regen-=dt;me.hp=Math.min(me.max,me.hp+22*dt)}if(me.x<330)me.hp=Math.min(me.max,me.hp+15*dt);
+   const nl=1+Math.floor(me.xp/60);if(nl>me.lv){me.lv=Math.min(15,nl);if(me.lv%3===0)M.pts++}}
+  // AI units
+  U.forEach(u=>{if(u===me||u.kind==='tower')return;if(u.dead){if(u.kind==='minion')return;u.dead-=dt;if(u.dead<=0){u.dead=0;u.hp=u.max;u.x=u.side?GMW-60:60;u.y=gmLaneY(u.x)+gmR(-20,20)}return}
+   u.cd-=dt;const range=u.kind==='hero'?95:34;const t=near(u,u.side,u.kind==='hero'?190:70);
+   if(u.kind==='hero'&&u.hp<u.max*.22){u.x+=(u.side?1:-1)*95*dt;u.y+=(gmLaneY(u.x)-u.y)*dt;if((u.side?u.x>GMW-200:u.x<200))u.hp=Math.min(u.max,u.hp+20*dt);return}
+   if(t&&Math.hypot(t.x-u.x,t.y-u.y)<range){if(u.cd<=0){u.cd=u.kind==='hero'?.9:1.1;hit(u,t,u.kind==='hero'?(t.kind==='tower'?5:gmR(6,10)):t.kind==='tower'?1.5:3)}}
+   else{const tx=t?t.x:u.x+(u.side?-1:1)*60,ty=t?t.y:gmLaneY(u.x);const dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy)||1;const sp=(u.kind==='hero'?105:60)*dt;u.x=gmClamp(u.x+dx/d*sp,10,GMW-10);u.y=gmClamp(u.y+dy/d*sp,24,370)}});
+  // towers shoot
+  towers.forEach(tw=>{if(tw.dead)return;tw.cd-=dt;if(tw.cd<=0){const t=near(tw,tw.side,115);if(t){tw.cd=1;hit(tw,t,t.kind==='minion'?12:13)}}});
+  for(let i=U.length-1;i>=0;i--)if(U[i].kind==='minion'&&U[i].dead)U.splice(i,1);
+  M.cam=gmClamp(me.x-380,0,GMW-844);
+  if(M.towersDown[1]>=3)M.finish(true);else if(M.towersDown[0]>=3)M.finish(false);else if(M.t>=DUR)M.finish(M.towersDown[1]>M.towersDown[0]||(M.towersDown[1]===M.towersDown[0]&&M.sc[0]>=M.sc[1]))};
+ M.draw=()=>{const w=$('[data-w]',st);const cx=M.cam;let s='';
+  const lane=[...Array(31).keys()].map(i=>{const b=gmBez(i/30);return `${(b.x-cx).toFixed(1)},${b.y.toFixed(1)}`}).join(' ');
+  s+=`<polyline points="${lane}" fill="none" stroke="#e4e4e4" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${lane}" fill="none" stroke="#d6d6d6" stroke-dasharray="6 8"/>`;
+  s+=`<path d="${'M'+(150-cx*.5)} 40q40 40 0 90M${680-cx*.5} 290q-40-30 10-80" fill="none" stroke="#e8e8e8"/>`;
+  const vis=u=>u.x-cx>-40&&u.x-cx<884;
+  towers.forEach(t=>{if(!vis(t))return;const x=t.x-cx;s+=t.dead?`<g opacity=".25"><rect x="${x-15}" y="${t.y-15}" width="30" height="30" transform="rotate(45 ${x} ${t.y})" fill="none" stroke="#111" stroke-width="1.2"/></g>`:`<g fill="${t.side?'none':'#111'}" stroke="#111" stroke-width="1.2"><rect x="${x-15}" y="${t.y-15}" width="30" height="30" transform="rotate(45 ${x} ${t.y})"/><path d="M${x} ${t.y-19}v-20" fill="none"/></g><rect x="${x-9}" y="${t.y-46}" width="18" height="2" fill="#ddd"/><rect x="${x-9}" y="${t.y-46}" width="${18*t.hp/t.max}" height="2" fill="#111"/>`});
+  U.forEach(u=>{if(u.dead||!vis(u))return;const x=u.x-cx,y=u.y;
+   if(u.kind==='minion')s+=u.side?`<circle cx="${x}" cy="${y}" r="4" fill="none" stroke="#111"/>`:`<circle cx="${x}" cy="${y}" r="3.5" fill="#111"/>`;
+   else if(u.kind==='hero'&&u.side===1)s+=`<polygon points="${x},${y-14} ${x+13},${y+10} ${x-13},${y+10}" fill="#fff" stroke="#111" stroke-width="1.3"/><rect x="${x-18}" y="${y-24}" width="36" height="3.5" fill="#fff" stroke="#111" stroke-width=".8"/><rect x="${x-18}" y="${y-24}" width="${36*u.hp/u.max}" height="3.5" fill="#111"/>`;
+   else if(u.kind==='hero')s+=`<circle cx="${x}" cy="${y}" r="13" fill="#111"/><text x="${x}" y="${y+4}" font-size="11" text-anchor="middle" fill="#fff" font-family="NS">${esc(u.ch)}</text><rect x="${x-18}" y="${y-24}" width="36" height="3.5" fill="#fff" stroke="#111" stroke-width=".8"/><rect x="${x-18}" y="${y-24}" width="${36*u.hp/u.max}" height="3.5" fill="#111"/>`});
+  if(!me.dead){const x=me.x-cx,y=me.y;s+=`<circle cx="${x}" cy="${y}" r="44" fill="none" stroke="#111" stroke-width=".6" stroke-dasharray="2 4"/><circle cx="${x}" cy="${y}" r="15" fill="#fff" stroke="#111" stroke-width="1.5"/><path d="M${x-8} ${y+6}l8-14 8 14z" fill="none" stroke="#111"/><rect x="${x-22}" y="${y-29}" width="44" height="4" fill="#fff" stroke="#111" stroke-width=".8"/><rect x="${x-22}" y="${y-29}" width="${44*me.hp/me.max}" height="4" fill="#111"/><text x="${x}" y="${y-34}" font-size="9" text-anchor="middle" fill="#111" font-family="Inter">我 · ${GM_HN[me.h]}  Lv ${me.lv}</text>${M.backing?`<circle cx="${x}" cy="${y}" r="${20+M.backing*6}" fill="none" stroke="#111" stroke-dasharray="1 3"/>`:''}`;
+   const t=near(me,0,125);if(t)s+=`<path d="M${x+14} ${y-6}L${t.x-cx} ${t.y}" stroke="#111" stroke-width="1" stroke-dasharray="3 3"/>`}
+  if(M.fx&&M.t-M.fx.t<.4){const r=M.fx.k==='ult'?170:M.fx.k==='wave'?115:65;s+=`<circle cx="${M.fx.x-cx}" cy="${M.fx.y}" r="${r*(.4+(M.t-M.fx.t)*1.5)}" fill="none" stroke="#111" stroke-width="${M.fx.k==='ult'?2:1}"/>`}
+  w.innerHTML=s;
+  // minimap
+  const mm=x=>8+x/GMW*84,my=y=>92-(gmClamp((370-y)/310,0,1))*84*(1)+0;const mmDot=(u,f)=>`<circle cx="${mm(u.x)}" cy="${(u.y/390*84+8).toFixed(1)}" r="2.6" fill="${f}" stroke="#111"/>`;
+  $('[data-mm]',st).innerHTML=`<svg width="118" height="118" viewBox="0 0 100 100"><rect x="1" y="1" width="98" height="98" fill="#fff" stroke="#111" stroke-width="1"/><path d="M8 92V14Q8 8 14 8H92" fill="none" stroke="#bbb"/><path d="M8 92H86Q92 92 92 86V8" fill="none" stroke="#bbb"/><path d="M10 90L90 10" stroke="#bbb" fill="none"/><path d="M30 30q20 10 40 40" stroke="#e2e2e2" fill="none"/><path d="M30 70q10-25 40-40" stroke="#e2e2e2" fill="none"/><rect x="5" y="87" width="8" height="8" fill="#111"/><rect x="87" y="5" width="8" height="8" fill="none" stroke="#111"/>${U.filter(u=>!u.dead&&u.kind==='hero').map(u=>`<circle cx="${(8+u.x/GMW*84).toFixed(1)}" cy="${(92-u.x/GMW*84+(u.y-gmLaneY(u.x))/8).toFixed(1)}" r="2.6" fill="${u.side?'#fff':'#111'}" stroke="#111"/>`).join('')}${me.dead?'':`<circle cx="${(8+me.x/GMW*84).toFixed(1)}" cy="${(92-me.x/GMW*84+(me.y-gmLaneY(me.x))/8).toFixed(1)}" r="3.2" fill="#111"/>`}<rect x="${(8+M.cam/GMW*84).toFixed(1)}" y="${(92-(M.cam+844)/GMW*84).toFixed(1)}" width="${(844/GMW*84).toFixed(1)}" height="${(844/GMW*84).toFixed(1)}" fill="none" stroke="#111" stroke-width=".6" stroke-dasharray="2 2"/></svg>`;
+  $('[data-s0]',st).textContent=M.sc[0];$('[data-s1]',st).textContent=M.sc[1];$('[data-tm]',st).textContent=pad(Math.floor(M.t/60))+':'+pad(Math.floor(M.t%60));$('[data-kda]',st).textContent=`K / D / A  ${me.k} / ${me.d} / ${me.a}`;
+  $('[data-gold]',st).textContent='金币 '+gmFmt(Math.floor(M.gold));$('[data-ulv]',st).textContent='Lv'+M.ult.lv+(M.pts?' · +'+M.pts:'');
+  $('[data-feed]',st).innerHTML=M.feed.map((f,i)=>`<div class="g-row g-kf ${f.mine?'on':''}">${f.html}</div>`).join('');
+  const bub=gmBubble(M);const bb=$('[data-bub]',st);if(bb.dataset.v!==bub){bb.dataset.v=bub;bb.innerHTML=bub?bub+'<span class="g-gr" style="font-size:9.5px;margin-left:6px">刚刚生成</span>':'';bb.style.display=bub?'':'none'}
+  ['wave','bolt','ult','heal','flash','back'].forEach(k=>gmCd($(`[data-b="${k}"]`,st),M.sk[k],0,1));
+  const dd=$('[data-dead]',st);dd.style.display=me.dead?'':'none';if(me.dead)dd.textContent='复活 '+Math.ceil(me.dead)};
+ $('[data-bub]',st).onclick=()=>{if(M.bub)gmTalkSheet(M.bub.key,M.bub.cid,()=>({ctx:`《峡湾》对局中，比分 ${M.sc[0]}:${M.sc[1]}`,game:'moba',lab:'对局中'}))};
+ M.finish=win=>{if(M.ended)return;M.ended=true;
+  const rows=[me,...allies];const tk=Math.max(1,M.sc[0]);const rate=u=>+(((u.k*2+u.a)*0.9-u.d*0.8+u.dmg/220+(u===me?(me.tw||0):0)*1.5+6).toFixed(1));
+  rows.forEach(u=>{u.r=Math.max(2.1,Math.min(16.9,rate(u)))});const mvp=rows.slice().sort((a,b)=>b.r-a.r)[0];
+  const mode=GMG.moba.modes[M.mode];const ranked=mode[3];const from=GS().rank.moba;let d=0;if(ranked){d=win?1:(mvp===me?0:-1);GS().rank.moba=Math.max(0,from+d)}
+  gmSaveResult(M,{win,title:win?'胜利':'失败',sub:`${mode[0]} · 峡湾 · 用时 ${gmMS(M.t)} · ${M.sc[0]} : ${M.sc[1]}${M.surrender?' · 投降':''}`,
+   cols:['玩家','英雄','K/D/A','输出','参团'],rows:rows.map(u=>({me:u===me,cid:u.cid||null,n:u.name,ch:u===me?'我':u.ch,v:[GM_HN[u.h],`${u.k}/${u.d}/${u.a}`,(u.dmg/10000*8).toFixed(2)+'w',Math.round((u.k+u.a)/tk*100)+'%']})),
+   mvp:{n:mvp.name,ch:mvp===me?'我':mvp.ch,cid:mvp.cid||null,me:mvp===me,line:`${GM_HN[mvp.h]} · ${mvp.k} 击杀 · ${mvp.a} 助攻`,score:mvp.r.toFixed(1),stats:[[`${mvp.k}/${mvp.d}/${mvp.a}`,'K / D / A'],[Math.round((mvp.k+mvp.a)/tk*100)+'%','参团率'],[String(mvp===me?(me.tw||0):M.towersDown[1]),'推塔']]},
+   rk:{from:gmRank('moba',from).lab.replace(/ · (\d+) 星/,' · $1'),to:gmRank('moba').lab.replace(/ · (\d+) 星/,' · $1'),delta:ranked?(d>0?'+':'')+d:'—',p:gmRank('moba').p},hero:me.h,me:{k:me.k,d:me.d,a:me.a}})};}
+
+/* ================= 零点协议 · 战术射击 (模拟) ================= */
+function gmFps(M){const st=M.st;const P=M.pre;const g=GS();const mates=[...M.team.map(id=>({id,c:GMC(id)})),...M.strangers.map(n=>({n}))];
+ const ag=P.ag!=null?P.ag:g.hero.fps;const load=P.load||g.load.fps||[0,0,0];const gun=GM_GUN[0][1][load[0]],pistol=GM_GUN[1][1][load[1]],armor=[50,25,0][load[2]];
+ const T=[{me:1,name:'我',ch:'我',k:0,d:0,a:0,dmg:0,hs:0,shots:0,ag},...mates.map((m,i)=>({name:m.c?gmNm(m.c):'路人 · '+m.n,ch:m.c?gmCh(m.c):'路',cid:m.id||null,k:0,d:0,a:0,dmg:0,ag:P.mp?P.mp[i]:gmRI(0,9)}))];
+ const enAg=[...Array(10).keys()].filter(i=>![ag,...Object.values(P.mp||{})].includes(i));const ENN=gmNicks(5,M.strangers);
+ const EN=ENN.map((n,i)=>({name:n,ag:enAg[i%enAg.length]}));
+ const WIN=7,RT=40;M.sc=[0,0];M.round=0;M.money=P.money?P.money-(gun[1]+pistol[1]+GM_GUN[2][1][load[2]][1]):1200;M.aim={x:0,y:0};M.ab={C:1,Q:2,E:1,X:0};M.orb=0;M.wpn=0;M.ammo=[{mag:gun[0].includes('狙击')?5:gun[0].includes('冲锋')?30:gun[0].includes('霰弹')?8:25,max:0,res:0},{mag:12,res:36}];
+ M.ammo[0].max=M.ammo[0].mag;M.ammo[0].res=M.ammo[0].mag*3;M.ammo[1].max=12;
+ const startRound=()=>{M.round++;M.rt=RT;M.planted=false;M.hp=100;M.arm=armor;M.alive=[1,1,1,1,1].map(()=>1);M.ealive=[1,1,1,1,1];M.figs=[];M.next=gmR(1.5,3);M.reveal=0;M.flash=0;M.shield=0;M.ult=0;M.ab.E=1;M.dueling=gmR(3,6);M.rEnd=0;
+  M.ammo.forEach(a=>{a.cur=a.max});M.reload=0;if(M.round>1)M.money+=1900};
+ startRound();
+ st.innerHTML=`<svg class="g-fld" width="844" height="390" viewBox="0 0 844 390" data-fld><g data-w></g></svg>
+<div class="g-hb" style="left:422px;top:195px;transform:translate(-50%,-50%);pointer-events:none"><svg width="30" height="30" viewBox="0 0 30 30" data-xh><path d="M15 3v8M15 19v8M3 15h8M19 15h8" stroke="#111" stroke-width="1.4"/><circle cx="15" cy="15" r="1.2" fill="#111"/></svg></div>
+<div class="g-hb" style="left:14px;top:12px" data-mm></div>
+<div class="g-hb g-row" style="left:50%;top:10px;transform:translateX(-50%);background:rgba(255,255,255,.92);border-radius:12px;padding:4px 6px" data-top></div>
+<div class="g-hb" style="right:14px;top:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end" data-feed></div>
+<div class="g-hb g-bub" style="left:14px;top:150px;width:200px;line-height:1.5" data-bub></div>
+<div class="g-hb g-row" style="left:14px;bottom:16px;gap:14px;align-items:flex-end">
+ <div><div class="g-row" style="gap:6px;align-items:baseline"><span class="g-num" style="font-size:40px;font-weight:200" data-hp>100</span><span style="font-size:10px;color:#999">生命</span></div><div class="g-bar" style="width:120px"><i data-hpb style="width:100%"></i></div>
+ <div class="g-row" style="gap:4px;margin-top:5px;font-size:10px;color:#777">${gic('shield','s','#777')} <span data-arm>${armor}</span> 护甲</div></div>
+ <div class="g-row" style="gap:8px">${[['C','eye'],['Q','bolt'],['E','shield'],['X','target']].map(([k,n])=>`<div data-b="${k}" style="display:flex;flex-direction:column;align-items:center;gap:3px"><div class="g-box" style="width:42px;height:42px;display:flex;align-items:center;justify-content:center" data-abx="${k}">${gic(n,'s')}</div><div class="g-row" style="gap:2px;height:4px" data-abd="${k}"></div><span style="font-size:9px;color:#888">${k}</span></div>`).join('')}</div></div>
+<div class="g-hb g-row" style="left:50%;bottom:16px;transform:translateX(-50%);gap:6px"><div class="g-btn d s" style="height:30px" data-b="talk">${gic('mic','s','#fff')}<span data-tl>${gmTalkBtnLabel(M,'报点')}</span></div>${M.team.filter(id=>GMC(id)).length>1?`<div class="g-ring" style="width:30px;height:30px;font-size:9px" data-b="swap">换人</div>`:''}</div>
+<div class="g-hb" style="right:14px;bottom:16px;text-align:right"><div class="g-row" style="gap:6px;align-items:baseline;justify-content:flex-end" data-b="reload"><span class="g-num" style="font-size:40px;font-weight:200" data-am>0</span><span class="g-num g-gr" style="font-size:16px" data-ar>/ 0</span></div>
+ <div style="font-size:11px" data-wn>${gun[0]}</div><div class="g-row" style="gap:10px;justify-content:flex-end;margin-top:6px;font-size:10px;color:#999"><span data-b="w1">「${pistol[0].replace(/「|」.*/g,'')}」</span><span data-b="w0">${gun[0].match(/「(.*)」/)[1]}</span><span>资金 <span data-mo></span></span></div></div>
+<div class="g-hb" style="right:14px;top:132px" data-b="set"><div class="g-ring" style="width:30px;height:30px">${gic('gear','s')}</div></div>
+<div class="g-hb" style="left:300px;top:250px;font-size:9.5px;color:#bbb;pointer-events:none" data-hint>拖动画面瞄准 · 轻点开火 · 模拟</div>
+<div class="g-hb g-dead" data-dead></div>`;
+ const fld=$('[data-fld]',st);fld.style.touchAction='none';let drag=null;
+ fld.addEventListener('pointerdown',e=>{const l=gmLoc(M,e);drag={x:l.x,y:l.y,ax:M.aim.x,ay:M.aim.y,moved:0};fld.setPointerCapture(e.pointerId)});
+ fld.addEventListener('pointermove',e=>{if(!drag)return;const l=gmLoc(M,e);const dx=l.x-drag.x,dy=l.y-drag.y;drag.moved=Math.max(drag.moved,Math.hypot(dx,dy));M.aim.x=gmClamp(drag.ax-dx,-260,260);M.aim.y=gmClamp(drag.ay-dy,-80,80)});
+ fld.addEventListener('pointerup',()=>{if(drag&&drag.moved<8)shoot();drag=null});
+ const curA=()=>M.ammo[M.wpn];
+ const shoot=()=>{if(M.dead||M.rEnd)return;if(M.reload>0)return;const a=curA();if(a.cur<=0){doReload();return}a.cur--;T[0].shots++;M.fire=M.t;
+  const sx=422+M.aim.x,sy=195+M.aim.y;let hitF=null;M.figs.forEach(f=>{if(!f.vis||f.dead)return;const hx=Math.abs(sx-f.x),top=f.y-30,head=Math.hypot(sx-f.x,sy-(f.y-22));if(head<9+(M.flash>0?4:0))hitF={f,h:1};else if(!hitF&&hx<12&&sy>top&&sy<f.y+40)hitF={f,h:0}});
+  if(hitF){const f=hitF.f;const dmg=hitF.h?150:(M.wpn?26:gun[0].includes('狙击')?120:gun[0].includes('霰弹')?60:38)*(M.ult>0?2:1);f.hp-=dmg;T[0].dmg+=Math.min(100,dmg);if(hitF.h)T[0].hs++;if(f.hp<=0){f.dead=1;f.vis=0;M.ealive[f.e]=0;T[0].k++;M.orb=Math.min(4,M.orb+1);M.money+=200;gmFeed(M,`<b style="font-weight:600">我</b><span style="font-size:9.5px;color:#999">${(M.wpn?pistol:gun)[0].match(/「(.*)」/)[1]}</span>${gic(hitF.h?'skull':'scope','s')}${esc(EN[f.e].name)}`,true)}}};
+ const doReload=()=>{const a=curA();if(a.cur>=a.max||a.res<=0||M.reload>0)return;M.reload=1.6};
+ const fire=k=>{if(M.dead||M.rEnd)return;if(k==='X'){if(M.orb<4){toast(`大招点数 ${M.orb}/4 · 击杀获得`,900);return}M.orb=0;M.ult=6;M.reveal=6;toast('全频 · 显示全部敌人 6 秒',1000);return}
+  if(M.ab[k]<=0){toast('本回合次数已用完',800);return}M.ab[k]--;if(k==='C'){M.reveal=4}else if(k==='Q'){M.flash=2.2}else if(k==='E'){M.arm=Math.min(100,M.arm+50);M.shield=1}};
+ gmBtns(M,{C:()=>fire('C'),Q:()=>fire('Q'),E:()=>fire('E'),X:()=>fire('X'),reload:doReload,w0:()=>{M.wpn=0},w1:()=>{M.wpn=1},set:()=>gmPause(M),swap:()=>gmHudSpk(M),
+  talk:()=>gmHudTalk(M,()=>`《零点协议》第 ${M.round} 回合，比分 ${M.sc[0]}:${M.sc[1]}，回合剩 ${Math.ceil(M.rt)} 秒${M.planted?'，炸弹已安放':''}。敌人还剩 ${M.ealive.filter(Boolean).length} 人，我方存活 ${M.alive.filter(Boolean).length} 人。你在队伍语音里报点（比如敌人位置、要不要拆包）。`)});
+ M.relabel=()=>{const t=$('[data-tl]',st);if(t)t.innerHTML=gmTalkBtnLabel(M,'报点')};M.onTalk=()=>{};
+ $('[data-bub]',st).onclick=()=>{if(M.bub)gmTalkSheet(M.bub.key,M.bub.cid,()=>({ctx:`《零点协议》第 ${M.round} 回合，比分 ${M.sc[0]}:${M.sc[1]}`,game:'fps',lab:'对局中'}))};
+ M.autoFn=()=>{const f=M.figs.find(x=>x.vis&&!x.dead);if(f){M.aim.x=f.x-422;M.aim.y=f.y-22-195;if(Math.random()<.25)shoot()}if(curA().cur<=0)doReload()};
+ const endRound=win=>{if(M.rEnd)return;M.rEnd=2.2;M.sc[win?0:1]++;M.rwin=win;gmFeed(M,win?'<b style="font-weight:600">我方</b> 赢下本回合':'<span class=g-gr>敌方 赢下本回合</span>',win)};
+ M.update=dt=>{if(M.rEnd){M.rEnd-=dt;if(M.rEnd<=0){M.rEnd=0;if(M.sc[0]>=WIN||M.sc[1]>=WIN){M.finish(M.sc[0]>=WIN);return}M.dead=0;startRound()}return}
+  M.rt-=dt;if(!M.planted&&M.rt<26){M.planted=true}
+  ['reveal','flash','ult'].forEach(k=>{if(M[k]>0)M[k]=Math.max(0,M[k]-dt)});
+  if(M.reload>0){M.reload-=dt;if(M.reload<=0){const a=curA();const need=a.max-a.cur;const got=Math.min(need,a.res);a.cur+=got;a.res-=got}}
+  // enemy figures peek
+  M.next-=dt;const eAlive=M.ealive.map((v,i)=>v?i:-1).filter(i=>i>=0);
+  if(!M.dead&&M.next<=0&&eAlive.length){M.next=gmR(2,4.5);const e=gmPick(eAlive.filter(i=>!M.figs.some(f=>f.e===i&&!f.dead&&f.vis))||eAlive);if(e!=null){const spots=[[470,150],[300,170],[600,165],[380,140],[540,150],[260,175]];const sp=gmPick(spots);M.figs=M.figs.filter(f=>!f.dead&&f.vis);M.figs.push({e,x:sp[0]+gmR(-20,20),y:sp[1],vis:1,life:gmR(2.2,3.6),hp:100,t:0,shot:gmR(1,1.6)})}}
+  M.figs.forEach(f=>{if(!f.vis||f.dead)return;f.t+=dt;f.life-=dt;if(f.life<=0){f.vis=0;return}if(M.dead||M.flash>0)return;f.shot-=dt;if(f.shot<=0){f.shot=gmR(1.1,1.7);if(Math.random()<.55){let d=gmRI(14,30);const ab=Math.min(M.arm,Math.round(d*.5));M.arm-=ab;d-=ab;M.hp-=d;M.hurt=M.t;if(M.hp<=0){M.hp=0;M.dead=1;M.alive[0]=0;T[0].d++;const kn=EN[f.e];gmFeed(M,`${esc(kn.name)}<span style="font-size:9.5px;color:#999">游隼</span>${gic('scope','s')}<b style="font-weight:600">我</b>`,true)}}}});
+  // teammates duel simulation
+  M.dueling-=dt;if(M.dueling<=0){M.dueling=gmR(2.5,5);const al=M.alive.map((v,i)=>v&&i>0?i:-1).filter(i=>i>=0),ea=M.ealive.map((v,i)=>v?i:-1).filter(i=>i>=0);
+   if(al.length&&ea.length){const a=gmPick(al),e=gmPick(ea);const tm=T[a];if(Math.random()<.5+(M.reveal>0?.15:0)){M.ealive[e]=0;tm.k++;tm.dmg+=gmRI(100,150);if(Math.random()<.5)T[0].a+=M.dead?0:0;gmFeed(M,`<b style="font-weight:600">${esc(tm.name)}</b><span style="font-size:9.5px;color:#999">游隼</span>${gic('scope','s')}<span class=g-gr>${esc(EN[e].name)}</span>`,false);M.figs.forEach(f=>{if(f.e===e){f.dead=1;f.vis=0}})}
+    else{M.alive[a]=0;tm.d++;gmFeed(M,`${esc(EN[e].name)}<span style="font-size:9.5px;color:#999">游隼</span>${gic('skull','s')}<span class=g-gr>${esc(tm.name)}</span>`,false)}}}
+  if(M.dead&&!M.ffd){M.dueling=Math.min(M.dueling,.6)}
+  const ea=M.ealive.filter(Boolean).length,aa=M.alive.filter(Boolean).length;if(ea===0)endRound(true);else if(aa===0)endRound(false);else if(M.rt<=0)endRound(aa>ea||(aa===ea&&!M.planted))};
+ M.draw=()=>{const ox=-M.aim.x*.9,oy=-M.aim.y*.9;let s=`<g transform="translate(${ox.toFixed(1)} ${oy.toFixed(1)})"><path d="M-300 290L230 200L230 70L-300 20" fill="none" stroke="#e2e2e2"/><path d="M1144 290L614 200L614 70L1144 20" fill="none" stroke="#e2e2e2"/><path d="M230 200H614M230 70H614" fill="none" stroke="#eaeaea"/>
+<rect x="340" y="110" width="164" height="90" fill="none" stroke="#d8d8d8"/><path d="M340 110l-60 -40M504 110l60-40M340 200l-60 30M504 200l60 30" stroke="#eee"/>
+<rect x="250" y="160" width="70" height="40" fill="none" stroke="#cfcfcf"/><path d="M250 160l20-14h70l-20 14M320 160l20-14v40l-20 14" fill="none" stroke="#cfcfcf"/><rect x="560" y="168" width="50" height="32" fill="none" stroke="#d6d6d6"/><path d="M-300 390L300 280M1144 390L544 280" stroke="#f0f0f0"/>`;
+  M.figs.forEach(f=>{if(!f.vis||f.dead)return;const pk=Math.min(1,f.t*4);s+=`<g transform="translate(${f.x} ${f.y})" opacity="${pk}"><circle cy="-22" r="9" fill="#fff" stroke="#111" stroke-width="1.2"/><path d="M0 -13v34M-9 21h18M0 21l-8 18M0 21l8 18" stroke="#111" stroke-width="1.2" fill="none"/><path d="M-12 -4l12-4 12 4" fill="none" stroke="#111" stroke-width="1.2"/><path d="M0 -2h40" stroke="#111" stroke-width=".8"/>${M.reveal>0?'<rect x="-16" y="-36" width="32" height="80" fill="none" stroke="#111" stroke-dasharray="2 3"/>':''}${f.hp<100?`<rect x="-14" y="-42" width="28" height="2" fill="#ddd"/><rect x="-14" y="-42" width="${28*f.hp/100}" height="2" fill="#111"/>`:''}</g>`});
+  s+=`</g><path d="M560 390L520 300h-60l-40 90" fill="#fff" stroke="#111" stroke-width="1.2" transform="translate(${M.t-(M.fire||-9)<.08?4:0} ${M.t-(M.fire||-9)<.08?6:0})"/><path d="M500 300v-24h-20v24" fill="none" stroke="#111" stroke-width="1.2"/><path d="M470 330h40" stroke="#111"/>${M.flash>0?'<rect width="844" height="390" fill="#fff" opacity=".0"/>':''}${M.t-(M.hurt||-9)<.25?'<rect x="2" y="2" width="840" height="386" fill="none" stroke="#111" stroke-width="3" opacity=".5"/>':''}`;
+  $('[data-w]',st).innerHTML=s;
+  const sl=(c,alive,k='')=>`<div style="position:relative">${gmo(c,28,alive?k:'',11)}${alive?'':'<svg style="position:absolute;inset:0" width="28" height="28"><path d="M6 22L22 6" stroke="#111"/></svg>'}</div>`;
+  $('[data-top]',st).innerHTML=`<div class="g-row" style="gap:5px">${T.map((t,i)=>sl(t.ch,M.alive[i],i===0?'k':'')).join('')}</div><div style="text-align:center;padding:0 14px"><div class="g-row" style="gap:12px"><span class="g-num" style="font-size:24px;font-weight:300">${M.sc[0]}</span><span class="g-num" style="font-size:15px;border:1px solid #111;border-radius:6px;padding:0 6px">${gmMS(M.rt)}</span><span class="g-num" style="font-size:24px;color:#999">${M.sc[1]}</span></div><div style="font-size:9px;color:#888;margin-top:1px">${M.rEnd?(M.rwin?'回合胜利':'回合失败'):M.planted?'已安放':'进攻中'} · 第 ${M.round} 回合</div></div><div class="g-row" style="gap:5px">${EN.map((e,i)=>sl('敌',M.ealive[i])).join('')}</div>`;
+  const mm=`<svg width="128" height="128" viewBox="0 0 100 100"><rect x="1" y="1" width="98" height="98" rx="6" fill="#fff" stroke="#111"/><path d="M14 14h30v18H60V14h26v30H70v14h16v28H54V70H40v16H14V58h18V40H14z" fill="none" stroke="#bbb"/><text x="22" y="28" font-size="11" font-family="Inter" font-weight="300">A</text><text x="72" y="80" font-size="11" font-family="Inter" font-weight="300">B</text><path d="M44 52l6-10 6 10z" fill="#111" transform="rotate(${(M.aim.x/3).toFixed(0)} 50 48)"/><path d="M50 42v-14" stroke="#111" stroke-width=".7" stroke-dasharray="2 2" transform="rotate(${(M.aim.x/3).toFixed(0)} 50 48)"/>${M.alive.slice(1).map((v,i)=>v?`<circle cx="${[36,58,30,44][i]}" cy="${[60,62,48,72][i]}" r="3" fill="#111"/>`:'').join('')}${M.reveal>0?M.ealive.map((v,i)=>v?`<circle cx="${[76,62,70,80,66][i]}" cy="${[24,34,40,30,20][i]}" r="3" fill="#fff" stroke="#111"/>`:'').join(''):`<circle cx="76" cy="24" r="3" fill="#fff" stroke="#111"/><text x="80" y="40" font-size="7" fill="#999">?</text>`}${M.planted?'<rect x="66" y="70" width="10" height="10" fill="none" stroke="#111" stroke-width="1.2" transform="rotate(45 71 75)"/>':''}</svg>`;
+  $('[data-mm]',st).innerHTML=mm;
+  $('[data-hp]',st).textContent=Math.round(M.hp);$('[data-hpb]',st).style.width=M.hp+'%';$('[data-arm]',st).textContent=Math.round(M.arm);
+  const a=curA();$('[data-am]',st).textContent=M.reload>0?'···':a.cur;$('[data-ar]',st).textContent='/ '+a.res;$('[data-wn]',st).textContent=(M.wpn?pistol:gun)[0]+(M.ult>0?' · 全频':'');$('[data-mo]',st).textContent=gmFmt(Math.max(0,M.money));
+  ['C','Q','E','X'].forEach(k=>{const n=k==='X'?M.orb:M.ab[k];const d=$(`[data-abd="${k}"]`,st);d.innerHTML=k==='X'?Array.from({length:4},(_,i)=>`<span class="g-dot" style="width:4px;height:4px;${i<M.orb?'':'background:#fff;border:1px solid #bbb'}"></span>`).join(''):Array.from({length:n},()=>'<span class="g-dot" style="width:4px;height:4px"></span>').join('');$(`[data-abx="${k}"]`,st).style.opacity=(k==='X'?M.orb>=4:n>0)?1:.4});
+  $('[data-feed]',st).innerHTML=M.feed.map(f=>`<div class="g-row g-kf ${f.mine?'on':''}">${f.html}</div>`).join('');
+  const bub=gmBubble(M);const bb=$('[data-bub]',st);if(bb.dataset.v!==bub){bb.dataset.v=bub;bb.innerHTML=bub?bub+'<div class="g-gr" style="font-size:9.5px">队伍语音 · 点击后生成</div>':'';bb.style.display=bub?'':'none'}
+  const dd=$('[data-dead]',st);dd.style.display=M.dead&&!M.rEnd?'':'none';if(M.dead)dd.textContent='已阵亡 · 观战队友（模拟）';if(M.t>8){const h=$('[data-hint]',st);if(h)h.remove()}};
+ M.finish=win=>{if(M.ended)return;M.ended=true;const rounds=M.sc[0]+M.sc[1]||1;
+  T.forEach(t=>{if(!t.me){t.a=gmRI(1,Math.max(1,t.k));}t.acs=Math.round((t.dmg+t.k*60)/rounds*1.1+t.a*8);t.hsr=t.me?(T[0].shots?Math.round(t.hs/Math.max(1,t.k+t.hs)*100):0):gmRI(10,30)});
+  T[0].hsr=T[0].k?Math.round(T[0].hs/T[0].k*100):0;const mvp=T.slice().sort((a,b)=>b.acs-a.acs)[0];const mode=GMG.fps.modes[M.mode];const ranked=mode[3];const from=g.rank.fps;
+  let d=0;if(ranked){d=win?Math.round(14+Math.min(10,T[0].acs/30)):-Math.round(Math.max(8,18-T[0].acs/30));g.rank.fps=Math.max(0,from+d)}
+  const sorted=T.slice().sort((a,b)=>b.acs-a.acs);
+  gmSaveResult(M,{win,title:win?'胜利':'失败',sub:`${mode[0]} · ${P.map||'盐湖站'} · ${M.sc[0]} : ${M.sc[1]}${M.surrender?' · 投降':''} · 模拟 7 胜`,cols:['玩家','特工','K/D/A','ACS','爆头'],
+   rows:sorted.map(t=>({me:!!t.me,cid:t.cid||null,n:t.name,ch:t.ch,v:[GM_AN[t.ag]||'—',`${t.k}/${t.d}/${t.a}`,String(t.acs),t.hsr+'%']})),
+   mvp:{n:mvp.name,ch:mvp.ch,cid:mvp.cid||null,me:!!mvp.me,line:`${GM_AN[mvp.ag]} · ${mvp.k} 击杀`,score:String(mvp.acs),stats:[[`${mvp.k}/${mvp.d}/${mvp.a}`,'K/D/A'],[mvp.hsr+'%','爆头率']]},
+   rk:{from:gmRank('fps',from).lab,to:gmRank('fps').lab,delta:ranked?(d>0?'+':'')+d:'—',p:gmRank('fps').rr||5},hero:ag,hs:T[0].hsr,me:{k:T[0].k,d:T[0].d,a:T[0].a}})}}
+/* ================= 孤岛余烬 · 百人生存 (模拟) ================= */
+function gmBr(M){const st=M.st;const P=M.pre;const mates=[...M.team.map(id=>({id,c:GMC(id)})),...M.strangers.map(n=>({n}))];const tdm=M.mode===2;
+ const land=GM_PLACES.find(q=>(P.land||'').startsWith(q[0]))||GM_PLACES[1];
+ const T=[{me:1,name:'我',ch:'我',hp:100,k:0,dmg:0,rev:0,alive:1,down:0},...mates.map(m=>({name:m.c?gmNm(m.c):'路人 · '+m.n,short:m.c?gmNm(m.c):m.n,ch:m.c?gmCh(m.c):'路',cid:m.id||null,hp:100,k:0,dmg:0,rev:0,alive:1,down:0}))];
+ const TOT=tdm?8:M.mode===1?64:100;M.left=TOT;M.pos={x:P.drop?P.drop.x:land[1],y:P.drop?P.drop.y:land[2]};M.head=0;M.z={x:gmR(40,60),y:gmR(38,58),r:48,tx:0,ty:0,tr:48,ph:0,next:40};
+ M.inv=[{n:'「长尾」步枪',a:24,m:24,res:144,sc:'4 倍镜',dmg:34,acc:.5},{n:'「黑隼」冲锋枪',a:30,m:30,res:90,sc:'红点',dmg:18,acc:.62},{n:'「短吻」',a:12,m:12,res:999,sc:'手枪',dmg:15,acc:.55}];M.w=0;M.meds=3;M.nades=2;M.post=0;M.scope=0;M.en=null;M.enc=gmR(6,10);M.jump=0;M.reload=0;M.tsc=[0,0];
+ const DUR=tdm?180:250;const ENN=GM_NICK.filter(x=>!M.strangers.includes(x));
+ st.innerHTML=`<svg class="g-fld" width="844" height="390" viewBox="0 0 844 390"><g data-w></g></svg>
+<div class="g-hb" style="left:422px;top:195px;transform:translate(-50%,-50%);pointer-events:none"><svg width="24" height="24"><circle cx="12" cy="12" r="1.5" fill="#111"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="#111" stroke-width="1.2"/></svg></div>
+<div class="g-hb g-row" style="left:50%;top:10px;transform:translateX(-50%);background:rgba(255,255,255,.9);border-bottom:1px solid #111;padding-bottom:3px;width:342px;overflow:hidden" data-comp></div>
+<div class="g-hb" style="left:50%;top:38px;transform:translateX(-50%);font-size:10px;color:#777">▾</div>
+<div class="g-hb" style="right:14px;top:12px;text-align:right"><div data-mm></div><div class="g-row" style="gap:12px;justify-content:flex-end;font-size:11px;margin-top:6px"><span>${tdm?'比分':'存活'} <b class="g-num" style="font-weight:400;font-size:15px" data-left>${TOT}</b></span><span>击败 <b class="g-num" style="font-weight:400;font-size:15px" data-k>0</b></span></div><div style="font-size:10px;color:#888;margin-top:3px" data-zone></div></div>
+<div class="g-hb" style="left:14px;top:16px" data-team></div>
+<div class="g-hb g-bub" style="left:14px;top:150px;width:180px;line-height:1.5" data-bub></div>
+<div class="g-hb" style="right:240px;top:70px;display:flex;flex-direction:column;gap:4px;font-size:10.5px;align-items:flex-end" data-feed></div>
+<div class="g-hb" style="left:40px;bottom:26px"><div class="g-ring l" style="width:110px;height:110px;background:rgba(255,255,255,.6)" data-joy><div class="g-ring" style="width:44px;height:44px;background:#fff" data-knob></div></div></div>
+<div class="g-hb g-row" style="left:50%;bottom:16px;transform:translateX(-50%);gap:6px" data-inv></div>
+<div class="g-hb g-row" style="left:50%;bottom:72px;transform:translateX(-50%);gap:8px"><div class="g-ring g-cnt" style="width:34px;height:34px" data-b="med">${gic('med','s')}<i data-mc></i></div><div class="g-ring g-cnt" style="width:34px;height:34px" data-b="nade">${gic('grenade','s')}<i data-nc></i></div><div class="g-ring" style="width:34px;height:34px" data-b="bag">${gic('bag','s')}</div><div class="g-btn d s" style="height:30px;margin-left:6px" data-b="talk">${gic('chat','s','#fff')}<span data-tl>${gmTalkBtnLabel(M,'说话')}</span></div>${M.team.filter(id=>GMC(id)).length>1?`<div class="g-ring" style="width:30px;height:30px;font-size:9px" data-b="swap">换人</div>`:''}</div>
+<div class="g-hb" style="right:24px;bottom:18px;width:200px;height:170px">
+ <div class="g-ring" style="position:absolute;right:0;bottom:0;width:78px;height:78px;border-width:1.5px" data-b="fire">${gic('bullet','',null,28)}</div>
+ <div class="g-ring" style="position:absolute;right:90px;bottom:0;width:46px;height:46px" data-b="crouch">${gic('crouch','s')}</div>
+ <div class="g-ring" style="position:absolute;right:146px;bottom:4px;width:40px;height:40px" data-b="prone">${gic('prone','s')}</div>
+ <div class="g-ring" style="position:absolute;right:84px;bottom:62px;width:46px;height:46px" data-b="jump">${gic('jump','s')}</div>
+ <div class="g-ring" style="position:absolute;right:14px;bottom:92px;width:46px;height:46px" data-b="scope">${gic('scope','s')}</div></div>
+<div class="g-hb" style="left:14px;bottom:6px" data-b="set"><div class="g-ring" style="width:26px;height:26px">${gic('gear','s')}</div></div>
+<div class="g-hb g-dead" data-dead></div><div class="g-hb" style="right:14px;bottom:4px;font-size:9px;color:#bbb">模拟</div>`;
+ gmJoy(M,$('[data-joy]',st),$('[data-knob]',st));
+ const me=T[0];const feedK=(a,w,b,mine)=>gmFeed(M,`${a} 用 ${w} ${b}`,mine);
+ const shoot=()=>{if(me.dead||me.down)return;if(M.reload>0)return;const W=M.inv[M.w];if(W.a<=0){M.reload=1.8;return}W.a--;M.fire=M.t;const e=M.en;if(!e)return;const d=e.dist;let p=W.acc*(M.scope&&M.w===0?1.25:1)*(d>200&&M.w===2?.4:1)-(d>260?.15:0);if(Math.random()<p){const dmg=W.dmg*(Math.random()<.18?2:1);e.hp-=dmg;me.dmg+=Math.min(e.hp+dmg,dmg);if(e.hp<=0){M.en=null;me.k++;M.left=Math.max(tdm?0:1,M.left-(tdm?0:1));if(tdm)M.tsc[0]++;feedK('<b style="font-weight:600">我</b>',W.n.match(/「(.*)」/)[1],'击倒了 '+esc(e.name),true);M.enc=gmR(7,13);if(Math.random()<.4)M.inv[0].res+=30}}};
+ gmBtns(M,{fire:shoot,crouch:()=>{M.post=M.post===1?0:1},prone:()=>{M.post=M.post===2?0:2},jump:()=>{if(M.jump<=0)M.jump=.6;M.post=0},scope:()=>{M.scope=M.scope?0:1},
+  med:()=>{if(M.meds<=0){toast('没有医疗包了');return}if(me.hp>=100){toast('生命是满的',800);return}M.meds--;M.healing=2.5},nade:()=>{if(M.nades<=0){toast('没有手雷了');return}M.nades--;if(M.en&&M.en.dist<240){M.en.hp-=70;if(M.en.hp<=0){const n=M.en.name;M.en=null;me.k++;if(tdm)M.tsc[0]++;else M.left=Math.max(1,M.left-1);feedK('<b style="font-weight:600">我</b>','手雷','击倒了 '+esc(n),true);M.enc=gmR(7,12)}}else toast('手雷没炸到人',800)},
+  bag:()=>{M.paused=true;actions([{t:`医疗包 × ${M.meds}`,fn:()=>{}},{t:`手雷 × ${M.nades}`,fn:()=>{}},...M.inv.map((w,i)=>({t:`${w.n} · ${w.a}/${w.res>900?'∞':w.res} · ${w.sc}${i===M.w?' · 当前':''}`,fn:()=>{M.w=i}}))],'背包');const o=sheets[sheets.length-1];if(o)o.onclose=()=>{M.paused=false}},
+  set:()=>gmPause(M),swap:()=>gmHudSpk(M),talk:()=>gmHudTalk(M,()=>`《孤岛余烬》${tdm?'团队竞技':'百人生存'}，对局 ${gmMS(M.t)}，${tdm?`比分 ${M.tsc[0]}:${M.tsc[1]}`:`剩余 ${M.left} 人`}，${S.me.name} 击败 ${me.k}，生命 ${Math.round(me.hp)}。${M.en?`附近有敌人 ${M.en.name}，距离 ${Math.round(M.en.dist)} 米。`:''}${T.find(t=>t.cid===M.spk&&t.down)?'你自己倒地了。':''}`)});
+ M.relabel=()=>{const t=$('[data-tl]',st);if(t)t.innerHTML=gmTalkBtnLabel(M,'说话')};M.onTalk=()=>{};
+ $('[data-bub]',st).onclick=()=>{if(M.bub)gmTalkSheet(M.bub.key,M.bub.cid,()=>({ctx:`《孤岛余烬》对局中，剩余 ${M.left} 人`,game:'br',lab:'对局中'}))};
+ const invR=()=>{$('[data-inv]',st).innerHTML=M.inv.map((w,i)=>`<div class="g-box" data-w="${i}" style="width:${[120,110,70][i]}px;height:46px;padding:5px 8px;${i===M.w?'border-width:1.5px':'border-color:#ddd'}"><div style="font-size:10px">${w.n}</div><div class="g-row" style="justify-content:space-between;font-size:9px;color:#888;margin-top:5px"><span>${i===2?'手枪':`${w.a} / ${w.res}`}</span><span>${i===2?'':w.sc}</span></div></div>`).join('');$$('[data-w]',st).forEach(b=>{b.style.touchAction='none';b.onpointerdown=e=>{e.stopPropagation();M.w=+b.dataset.w;invR()}})};invR();M.invR=invR;
+ M.autoFn=()=>{const dx=M.z.x-M.pos.x,dy=M.z.y-M.pos.y,d=Math.hypot(dx,dy);M.joy=d>M.z.r*.5?{x:dx/d,y:dy/d}:{x:0,y:0};if(M.en&&Math.random()<.4)shoot();if(me.hp<50&&M.meds&&!M.healing){M.meds--;M.healing=2.5}};
+ M.update=dt=>{const W=M.inv[M.w];if(M.reload>0){M.reload-=dt;if(M.reload<=0){const n=Math.min(W.m-W.a,W.res);W.a+=n;if(W.res<900)W.res-=n;invR()}}
+  if(M.jump>0)M.jump-=dt;if(M.healing>0){M.healing-=dt;me.hp=Math.min(100,me.hp+16*dt)}
+  // zone
+  if(!tdm){M.z.next-=dt;if(M.z.next<=0&&M.z.ph<4){M.z.ph++;M.z.tr=[48,30,18,9,3][M.z.ph];M.z.tx=M.z.x+gmR(-1,1)*(M.z.r-M.z.tr)*.5;M.z.ty=M.z.y+gmR(-1,1)*(M.z.r-M.z.tr)*.5;M.z.next=[40,48,48,46,99][M.z.ph]}
+   const k=Math.min(1,dt*.08);M.z.r+=(M.z.tr-M.z.r)*k;M.z.x+=((M.z.tx||M.z.x)-M.z.x)*k;M.z.y+=((M.z.ty||M.z.y)-M.z.y)*k}
+  // move
+  if(!me.dead&&!me.down){const sp=(M.post===2?2:M.post===1?4:7)*dt;if(Math.hypot(M.joy.x,M.joy.y)>.05){M.pos.x=gmClamp(M.pos.x+M.joy.x*sp,6,94);M.pos.y=gmClamp(M.pos.y+M.joy.y*sp,6,94);M.head=(Math.atan2(M.joy.x,-M.joy.y)*180/Math.PI+360)%360}
+   if(!tdm&&Math.hypot(M.pos.x-M.z.x,M.pos.y-M.z.y)>M.z.r){me.hp-=(2+M.z.ph*1.5)*dt;M.hurt=M.t}}
+  // encounters
+  if(!me.dead&&!me.down){if(!M.en){M.enc-=dt;if(M.enc<=0&&(tdm||M.left>T.filter(t=>t.alive).length))M.en={name:gmPick(ENN),hp:100,x:gmR(180,680),dist:gmR(120,320),cd:gmR(1,2),dir:Math.random()<.5?-1:1}}
+   else{const e=M.en;e.x+=e.dir*40*dt;if(e.x<140||e.x>720)e.dir*=-1;e.dist=Math.max(40,e.dist-12*dt);e.cd-=dt;if(e.cd<=0){e.cd=gmR(.8,1.5);const hitp=.42*(M.post===2?.45:M.post===1?.7:1)*(M.jump>0?.6:1);if(Math.random()<hitp){me.hp-=gmRI(8,18);M.hurt=M.t}}}}
+  if(me.hp<=0&&!me.dead){me.hp=0;const alive=T.filter((t,i)=>i>0&&t.alive&&!t.down);if(alive.length&&!tdm&&!me.down){me.down=1;me.dt=12;gmFeed(M,`<b style="font-weight:600">我</b> 倒地了`,true);M.en=null}else if(tdm){me.dead=1;M.respawn=5;M.tsc[1]++;M.en=null}else{me.dead=1;me.alive=0;M.deathAt=M.left}}
+  if(me.down){me.dt-=dt;const res=T.filter((t,i)=>i>0&&t.alive&&!t.down);if(res.length&&me.dt<8.5){me.down=0;me.hp=30;const r=gmPick(res);r.rev++;gmFeed(M,`${esc(r.short)} 救起了 我`,false)}else if(me.dt<=0||!res.length){me.down=0;me.dead=1;me.alive=0;M.deathAt=M.left}}
+  if(tdm&&me.dead){M.respawn-=dt;if(M.respawn<=0){me.dead=0;me.hp=100}}
+  // world sim: other eliminations and teammates
+  if(!tdm){const exp=TOT-Math.floor((TOT-2)*Math.pow(Math.min(1,M.t/DUR),1.1));if(M.left>exp&&Math.random()<dt*2){M.left--;if(Math.random()<.3)gmFeed(M,`<span class=g-gr>${esc(gmPick(ENN))} 淘汰了 ${esc(gmPick(ENN))}</span>`,false)}}
+  else{if(Math.random()<dt*.22){if(Math.random()<.5){M.tsc[0]++;const t=gmPick(T.slice(1));t.k++;t.dmg+=gmRI(80,140);gmFeed(M,`${esc(t.short)} 击败了 ${esc(gmPick(ENN))}`,false)}else M.tsc[1]++}}
+  T.forEach((t,i)=>{if(i===0||!t.alive)return;if(t.down){t.dt-=dt;if(t.dt<=0){t.down=0;t.alive=0;gmFeed(M,`<span class=g-gr>${esc(t.short)} 被淘汰</span>`,false)}return}
+   if(!tdm&&Math.random()<dt*.05){t.hp-=gmRI(15,45);if(t.hp<=0){t.hp=0;t.down=1;t.dt=10;gmFeed(M,`<span class=g-gr>${esc(t.short)} 倒地了</span>`,false)}}
+   if(!tdm&&Math.random()<dt*.04){t.k++;t.dmg+=gmRI(90,160);M.left=Math.max(1,M.left-1);gmFeed(M,`${esc(t.short)} 用 黑隼 击倒了 ${esc(gmPick(ENN))}`,false)}
+   if(t.hp<100&&!t.down)t.hp=Math.min(100,t.hp+3*dt)});
+  T.forEach((t,i)=>{if(i>0&&t.down&&!me.dead&&!me.down&&Math.random()<dt*.15){t.down=0;t.hp=30;me.rev++;gmFeed(M,`<b style="font-weight:600">我</b> 救起了 ${esc(t.short)}`,true)}});
+  const teamAlive=T.some(t=>t.alive&&!(t===me&&me.dead));
+  if(tdm){if(M.tsc[0]>=40||M.tsc[1]>=40||M.t>=DUR)M.finish(M.tsc[0]>=M.tsc[1])}
+  else{const others=M.left-T.filter(t=>t.alive).length;if(teamAlive&&others<=0){M.place=1;M.finish(true)}else if(!teamAlive){M.place=Math.max(2,M.left-(me.dead?0:0));M.finish(false)}else if(me.dead&&!M.spectate){M.spectate=1;M.sdt=4}else if(M.spectate){M.sdt-=dt;if(M.sdt<=0){const surv=Math.random()<.18?1:Math.max(2,Math.round(M.left*gmR(.15,.6)));M.place=surv;M.finish(surv===1)}}else if(M.t>=DUR+40){M.place=Math.max(1,M.left>4?gmRI(2,5):1);M.finish(M.place===1)}}};
+ M.draw=()=>{const sh=M.post===2?28:M.post===1?14:0;const jy=M.jump>0?-Math.sin((.6-M.jump)/.6*Math.PI)*18:0;const zoom=M.scope?1.25:1;
+  let s=`<g transform="translate(422 ${195+sh+jy}) scale(${zoom}) translate(-422 -195)"><path d="M0 230Q200 200 420 214T844 200" fill="none" stroke="#e0e0e0"/><path d="M0 230L120 150L210 200L330 120L460 208" fill="none" stroke="#d6d6d6" transform="translate(${(-M.head*1.2)%200} 0)"/><path d="M500 210L600 140L700 180L844 120" fill="none" stroke="#e2e2e2"/>
+<g fill="none" stroke="#bbb"><rect x="560" y="170" width="70" height="44"/><path d="M552 172l43-28 43 28"/><rect x="588" y="190" width="14" height="24"/></g><g fill="none" stroke="#d0d0d0"><path d="M150 240v-30M140 222l10-14 10 14M144 232l6-8 6 8"/><path d="M700 236v-24M692 222l8-12 8 12"/></g><path d="M0 300Q420 270 844 310" fill="none" stroke="#f0f0f0"/>`;
+  if(M.en){const e=M.en;const sc=gmClamp(260/e.dist,.5,1.8);s+=`<g transform="translate(${e.x} ${210-12*sc}) scale(${sc})"><circle r="6" fill="#fff" stroke="#111"/><path d="M0 6v14M-6 30l6-10 6 10M-7 12l7-2 7 2" fill="none" stroke="#111"/><rect x="-12" y="-14" width="24" height="2" fill="#ddd"/><rect x="-12" y="-14" width="${24*Math.max(0,e.hp)/100}" height="2" fill="#111"/></g><text x="${e.x}" y="${236}" font-size="9" text-anchor="middle" fill="#999">${Math.round(e.dist)}m</text>`}
+  s+=`</g><g transform="translate(${M.t-(M.fire||-9)<.08?3:0} ${M.t-(M.fire||-9)<.08?4:0})"><path d="M470 360l60-80h70l16 18" fill="#fff" stroke="#111" stroke-width="1.2"/><path d="M530 280l10-14h40l-10 14" fill="none" stroke="#111"/></g>${M.t-(M.hurt||-9)<.25?'<rect x="2" y="2" width="840" height="386" fill="none" stroke="#111" stroke-width="3" opacity=".45"/>':''}`;
+  $('[data-w]',st).innerHTML=s;
+  const marks=[[240,'西南'],[255,''],[270,'西'],[285,'285'],[300,'300'],[315,'西北'],[330,'330'],[345,'345'],[0,'N'],[15,'15'],[30,'30'],[45,'东北'],[60,'60'],[75,'75'],[90,'东'],[105,'105'],[120,'120'],[135,'东南'],[150,'150'],[165,'165'],[180,'南'],[195,'195'],[210,'210'],[225,'西南']];
+  const off=d=>{let x=((d-M.head+540)%360)-180;return x};
+  $('[data-comp]',st).innerHTML=`<div style="position:relative;width:342px;height:18px">${marks.map(([d,t])=>{const x=off(d)*2.53+171;if(x<-20||x>362)return '';return `<span style="position:absolute;left:${x}px;transform:translateX(-50%);font-size:${/\d/.test(t)?9.5:12}px;${t==='N'?'font-weight:600':'color:#888'}">${t||'·'}</span>`}).join('')}</div>`;
+  const rx=v=>v,mmz=`<svg width="112" height="112" viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="#fff" stroke="#111"/><path d="M18 34Q14 18 36 14T78 22Q92 40 84 64T50 88Q22 84 16 62z" fill="none" stroke="#ccc" stroke-width=".8"/>${tdm?'':`<circle cx="${M.z.x}" cy="${M.z.y}" r="${M.z.r}" fill="none" stroke="#111" stroke-width=".9"/>${M.z.ph<4?`<circle cx="${M.z.tx||M.z.x}" cy="${M.z.ty||M.z.y}" r="${M.z.tr}" fill="none" stroke="#111" stroke-width=".8" stroke-dasharray="2 2"/>`:''}`}<path d="M${M.pos.x} ${M.pos.y}l${(Math.sin(M.head*Math.PI/180)*6).toFixed(1)} ${(-Math.cos(M.head*Math.PI/180)*6).toFixed(1)}" stroke="#111" stroke-width="1"/><circle cx="${M.pos.x}" cy="${M.pos.y}" r="2.6" fill="#111"/>${T.slice(1).filter(t=>t.alive).map((t,i)=>`<circle cx="${M.pos.x+[4,-4,2][i%3]}" cy="${M.pos.y+[4,-3,-5][i%3]}" r="2" fill="#fff" stroke="#111"/>`).join('')}</svg>`;
+  $('[data-mm]',st).innerHTML=mmz;$('[data-left]',st).textContent=tdm?`${M.tsc[0]}:${M.tsc[1]}`:M.left;$('[data-k]',st).textContent=me.k;
+  const dz=tdm?'':Math.max(0,Math.hypot(M.pos.x-M.z.x,M.pos.y-M.z.y)-M.z.r);$('[data-zone]',st).textContent=tdm?`先到 40 击败 · ${gmMS(DUR-M.t)}`:`安全区缩小 ${gmMS(M.z.next)} · ${dz>0?'距离 '+Math.round(dz*80)+'m':'在安全区内'}`;
+  $('[data-team]',st).innerHTML=T.map(t=>`<div class="g-row" style="gap:7px;margin-bottom:6px">${gmo(t.ch,24,t.me?'k':'',10)}<div><div style="font-size:10px">${esc(t.me?'我':t.short)}</div><div class="g-bar" style="width:74px;margin-top:2px"><i style="width:${t.alive&&!(t.me&&me.dead)?Math.max(2,t.hp):0}%"></i></div></div>${t.down?'<span style="font-size:9px;color:#999;margin-left:2px">倒地</span>':!t.alive||(t.me&&me.dead)?'<span style="font-size:9px;color:#999;margin-left:2px">淘汰</span>':''}</div>`).join('');
+  $('[data-feed]',st).innerHTML=M.feed.slice(0,2).map((f,i)=>`<div style="background:rgba(255,255,255,.9);padding:2px 8px;border-radius:6px;${i===0&&f.mine?'border:1px solid #111':'color:#888'}">${f.html}</div>`).join('');
+  $('[data-mc]',st).textContent=M.meds;$('[data-nc]',st).textContent=M.nades;
+  ['crouch','prone','scope'].forEach((k,i)=>$(`[data-b="${k}"]`,st).classList.toggle('on',k==='scope'?!!M.scope:M.post===i+1));
+  const bub=gmBubble(M);const bb=$('[data-bub]',st);if(bb.dataset.v!==bub){bb.dataset.v=bub;bb.innerHTML=bub?bub+'<div class="g-gr" style="font-size:9.5px">点击「让 TA 说话」后生成</div>':'';bb.style.display=bub?'':'none'}
+  const dd=$('[data-dead]',st);const show=me.dead||me.down;dd.style.display=show?'':'none';if(show)dd.textContent=me.down?`倒地 · 等待队友救援 ${Math.ceil(me.dt)}`:tdm?`复活 ${Math.ceil(M.respawn)}`:'已淘汰 · 观战队友（模拟）';
+  if(M.t%1<.05)invR()};
+ M.finish=win=>{if(M.ended)return;M.ended=true;const place=tdm?(win?1:2):(M.place||1);
+  T.forEach(t=>{t.surv=t.alive&&!(t.me&&me.dead)?gmMS(M.t):gmMS(M.t*gmR(.55,.95))});me.surv=me.dead?gmMS(M.t-(M.spectate?4:0)):gmMS(M.t);
+  const rate=t=>+(t.k*1.4+t.dmg/200+t.rev*.8+(place<=10?2:0)+(t.me&&!me.dead?2:0)).toFixed(1);T.forEach(t=>t.r=Math.max(1.2,Math.min(16,rate(t))));const mvp=T.slice().sort((a,b)=>b.r-a.r)[0];
+  const mode=GMG.br.modes[M.mode];const from=GS().rank.br;let d=0;if(mode[3]){d=Math.round((tdm?0:Math.max(-40,60-place*3))+me.k*12+(place===1?40:0));GS().rank.br=Math.max(0,from+d)}
+  gmSaveResult(M,{win:place===1,title:tdm?(win?'胜利':'失败'):`第 ${place} 名`,sub:`${mode[0]} · ${tdm?'4v4':'四排'} · ${tdm?`${M.tsc[0]} : ${M.tsc[1]}`:TOT+' 人 · 存活 '+me.surv}${M.surrender?' · 放弃':''}`,cols:['队员','击败','伤害','救援','存活'],
+   rows:T.map(t=>({me:!!t.me,cid:t.cid||null,n:t.name,ch:t.ch,v:[String(t.k),gmFmt(Math.round(t.dmg)),String(t.rev),t.surv]})),
+   mvp:{n:mvp.name,ch:mvp.ch,cid:mvp.cid||null,me:!!mvp.me,line:`${mvp.k} 次击败 · 救援 ${mvp.rev} 次`,score:mvp.r.toFixed(1),stats:[[String(mvp.k),'击败'],[gmFmt(Math.round(mvp.dmg)),'伤害']]},
+   rk:{from:gmRank('br',from).lab.replace(' 分',''),to:gmRank('br').lab.replace(' 分',''),delta:mode[3]?(d>0?'+':'')+d:'—',p:gmRank('br').p},place,me:{k:me.k}})}}
+/* ================= 软糖乐园 · 派对闯关 (模拟) ================= */
+const GM_LV=['风车厨房','蹦床花园','旋转茶杯','糖果山顶'];
+function gmParty(M){const st=M.st;const g=GS();const mates=[...M.team.map(id=>({id,c:GMC(id)})),...M.strangers.map(n=>({n}))];const brawl=M.mode===1;const custom=M.mode===2;
+ const NAMES=gmNicks(31,M.strangers);const Q=brawl?[32]:[24,12,6,1];const LV=custom?['自制 · '+gmPick(['跳跳桥','果冻迷宫','滚筒长廊']),'自制 · '+gmPick(['弹簧坡','旋风塔','蛋糕阶梯']),'自制 · '+gmPick(['钟摆桥','软糖谷']),'糖果山顶']:brawl?['糖果争夺']:GM_LV;
+ const ME={me:1,name:'我',x:60,y:0,vy:0,vx:0,ground:true,dive:0,stun:0,fin:0,res:[],o:g.outfit};
+ const players=[ME,...mates.map(m=>({name:m.c?gmNm(m.c):'路人 · '+m.n,short:m.c?gmNm(m.c):m.n,ch:m.c?gmCh(m.c):'',cid:m.id||null,res:[],sp:gmR(.85,1.15)})),...NAMES.slice(0,31-mates.length).map(n=>({name:'路人 · '+n,short:n,bot:1,res:[],sp:gmR(.7,1.2)}))];
+ const LEN=2400,RT=brawl?90:55;M.r=0;M.cands=0;
+ const ground=x=>{const L=[[0,330],[200,330],[240,290],[400,290],[430,320],[590,320],[650,260],[1000,260],[1040,300],[1300,300],[1340,250],[1700,250],[1740,290],[2100,290],[2140,240],[2600,240]];for(let i=0;i<L.length-1;i++){const[a,b]=[L[i],L[i+1]];if(x>=a[0]&&x<=b[0])return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return 240};
+ M.ground=ground;
+ const startR=()=>{M.r++;M.rt=RT;M.qual=[];M.out=false;ME.x=60;ME.y=ground(60)-1;ME.vy=0;ME.fin=0;ME.stun=0;players.forEach(p=>{if(!p.me){p.x=gmR(20,90);p.fin=0}});
+  M.bars=[{px:330,py:ground(330)-128,len:110,ang:0,sp:1.7},{px:820,py:ground(820)-128,len:120,ang:1,sp:-1.4},{px:1500,py:ground(1500)-128,len:130,ang:2,sp:2}].slice(0,M.r>=3?3:2+(M.r>1?1:0));M.blocks=[{x:540,y:230,dir:1},{x:1180,y:200,dir:-1},{x:1900,y:190,dir:1}];
+  M.candies=brawl?Array.from({length:22},()=>({x:gmR(150,2300),got:0})):[];M.tc=[0,0,0,0];M.crown=M.r===4||(custom&&M.r===4)};
+ const active=()=>players.filter(p=>!p.outR);
+ startR();
+ st.innerHTML=`<svg class="g-fld" width="844" height="390" viewBox="0 0 844 390"><g data-w></g></svg><div data-blobs></div>
+<div class="g-hb" style="left:14px;top:12px;background:rgba(255,255,255,.92);border:1px solid #111;border-radius:12px;padding:7px 12px;min-width:210px"><div class="g-cap" style="color:#111" data-rn></div><div class="g-ns" style="font-size:15px;margin-top:2px" data-ln></div><div style="margin-top:6px" data-prog></div></div>
+<div class="g-hb" style="left:50%;top:12px;transform:translateX(-50%);text-align:center"><div class="g-row" style="gap:10px;background:rgba(255,255,255,.92);border:1px solid #111;border-radius:12px;padding:4px 14px"><span style="font-size:11px" data-ql>已晋级</span><span class="g-num" style="font-size:22px" data-q></span><span style="width:1px;height:18px;background:#ddd"></span><span class="g-num" style="font-size:15px" data-tm></span></div></div>
+<div class="g-hb" style="right:14px;top:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-size:10.5px" data-feed></div>
+<div class="g-hb g-bub" style="left:228px;top:150px" data-bub></div>
+<div class="g-hb" style="left:40px;bottom:26px"><div class="g-ring l" style="width:104px;height:104px;background:rgba(255,255,255,.6)" data-joy><div class="g-ring" style="width:42px;height:42px;background:#fff" data-knob></div></div></div>
+<div class="g-hb g-row" style="left:170px;bottom:24px;gap:6px"><div class="g-btn d s" style="height:30px" data-b="talk">${gic('chat','s','#fff')}<span data-tl>${gmTalkBtnLabel(M,'说话')}</span></div>${M.team.filter(id=>GMC(id)).length>1?`<div class="g-ring" style="width:30px;height:30px;font-size:9px" data-b="swap">换人</div>`:''}</div>
+<div class="g-hb g-row" style="left:${M.team.filter(id=>GMC(id)).length>1?336:300}px;bottom:22px;gap:8px"><div class="g-ring" style="width:34px;height:34px" data-b="emo">${gic('smile','s')}</div><div class="g-ring" style="width:34px;height:34px" data-b="wv">${gic('wave','s')}</div></div>
+<div class="g-hb" style="right:24px;bottom:18px;width:200px;height:150px">
+ <div class="g-ring" style="position:absolute;right:0;bottom:0;width:76px;height:76px;border-width:1.5px;flex-direction:column" data-b="jump">${gic('jump')}<span style="font-size:9px">跳跃</span></div>
+ <div class="g-ring" style="position:absolute;right:88px;bottom:0;width:56px;height:56px;flex-direction:column" data-b="dive">${gic('dive','s')}<span style="font-size:9px">飞扑</span></div>
+ <div class="g-ring" style="position:absolute;right:22px;bottom:86px;width:56px;height:56px;flex-direction:column" data-b="grab">${gic('hand','s')}<span style="font-size:9px">抓取</span></div></div>
+<div class="g-hb" style="left:14px;bottom:6px" data-b="set"><div class="g-ring" style="width:26px;height:26px">${gic('gear','s')}</div></div>
+<div class="g-hb g-dead" data-dead></div><div class="g-hb" style="right:14px;bottom:4px;font-size:9px;color:#bbb">模拟</div>`;
+ gmJoy(M,$('[data-joy]',st),$('[data-knob]',st));
+ const near=()=>{let b=null,bd=60;players.forEach(p=>{if(p.me||p.outR||p.fin)return;const d=Math.abs(p.x-ME.x);if(d<bd){bd=d;b=p}});return b};
+ gmBtns(M,{jump:()=>{if(ME.ground&&!ME.stun&&!M.out){ME.vy=-430;ME.ground=false}},dive:()=>{if(!ME.stun&&!M.out&&ME.dive<=0){ME.dive=.45;ME.vx=320*(M.joy.x<-.2?-1:1);if(ME.ground){ME.vy=-160;ME.ground=false}}},
+  grab:()=>{const p=near();if(!p){toast('附近没有人',700);return}p.slow=1.6;gmFeed(M,`<b style="font-weight:600">我</b> 抓住了 ${esc(p.short)}`,true)},emo:()=>{M.emo={t:M.t,k:'smile'}},wv:()=>{M.emo={t:M.t,k:'wave'}},set:()=>gmPause(M),swap:()=>gmHudSpk(M),
+  talk:()=>gmHudTalk(M,()=>`《软糖乐园》第 ${M.r} 轮「${LV[M.r-1]}」，已晋级 ${M.qual.length}/${Q[M.r-1]}，剩 ${Math.ceil(M.rt)} 秒。${S.me.name} ${ME.fin?'已经晋级':M.out?'被淘汰了':'还在冲'}。${M.feed[0]?'刚刚：'+M.feed[0].html.replace(/<[^>]+>/g,''):''}你也在这一关里。`)});
+ M.relabel=()=>{const t=$('[data-tl]',st);if(t)t.innerHTML=gmTalkBtnLabel(M,'说话')};M.onTalk=()=>{};
+ $('[data-bub]',st).onclick=()=>{if(M.bub)gmTalkSheet(M.bub.key,M.bub.cid,()=>({ctx:`《软糖乐园》第 ${M.r} 轮`,game:'party',lab:'对局中'}))};
+ M.autoFn=()=>{M.joy={x:1,y:0};const near=M.bars.some(b=>Math.abs(b.px-ME.x)<b.len+30)||M.blocks.some(b=>b.x-ME.x>0&&b.x-ME.x<60)||ground(ME.x+30)<ground(ME.x)-5;if(near&&ME.ground){ME.vy=-430;ME.ground=false}};
+ const qualify=p=>{if(p.fin)return;p.fin=1;M.qual.push(p);p.res[M.r-1]=M.qual.length;if(p.me)gmFeed(M,`<b style="font-weight:600">我</b> 晋级 · 第 ${M.qual.length} 名`,true);else if(p.cid)gmFeed(M,`<b style="font-weight:600">${esc(p.short)}</b> 晋级 · 第 ${M.qual.length} 名`,true)};
+ const endR=()=>{active().forEach(p=>{if(!p.fin){p.outR=M.r;p.res[M.r-1]='淘汰'}});if(ME.outR||M.r>=Q.length){M.finish(!ME.outR&&(brawl?M.bwin:ME.res[M.r-1]===1));return}M.between=2.5;gmFeed(M,`第 ${M.r} 轮结束 · ${M.qual.length} 人晋级`,false)};
+ M.update=dt=>{if(M.between){M.between-=dt;if(M.between<=0){M.between=0;startR()}return}
+  M.rt-=dt;M.bars.forEach(b=>b.ang+=b.sp*dt);M.blocks.forEach(b=>{b.y+=b.dir*50*dt;if(b.y<170||b.y>250)b.dir*=-1});
+  if(!ME.fin&&!M.out){if(ME.stun>0)ME.stun-=dt;const slow=ME.slow>0?(ME.slow-=dt,.4):1;let vx=ME.dive>0?ME.vx:(ME.stun>0?0:M.joy.x*170*slow);if(ME.dive>0)ME.dive-=dt;ME.x=gmClamp(ME.x+vx*dt,20,LEN+60);ME.vy+=1100*dt;ME.y+=ME.vy*dt;const gy=ground(ME.x);if(ME.y>=gy){ME.y=gy;ME.vy=0;ME.ground=true}
+   M.bars.forEach(b=>{const ex=b.px+Math.cos(b.ang)*b.len,ey=b.py+Math.sin(b.ang)*b.len*.35+60;const sx=b.px-Math.cos(b.ang)*b.len,sy=b.py-Math.sin(b.ang)*b.len*.35+60;const t=gmClamp(((ME.x-sx)*(ex-sx)+(ME.y-20-sy)*(ey-sy))/((ex-sx)**2+(ey-sy)**2),0,1);const d=Math.hypot(sx+(ex-sx)*t-ME.x,sy+(ey-sy)*t-(ME.y-20));if(d<16&&ME.stun<=0&&ground(ME.x)-ME.y<18){ME.stun=.7;ME.x=Math.max(20,ME.x-50);ME.vy=-200;ME.ground=false;gmFeed(M,'<b style="font-weight:600">我</b> 被风车扫下去了',true)}});
+   M.blocks.forEach(b=>{if(Math.abs(ME.x-b.x)<22&&ME.y>b.y-6&&ME.y-40<b.y+40&&ME.stun<=0&&ME.vy>=0&&ME.ground){ME.stun=.6;ME.x-=50}});
+   if(Math.random()<dt*.05&&!ME.stun){const p=gmPick(players.filter(x=>!x.me&&!x.outR&&!x.fin&&Math.abs(x.x-ME.x)<120));if(p){ME.slow=1;gmFeed(M,`<span class=g-gr>${esc(p.name)} 抓住了 我</span>`,true)}}
+   if(brawl){M.candies.forEach(c=>{if(!c.got&&Math.abs(c.x-ME.x)<18&&ME.y>ground(c.x)-50){c.got=1;M.cands++;M.tc[0]++}})}
+   else if(ME.x>=LEN-110)qualify(ME)}
+  players.forEach(p=>{if(p.me||p.outR||p.fin)return;if(p.slow>0)p.slow-=dt;p.x+=(p.sp*gmR(40,95)*(p.slow>0?.3:1)+(Math.random()<.01?-80:0))*dt;if(Math.random()<dt*.04&&p.bot&&Math.abs(p.x-ME.x)>300)gmFeed(M,`<span class=g-gr>${esc(p.name)} 被风车扫下去了</span>`,false),p.x-=70;
+   if(brawl){if(Math.random()<dt*.25)M.tc[1+gmHash(p.name)%3]+=0.12}else if(p.x>=LEN-110)qualify(p)});
+  if(brawl){if(M.rt<=0){const mine=M.tc[0]+players.filter(p=>p.cid&&!p.me).length*gmR(2,4);M.tc[0]=Math.round(mine);for(let i=1;i<4;i++)M.tc[i]=Math.round(M.tc[i]);M.bwin=M.tc[0]>=Math.max(M.tc[1],M.tc[2],M.tc[3]);players.forEach(p=>{p.res[0]=p.me||p.cid?(M.bwin?'第 1 队':'未夺冠'):'—'});M.finish(M.bwin)}return}
+  if(M.qual.length>=Q[M.r-1]||M.rt<=0){if(!ME.fin)M.out=true;endR()}};
+ M.draw=()=>{const cam=gmClamp(ME.x-380,0,LEN+60-844);let s='';const pts=[];for(let x=0;x<=LEN+200;x+=20)pts.push(`${x-cam},${ground(x)}`);s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#111" stroke-width="1.3"/>`;
+  [200,240,400,590,1000,1300,1700,2100].forEach(x=>{if(x-cam>-10&&x-cam<860)s+=`<path d="M${x-cam} ${ground(x)}v${400-ground(x)}" stroke="#eee"/>`});
+  M.bars.forEach(b=>{const x=b.px-cam;if(x<-150||x>1000)return;const dx=Math.cos(b.ang)*b.len,dy=Math.sin(b.ang)*b.len*.35;s+=`<g><circle cx="${x}" cy="${b.py+60}" r="6" fill="none" stroke="#111"/><path d="M${x-dx} ${b.py+60-dy}L${x+dx} ${b.py+60+dy}" stroke="#111" stroke-width="5" stroke-linecap="round"/><path d="M${x} ${b.py+66}V${ground(b.px)}" stroke="#111"/></g>`});
+  M.blocks.forEach(b=>{const x=b.x-cam;if(x<-60||x>900)return;s+=`<rect x="${x-20}" y="${b.y}" width="40" height="40" rx="8" fill="#fff" stroke="#111" stroke-width="1.2"/>`});
+  if(!brawl){const fx=LEN-110-cam;s+=`<path d="M${fx} ${ground(LEN-110)}v-80h60v80" fill="none" stroke="#111" stroke-width="1.3"/><path d="M${fx} ${ground(LEN-110)-80}l30-20 30 20" fill="none" stroke="#111"/><text x="${fx+30}" y="${ground(LEN-110)-35}" font-size="11" font-family="NS" text-anchor="middle">${M.crown?'王冠':'终点'}</text>${M.crown?`<path d="M${fx+18} ${ground(LEN-110)-58}l4-8 8 6 8-6 4 8z" fill="none" stroke="#111"/>`:''}`}
+  M.candies.forEach(c=>{if(c.got)return;const x=c.x-cam;if(x<-10||x>860)return;s+=`<circle cx="${x}" cy="${ground(c.x)-30}" r="6" fill="#fff" stroke="#111"/><circle cx="${x}" cy="${ground(c.x)-30}" r="2" fill="#111"/>`});
+  if(g.outfit.trail&&!ME.ground)s+=`<g fill="#bbb"><circle cx="${ME.x-cam-30}" cy="${ME.y-20}" r="3"/><circle cx="${ME.x-cam-44}" cy="${ME.y-16}" r="2"/></g>`;
+  $('[data-w]',st).innerHTML=s;
+  const lab=(t)=>`<div style="font-size:9px;background:#fff;border:1px solid #111;border-radius:4px;padding:0 4px;margin-bottom:2px;display:inline-block;white-space:nowrap">${esc(t)}</div>`;
+  const show=players.filter(p=>!p.me&&!p.outR&&!p.fin&&p.x-cam>-40&&p.x-cam<880).slice(0,10);
+  let bl=show.map(p=>`<div style="position:absolute;left:${p.x-cam-24}px;top:${ground(p.x)-48-(p.cid?14:0)}px;text-align:center">${p.cid?`<div style="font-size:9.5px;margin-bottom:1px">${esc(p.short)}</div>`:''}${gmBlob(48,p.ch||'','#fff')}</div>`).join('');
+  if(!ME.fin&&!M.out)bl+=`<div style="position:absolute;left:${ME.x-cam-29}px;top:${ME.y-58-16}px;text-align:center;${ME.stun>0?'transform:rotate(25deg)':''}"><div style="font-size:9.5px;margin-bottom:1px">我</div>${gmBlob(58,'','#111',g.outfit.hat,g.outfit.acc,{face:g.outfit.face})}${M.emo&&M.t-M.emo.t<1.5?`<div style="position:absolute;top:-22px;right:-20px;background:#fff;border:1px solid #111;border-radius:10px;padding:1px 5px">${gic(M.emo.k,'s')}</div>`:''}</div>`;
+  $('[data-blobs]',st).innerHTML=bl;
+  $('[data-rn]',st).textContent=brawl?'组队乱斗 · 抢糖果':`第 ${M.r} 轮 / ${Q.length}`;$('[data-ln]',st).textContent=LV[M.r-1];
+  $('[data-prog]',st).innerHTML=Q.map((_,i)=>`<span style="width:46px;height:3px;background:${i<M.r?'#111':'#ddd'};display:inline-block;margin-right:3px;border-radius:2px"></span>`).join('');
+  $('[data-ql]',st).textContent=brawl?'我队糖果':'已晋级';$('[data-q]',st).innerHTML=brawl?`${M.tc[0]}<span style="font-size:13px;color:#999"> · ${Math.round(Math.max(M.tc[1],M.tc[2],M.tc[3]))}</span>`:`${M.qual.length}<span style="font-size:13px;color:#999"> / ${Q[M.r-1]}</span>`;$('[data-tm]',st).textContent=gmMS(M.rt);
+  $('[data-feed]',st).innerHTML=M.feed.map((f,i)=>`<div style="background:rgba(255,255,255,.92);border:1px solid ${f.mine&&i===0?'#111':'#eee'};border-radius:6px;padding:2px 8px;${f.mine?'':'color:#888'}">${f.html}</div>`).join('');
+  const bub=gmBubble(M);const bb=$('[data-bub]',st);if(bb.dataset.v!==bub){bb.dataset.v=bub;bb.innerHTML=bub?bub.replace('</b>：','</b>：')+'<span class="g-gr" style="font-size:9.5px;margin-left:4px">刚刚生成</span>':'';bb.style.display=bub?'':'none'}
+  const dd=$('[data-dead]',st);const txt=M.between?`第 ${M.r} 轮结束 · 下一关「${LV[M.r]||''}」`:ME.fin?'已晋级 · 等待其他人（模拟）':M.out?'淘汰':'';dd.style.display=txt?'':'none';dd.textContent=txt};
+ M.finish=win=>{if(M.ended)return;M.ended=true;const rk=players.filter(p=>p.me||p.cid);
+  const placeOf=p=>{if(brawl)return win?'第 1':'第 '+gmRI(2,4);const out=p.outR;if(!out){if(p.res[Q.length-1]!=null)return '第 '+p.res[Q.length-1];return '第 '+gmRI(1,Q[Math.min(Q.length-1,M.r-1)])+'（模拟）'}return '第 '+({1:gmRI(25,32),2:gmRI(13,24),3:gmRI(7,12),4:gmRI(2,6)}[out])};
+  const rows=rk.map(p=>({me:!!p.me,cid:p.cid||null,n:p.name,ch:p.me?'我':p.ch,v:[...Array(brawl?1:3)].map((_,i)=>p.res[i]==null?'—':typeof p.res[i]==='number'?'晋级 · '+p.res[i]:p.res[i]).concat([placeOf(p)])}));
+  const myPlace=parseInt(rows[0].v[rows[0].v.length-1].replace(/\D/g,''))||32;const candy=Math.round((33-myPlace)*2+(win?40:0)+M.cands*5);g.candy+=candy;const from=g.rank.party;const crowns0=g.crowns;g.rank.party+=Math.round((33-myPlace)*3+(win?40:0));if(win&&!brawl)g.crowns++;
+  gmSaveResult(M,{win,title:win?(brawl?'胜利':'夺冠'):'淘汰',sub:`${GMG.party.modes[M.mode][0]} · ${brawl?'4 队':'32 人'} · ${LV[M.r-1]}${M.surrender?' · 投降':''}`,cols:brawl?['玩家','糖果局','','','名次']:['玩家','第 1 轮','第 2 轮','第 3 轮','名次'],rows:brawl?rows.map(r=>({...r,v:[r.me?M.cands+' 颗':'—','','',r.v[1]]})):rows,
+   mvp:{n:'我',ch:'我',me:true,line:brawl?`抢到 ${M.cands} 颗糖果`:win?`决赛 · 抓到王冠 · 用时 ${gmMS(RT-M.rt)}`:`坚持到第 ${M.r} 轮`,score:myPlace===1?'1st':myPlace===2?'2nd':myPlace===3?'3rd':myPlace+'th',scoreLab:'名次',stats:[[String(M.r),'轮次'],['+'+candy,'糖果']]},
+   rk:{from:`金冠 ${crowns0}`,to:`金冠 ${g.crowns}`,delta:(g.crowns-crowns0>0?'+':'')+(g.crowns-crowns0),p:gmRank('party').p,sub:`${gmRank('party',from).short} → ${gmRank('party').short}`},place:myPlace,me:{}})}}
+
+/* ---------- results (m4 / f4 / b4 / p4) ---------- */
+function gmSaveResult(M,R){const g=GS();const G=GMG[M.k];
+ const h=Object.assign({id:M.id,game:M.k,mode:M.mode,modeN:G.modes[M.mode][0],ts:Date.now(),dur:Math.round(M.t),team:M.team.filter(id=>GMC(id)),mvpMe:!!(R.mvp&&R.mvp.me),delta:R.rk?R.rk.delta:''},R);
+ g.hist.unshift(h);g.hist=g.hist.slice(0,300);if(R.rk&&R.rk.delta&&R.rk.delta!=='—')gmNote(`${G.n} · ${h.title} · ${R.rk.from} → ${R.rk.to}（${R.rk.delta}）`);save();
+ GMH.cur=null;setTimeout(()=>{gmResult(h,true)},window.__gmFast?10:400)}
+function gmResult(h,fresh){lifePush((E,p)=>{const G=GMG[h.game];if(h.game==='wolf')return gmWolfResult(E,p,h,fresh);
+  const team=(h.team||[]).filter(id=>GMC(id));p.spk=team.includes(p.spk)?p.spk:team[0];const key='res:'+h.id+':'+(p.spk||'');
+  const hd=h.cols.map((c,i)=>`<th style="font-weight:400;color:#aaa;font-size:10px;text-align:${i===0?'left':'right'};padding:0 0 8px">${c}</th>`).join('');
+  const tr=h.rows.map(r=>{const cells=`<td style="padding:6px 0"><div class="g-row" style="gap:8px">${gmo(r.ch,26,r.me?'k':'',11)}<span style="font-size:12.5px;${r.me?'font-weight:600':''}">${esc(r.n)}</span>${r.n===h.mvp.n?'<span class="g-tag" style="border-color:#111;color:#111">MVP</span>':''}</div></td>`+r.v.map(v=>`<td style="text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap">${esc(v)}</td>`).join('');return `<tr style="border-top:1px solid #f2f2f2" ${r.cid?`data-rs="${r.cid}"`:''}>${cells}</tr>`}).join('');
+  const st=h.mvp.stats.map(([v,l])=>`<span style="font-size:11px">${esc(v)} <span style="color:#aaa;font-size:9.5px">${l}</span></span>`).join('');
+  const ctxLab=h.game==='br'?(h.win?'吃鸡后':'淘汰后观战'):h.game==='party'?'决赛观战':'赛后';
+  gmPage(E,`${gmNav('<span class="g-t" style="font-size:15px">战绩</span>','x',`<span class="g-ib" data-share>${gic('share')}</span>`)}
+<div class="g-sc" data-sc style="padding-bottom:110px">
+<div style="text-align:center;padding-top:4px"><div class="g-it" style="font-size:20px;color:#999">${h.win?'victory':'defeat'}</div><div class="g-ns" style="font-size:38px;line-height:1.15">${esc(h.title)}</div><div style="font-size:11.5px;color:#999;margin-top:6px">${esc(h.sub)}</div></div>
+<div style="margin:18px 22px 0;padding:12px 16px;border:1px solid #111;border-radius:18px" class="g-row">
+ ${gmo(h.mvp.ch,50,'',20)}<div style="flex:1;margin-left:14px;min-width:0"><div class="g-cap">MVP</div><div class="g-ns" style="font-size:17px;margin-top:2px">${esc(h.mvp.n)}</div><div style="font-size:11px;color:#888;margin-top:3px">${esc(h.mvp.line)}</div><div class="g-row" style="gap:14px;margin-top:6px">${st}</div></div>
+ <div style="text-align:right"><div class="g-num" style="font-size:30px">${esc(h.mvp.score)}</div><div style="font-size:10px;color:#aaa">${h.mvp.scoreLab||'评分'}</div></div></div>
+<div style="margin:14px 22px 0"><table style="width:100%;border-collapse:collapse"><tr>${hd}</tr>${tr}</table></div>
+<div style="margin:12px 22px 0;padding:12px 14px;border:1px solid #ececec;border-radius:14px" class="g-row">
+ ${gmEmblem(34,gmRank(h.game).tier)}<div style="flex:1;margin-left:10px"><div style="font-size:12px;color:#888">${esc(h.rk.from)} → <span style="color:#111">${esc(h.rk.to)}</span></div><div class="g-bar" style="margin-top:7px"><i style="width:${h.rk.p||50}%"></i></div></div>
+ <div class="g-num" style="font-size:22px;margin-left:12px">${esc(h.rk.delta)}</div></div>
+<div style="margin:12px 22px 0">${p.spk?gmTalkCard(key,p.spk,ctxLab,gmNm(GMC(p.spk))+' 还没说话'):`<div class="g-tk e"><span style="font-size:12px;color:#999">这局没有角色同队 · 下次在大厅邀请 TA 一起</span></div>`}</div>
+${team.length>1?`<div class="g-row" style="gap:6px;padding:8px 22px 0">${team.map(id=>`<span class="g-chip ${id===p.spk?'on':''}" data-sp="${id}">${esc(gmNm(GMC(id)))}</span>`).join('')}</div>`:''}
+</div>
+<div class="g-foot g-row"><div class="g-btn o" style="flex:1" data-lobby>返回大厅</div><div class="g-btn d" style="flex:1.4;margin-left:10px" data-again>再来一局</div></div>`);
+  gmBindNav(E);on(E,'[data-share]',()=>gmShare(h.game,h));
+  $$('[data-sp]',E).forEach(b=>b.onclick=()=>{p.spk=b.dataset.sp;p.lr()});$$('[data-rs]',E).forEach(b=>b.onclick=()=>{p.spk=b.dataset.rs;p.lr()});
+  const back=()=>{const under=stack[stack.length-2];pop();if(!(under&&under.gmK===h.game))setTimeout(()=>gmLobby(h.game),350);return under&&under.gmK===h.game};
+  on(E,'[data-lobby]',back);on(E,'[data-again]',()=>{const under=stack[stack.length-2];pop();setTimeout(()=>{if(!(under&&under.gmK===h.game)){gmLobby(h.game)}setTimeout(()=>gmMatchmake(h.game,()=>gmAfterMatch(h.game)),under&&under.gmK===h.game?0:380)},340)});
+  gmBindTalk(E,(k,cid)=>({ctx:`刚打完一局《${G.n}》：${h.title}（${h.sub}）。你的数据：${(h.rows.find(r=>r.cid===cid)||{v:[]}).v.join(' / ')}（${h.cols.slice(1).join(' / ')}）。${S.me.name} 的数据：${(h.rows.find(r=>r.me)||{v:[]}).v.join(' / ')}。MVP：${h.mvp.n}。段位 ${h.rk.from} → ${h.rk.to}。赛后你对 ${S.me.name} 说一句。`,game:h.game,lab:ctxLab}))});
+ if(fresh)gmReplaceBelow(1)}
+/* ================= 月下密语 · 狼人杀 (模拟) ================= */
+const GW_RN={wolf:'狼人',vill:'平民',seer:'预言家',witch:'女巫',hunter:'猎人',idiot:'白痴'};
+const GW_DESC={wolf:['狼人阵营','每晚和同伴一起选择一名玩家淘汰。'],vill:['好人阵营 · 平民','没有夜间技能，靠发言和投票找出狼人。'],seer:['好人阵营 · 神职','每晚可以查验一名玩家，<br>得知 TA 是好人还是狼人。'],witch:['好人阵营 · 神职','有一瓶解药和一瓶毒药，<br>各用一次。'],hunter:['好人阵营 · 神职','出局时可以开枪带走一名玩家<br>（被毒死除外）。'],idiot:['好人阵营 · 神职','被投票放逐时可以翻牌免死，<br>但之后失去投票权。']};
+const GW_CAP={wolf:'Werewolf',vill:'Villager',seer:'Seer',witch:'Witch',hunter:'Hunter',idiot:'Idiot'};
+function gwArt(r){const s='fill="none" stroke="#111"';if(r==='seer')return `<circle cx="50" cy="50" r="40" ${s} stroke-width=".8"/><path d="M14 50S28 28 50 28 86 50 86 50 72 72 50 72 14 50 14 50z" ${s} stroke-width="1.2"/><circle cx="50" cy="50" r="11" ${s} stroke-width="1.2"/><circle cx="50" cy="50" r="4" fill="#111"/><path d="M50 4v8M50 88v8M4 50h8M88 50h8" stroke="#111" stroke-width=".8"/>`;
+ if(r==='wolf')return `<circle cx="50" cy="50" r="40" ${s} stroke-width=".8"/><path d="M28 70L32 30l12 14h12l12-14 4 40-22 12z" ${s} stroke-width="1.2"/><circle cx="42" cy="56" r="2" fill="#111"/><circle cx="58" cy="56" r="2" fill="#111"/>`;
+ if(r==='witch')return `<circle cx="50" cy="50" r="40" ${s} stroke-width=".8"/><path d="M40 30h20M44 30v12l-12 22a8 8 0 0 0 7 12h22a8 8 0 0 0 7-12L56 42V30" ${s} stroke-width="1.2"/><path d="M36 62h28" stroke="#111"/>`;
+ if(r==='hunter')return `<circle cx="50" cy="50" r="40" ${s} stroke-width=".8"/><circle cx="50" cy="50" r="18" ${s} stroke-width="1.2"/><path d="M50 22v14M50 64v14M22 50h14M64 50h14" stroke="#111" stroke-width="1.2"/><circle cx="50" cy="50" r="3" fill="#111"/>`;
+ if(r==='idiot')return `<circle cx="50" cy="50" r="40" ${s} stroke-width=".8"/><circle cx="50" cy="50" r="22" ${s} stroke-width="1.2"/><circle cx="42" cy="46" r="2.5" fill="#111"/><circle cx="58" cy="46" r="2.5" fill="#111"/><path d="M40 58q10 8 20 0" ${s} stroke-width="1.2"/>`;
+ return `<circle cx="50" cy="50" r="40" ${s} stroke-width=".8"/><path d="M30 72h40M36 72V46l14-12 14 12v26M46 72V58h8v14" ${s} stroke-width="1.2"/>`}
+const GW_MOON='<svg width="54" height="54" viewBox="0 0 100 100"><path d="M64 14a36 36 0 1 0 20 58a30 30 0 1 1-20-58z" fill="none" stroke="#111" stroke-width="1.6"/></svg>';
+function gwStats(){const L=gmH('wolf');const asW=L.filter(h=>h.myRole==='wolf');const good=L.filter(h=>h.myRole!=='wolf');const wk=Date.now()-7*864e5;
+ return{wolfWr:asW.length?Math.round(asW.filter(h=>h.win).length/asW.length*100)+'%':'—',seer:L.filter(h=>h.myRole==='seer').length,mvp:L.filter(h=>h.mvpMe&&h.ts>wk).length,goodWr:good.length?Math.round(good.filter(h=>h.win).length/good.length*100):null}}
+function gwRooms(){const nm=['夜聊不睡局','新手友好','高阶 · 白狼王','月光茶会','周末推理局','安静发言局'];const tg=['标准','新手','进阶','标准','标准','新手'];const ds=['预女猎白 · 有麦 · 房主 ','有提示 · 不扣分','白狼王 守卫 · 禁闭麦','预女猎白 · 房主 ','有警长 · 房主 ','有提示 · 慢节奏'];
+ return [0,1,2,3,4,5].sort(()=>Math.random()-.5).slice(0,3).map(i=>({n:nm[i],t:tg[i],d:ds[i]+(ds[i].endsWith(' ')?gmPick(GM_NICK):''),p:gmRI(5,11),id:gmRI(1000,9999)}))}
+function gmWolfLobby(){gmEnsure();lifePush((E,p)=>{const g=GS();p.gmK='wolf';const R=gmRank('wolf');const s=gwStats();p.rooms=p.rooms||gwRooms();const team=gmTeamIds('wolf');const cfg=g.wolfCfg;
+  const rooms=p.rooms.map((r,i)=>`<div class="g-row" style="gap:12px;padding:12px 0;border-bottom:1px solid #f3f3f3"><div style="flex:1"><div class="g-row" style="gap:6px"><span style="font-size:14px">${r.n}</span><span class="g-tag">${r.t}</span></div><div style="font-size:11px;color:#999;margin-top:3px">${esc(r.d)}</div></div><span class="g-num" style="font-size:15px">${r.p}<span class="g-gr" style="font-size:11px"> / 12</span></span><div class="g-btn s o" style="margin-left:10px" data-join="${i}">加入</div></div>`).join('');
+  gmPage(E,`${gmNav('<span class="g-row" style="gap:7px"><span class="g-t">月下密语</span><span class="g-it g-gr" style="font-size:15px">Moonlit</span></span>','back',`<span class="g-ib" data-set>${gic('gear')}</span>`)}
+<div class="g-sc" data-sc style="padding-bottom:110px">
+<div style="margin:6px 22px 0;padding:16px;border:1px solid #ececec;border-radius:18px" class="g-row">${GW_MOON}
+ <div style="flex:1;margin-left:12px"><div class="g-cap">第 4 季 · 剩 ${gmSeasonLeft('wolf')} 天</div><div class="g-ns" style="font-size:18px;margin-top:4px">${R.lab}</div><div class="g-bar" style="margin-top:8px"><i style="width:${R.p}%"></i></div></div>
+ <div style="text-align:center;margin-left:12px"><div class="g-num" style="font-size:22px">${s.goodWr==null?'—':s.goodWr}<span style="font-size:12px">${s.goodWr==null?'':'%'}</span></div><div style="font-size:9.5px;color:#aaa">好人胜率</div></div></div>
+<div class="g-row" style="gap:8px;padding:12px 22px 0">${[[s.wolfWr,'狼人胜率'],[s.seer,'预言家局'],[s.mvp,'本周 MVP']].map(([v,l])=>`<div style="flex:1;border:1px solid #ececec;border-radius:12px;padding:10px;text-align:center"><div class="g-num" style="font-size:18px">${v}</div><div style="font-size:10px;color:#999">${l}</div></div>`).join('')}</div>
+<div style="padding:20px 22px 10px" class="g-row"><span class="g-ns" style="font-size:15px">和角色开一桌</span><span class="g-gr" style="font-size:11px;margin-left:8px">自建房间 · 角色补位</span></div>
+<div style="margin:0 22px;padding:14px;border:1px solid #111;border-radius:16px">
+ <div class="g-row" style="gap:6px">${gmo('我',34,'k',13)}${team.slice(0,4).map(id=>gmo(gmCh(GMC(id)),34,'',13)).join('')}<span data-pick>${gmo('+'+(cfg.n-1-team.length),34,'dash',12)}</span><span style="flex:1"></span><span style="font-size:11px;color:#888">空位由路人补齐</span></div>
+ <div class="g-row" style="gap:6px;margin-top:12px;flex-wrap:wrap"><span class="g-chip ${cfg.n===12?'on':''}" data-n="12">12 人 · 预女猎白</span><span class="g-chip ${cfg.n===9?'on':''}" data-n="9">9 人 · 简单</span><span class="g-chip ${cfg.mute?'on':''}" data-mute>禁闭麦</span></div>
+ <div style="font-size:11px;color:#999;margin-top:10px;line-height:1.6">角色的发言只在你点「让 TA 发言」时生成，会根据 TA 的身份与已知信息来说。</div></div>
+<div style="padding:20px 22px 4px" class="g-row"><span class="g-ns" style="font-size:15px">公开房间</span><span class="g-sim" style="margin-left:6px">模拟</span><span style="flex:1"></span><span class="g-gr" style="font-size:12px" data-ref>刷新</span></div>
+<div style="padding:0 22px">${rooms}</div></div>
+<div class="g-foot g-row"><div class="g-btn o" style="flex:1" data-quick>快速加入</div><div class="g-btn d" style="flex:1.4;margin-left:10px;height:52px;border-radius:26px" data-create>创建房间</div></div>`);
+  gmBindNav(E);on(E,'[data-pick]',()=>gmInvite('wolf',false));$$('[data-n]',E).forEach(b=>b.onclick=()=>{cfg.n=+b.dataset.n;g.team.wolf=team.slice(0,cfg.n-1);save();p.lr()});on(E,'[data-mute]',()=>{cfg.mute=!cfg.mute;save();p.lr()});
+  on(E,'[data-ref]',()=>{p.rooms=gwRooms();p.lr()});$$('[data-join]',E).forEach(b=>b.onclick=()=>gwRoom(p.rooms[+b.dataset.join]));on(E,'[data-quick]',()=>gwRoom(gmPick(p.rooms)));on(E,'[data-create]',()=>gwRoom(null));
+  on(E,'[data-set]',()=>actions([{t:'段位说明',fn:()=>gmRankSheet('wolf')},{t:'本游戏战绩',fn:()=>gmHistList('wolf')},{t:'房间设置',fn:gwCfgSheet}],'月下密语 · 设置'))})}
+function gwCfgSheet(after){const c=GS().wolfCfg;actions([{t:`人数：${c.n} 人（点按切换）`,fn:()=>{c.n=c.n===12?9:12;save();refreshLife();after&&after()}},{t:`警长：${c.sheriff?'开':'关'}`,fn:()=>{c.sheriff=!c.sheriff;save();refreshLife();after&&after()}},{t:`禁闭麦：${c.mute?'开':'关'}`,fn:()=>{c.mute=!c.mute;save();refreshLife();after&&after()}},{t:`发言时长：${c.speak} 秒`,fn:()=>{c.speak=c.speak===90?60:c.speak===60?30:90;save();refreshLife();after&&after()}}],'房间设置')}
+function gwNew(room){const g=GS();const N=room?12:g.wolfCfg.n;const chars=room?[]:gmTeamIds('wolf').slice(0,N-1);const seats=[...Array(N).keys()].map(i=>i+1);
+ const meSeat=room?gmRI(1,N):4>N?1:4;const free=seats.filter(s=>s!==meSeat).sort(()=>Math.random()-.5);const P={};P[meSeat]={seat:meSeat,me:1,name:'我',ch:'我'};
+ chars.forEach(id=>{const s=free.shift();const c=GMC(id);P[s]={seat:s,cid:id,name:gmNm(c),ch:gmCh(c)}});const nk=gmNicks(free.length);free.forEach((s,i)=>{P[s]={seat:s,name:nk[i],ch:nk[i][0],bot:1}});
+ return{id:'w'+uid(),N,P,room,host:room?gmPick(nk):'我',roomNo:room?room.id:gmRI(1000,9999),title:room?room.n:'夜聊不睡局',phase:'room',d:0,log:[],checks:[],potion:{save:1,poison:1},ready:{}}}
+function gwRoom(room){const W=gwNew(room);GMH.w=W;lifePush((E,p)=>{const N=W.N;W.ready=W.ready||{};const unready=p.unr==null?(p.unr=room?null:[...Object.keys(W.P)].map(Number).find(s=>W.P[s].bot)):p.unr;
+  const marks={};Object.keys(W.P).forEach(s=>{marks[s]=+s===unready?'未准备':'已准备'});
+  const chars=Object.values(W.P).filter(x=>x.cid);const spk=p.spk&&W.P[p.spk]&&W.P[p.spk].cid?p.spk:(chars[0]&&chars[0].seat);const key=spk?'wroom:'+W.id+':'+W.P[spk].cid:'';
+  const center=`<div style="height:100%;border:1px solid #ececec;border-radius:18px;display:flex;flex-direction:column;align-items:center;padding:16px 10px 12px;text-align:center"><div class="g-cap">Room ${W.roomNo}</div><div class="g-ns" style="font-size:16px;margin-top:4px">${esc(W.title)}</div>
+<div style="font-size:10.5px;color:#999;margin-top:8px;line-height:1.7">${N===12?'预言家 · 女巫 · 猎人 · 白痴<br>4 狼人 · 4 平民':'预言家 · 女巫 · 猎人<br>3 狼人 · 3 平民'}<br>发言 ${GS().wolfCfg.speak} 秒 · ${GS().wolfCfg.sheriff?'有警长':'无警长'}</div>
+<div class="g-num" style="font-size:40px;margin-top:16px">${N-(unready?1:0)}<span style="font-size:16px;color:#999"> / ${N}</span></div><div style="font-size:10px;color:#999">已准备</div><div style="flex:1"></div>
+<div style="font-size:10.5px;color:#888;line-height:1.6;margin-bottom:10px">${Object.values(W.P).find(x=>x.me).seat} 号是你。${chars.length?chars.map(x=>x.name).join('、')+' 已入座。':'空位由路人补齐。'}</div><div class="g-btn o s" style="width:100%" data-inv>邀请好友</div></div>`;
+  gmPage(E,`${gmNav('<span class="g-t" style="font-size:15px">房间 · 等待开始</span>','back',`<span class="g-ib" data-share>${gic('share')}</span>`)}
+<div class="g-row" style="padding:0 22px 12px;gap:8px;font-size:11px;color:#999"><span class="g-tag">房主 · ${esc(W.host)}</span><span>${N} 人${N===12?'标准局':'简单局'}</span><span style="flex:1"></span><span>${GS().wolfCfg.mute?'禁闭麦':'语音 开'}</span></div>
+<div class="g-sc" data-sc style="padding-bottom:110px">${gwTable(W,center,{marks})}
+<div style="margin:14px 22px 0">${spk?gmTalkCard(key,W.P[spk].cid,'房间'):`<div class="g-tk e g-row"><span style="font-size:12px;color:#999;flex:1">${room?'公开房间里都是路人（模拟）':'还没有角色入座'}</span>${room?'':'<div class="g-btn s o" style="background:#fff" data-inv>邀请好友</div>'}</div>`}</div></div>
+<div class="g-foot g-row"><div class="g-btn o" style="flex:1" data-cfg>房间设置</div><div class="g-btn d" style="flex:1.4;margin-left:10px" data-start>${room?'准备 · 等房主开始':'开始游戏'}</div></div>`);
+  gmBindNav(E);if(unready)setTimeout(()=>{if(E.isConnected){p.unr=0;p.lr()}},window.__gmFast?20:1500);
+  $$('[data-inv]',E).forEach(b=>b.onclick=()=>{if(room){toast('公开房间里不能拉角色 · 自建房间可以');return}const fr=gmFriends().filter(c=>!Object.values(W.P).some(x=>x.cid===c.id));if(!fr.length){toast(roles().length?'角色都已入座':'先在 微信 里新建一个角色');return}
+   actions(fr.map(c=>({t:gmNm(c),ic:'user',fn:()=>{const s=Object.values(W.P).find(x=>x.bot);if(!s){toast('座位满了');return}W.P[s.seat]={seat:s.seat,cid:c.id,name:gmNm(c),ch:gmCh(c)};const g=GS();if(!g.team.wolf.includes(c.id))g.team.wolf.push(c.id);save();p.lr()}})),'邀请入座')});
+  on(E,'[data-cfg]',()=>{if(room){toast('只有房主能改设置');return}gwCfgSheet(()=>{const nw=gwNew(null);Object.assign(W,nw);p.lr()})});on(E,'[data-share]',()=>gmShare('wolf'));
+  $$('[data-seat]',E).forEach(b=>b.onclick=()=>gwSeatInfo(W,+b.dataset.seat,p));
+  on(E,'[data-start]',()=>{if(unready){toast('还有人没准备');return}gwDeal(W);gwCard(W)});
+  gmBindTalk(E,(k,cid)=>({ctx:`你们在《月下密语》狼人杀的房间里等开局（${N} 人局）。你坐在 ${Object.values(W.P).find(x=>x.cid===cid).seat} 号，${S.me.name} 坐 ${Object.values(W.P).find(x=>x.me).seat} 号。还没发身份。`,game:'wolf',lab:'房间'}))})}
+function gwSeatInfo(W,s,p){const x=W.P[s];if(!x)return;const L=[];if(x.cid){L.push({t:'让 TA 说一句',ic:'chat',fn:()=>{p.spk=s;p.lr()}});L.push({t:'查看档案',ic:'file',fn:()=>openContact(x.cid)})}
+ if(W.phase==='room'&&!W.room&&!x.me&&x.cid)L.push({t:'请离座位（换路人）',ic:'close',fn:()=>{const nk=gmNicks(1)[0];W.P[s]={seat:s,name:nk,ch:nk[0],bot:1};GS().team.wolf=GS().team.wolf.filter(id=>id!==x.cid);save();p.lr()}});
+ if(!L.length){toast(`${s} 号 ${x.name}${x.bot?' · 路人（模拟）':''}`);return}actions(L,`${s} 号 · ${x.name}`)}
+function gwTable(W,center,o={}){const N=W.N;const half=Math.ceil(N/2);const seat=s=>{const x=W.P[s];if(!x)return '';const dead=x.alive===false;const k=x.me?'k':'';const mark=(o.marks||{})[s]||'';
+  const m=`<div style="position:relative;${dead?'opacity:.35':''}">${gmo(x.ch,40,k,15)}${dead?'<svg style="position:absolute;inset:0" width="40" height="40"><path d="M8 32L32 8" stroke="#111"/></svg>':''}${o.sel===s?'<div style="position:absolute;inset:-4px;border:1.5px solid #111;border-radius:50%"></div>':''}${o.speak===s?'<div style="position:absolute;inset:-4px;border:1px dashed #111;border-radius:50%"></div>':''}<span class="g-sn">${s}</span></div>`;
+  return `<div data-seat="${s}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:76px;gap:2px">${m}<div style="font-size:10.5px;white-space:nowrap;margin-top:2px;max-width:62px;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</div><div style="font-size:9px;color:#aaa;white-space:nowrap;height:11px">${esc(mark)}</div></div>`};
+ const L=[...Array(half).keys()].map(i=>seat(i+1)).join(''),R=[...Array(N-half).keys()].map(i=>seat(N-i)).join('');
+ return `<div class="g-row" style="padding:0 16px;align-items:stretch"><div style="width:62px">${L}</div><div style="flex:1;padding:0 8px;min-width:0">${center}</div><div style="width:62px">${R}</div></div>`}
+function gwDeal(W){const roles=W.N===12?['wolf','wolf','wolf','wolf','vill','vill','vill','vill','seer','witch','hunter','idiot']:['wolf','wolf','wolf','vill','vill','vill','seer','witch','hunter'];roles.sort(()=>Math.random()-.5);
+ Object.values(W.P).forEach((x,i)=>{x.role=roles[i];x.alive=true;x.vote=true});W.me=Object.values(W.P).find(x=>x.me);W.phase='card';W.t0=Date.now();W.claims={};W.acc={};W.trust={}}
+const gwAlive=W=>Object.values(W.P).filter(x=>x.alive);
+const gwSide=x=>x.role==='wolf'?'wolf':'good';
+function gwLog(W,o){W.log.push(Object.assign({d:W.d,ph:W.phase},o))}
+function gwCard(W){lifePush((E,p)=>{const r=W.me.role;const D=GW_DESC[r];const flip=p.flip;
+  gmPage(E,`${gmNav('<span class="g-t" style="font-size:15px">你的身份</span>','x')}
+<div style="text-align:center;color:#999;font-size:12px;margin-top:8px">${flip?'已翻回 · 轻点卡片再看一次':'请勿让他人看到 · 7 秒后自动翻回'}</div>
+<div data-card style="margin:22px auto 0;width:262px;height:400px;border:1px solid #111;border-radius:22px;position:relative;display:flex;flex-direction:column;align-items:center;padding-top:34px">
+ <div style="position:absolute;inset:8px;border:1px solid #ececec;border-radius:16px"></div>
+ ${flip?`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:40px">${GW_MOON.replace('54','110').replace('54','110')}<div class="g-it g-gr" style="font-size:20px;margin-top:16px">Moonlit</div></div>`:`<div class="g-cap">${GW_CAP[r]}</div>
+ <svg width="150" height="150" viewBox="0 0 100 100" style="margin-top:18px">${gwArt(r)}</svg>
+ <div class="g-ns" style="font-size:34px;margin-top:20px">${GW_RN[r]}</div>
+ <div style="font-size:12px;color:#888;margin-top:6px">${D[0]}</div>
+ <div style="font-size:12px;color:#555;line-height:1.7;text-align:center;padding:16px 28px 0">${D[1]}${r==='wolf'?`<br>同伴：${Object.values(W.P).filter(x=>x.role==='wolf'&&!x.me).map(x=>x.seat+' 号').join('、')}`:''}</div>`}
+</div>
+<div style="margin:24px 22px 0;padding:12px 14px;background:#f7f7f7;border-radius:14px;font-size:11.5px;color:#777;line-height:1.7">本局配置：${W.N===12?'4 狼人 · 4 平民 · 预言家 · 女巫 · 猎人 · 白痴':'3 狼人 · 3 平民 · 预言家 · 女巫 · 猎人'}<br>角色们的身份同样随机，你看不到，TA 们也看不到你的。</div>
+<div class="g-foot"><div class="g-btn d" style="height:50px" data-ok>我知道了 · ${W.me.seat} 号</div></div>`);
+  $('[data-x]',E).onclick=()=>confirmSheet('quit','退出这局？','会按失败结算。','退出',()=>{W.quit=1;gwOver(W,gwSide(W.me)==='wolf'?'good':'wolf')});
+  on(E,'[data-card]',()=>{p.flip=!p.flip;p.lr()});on(E,'[data-ok]',()=>{gwNight(W)});
+  if(!p.tm)p.tm=setTimeout(()=>{if(E.isConnected){p.flip=true;p.lr()}},7000)});gmReplaceBelow(1)}
+/* night */
+function gwNight(W){W.d++;W.phase='night';W.night={kill:null,check:null,save:false,poison:null,step:'main'};const me=W.me;const alive=gwAlive(W);
+ // AI wolves choose
+ const goods=alive.filter(x=>x.role!=='wolf');const claimed=goods.filter(x=>W.claims[x.seat]==='seer');W.night.kill=(gmPick(claimed.length&&Math.random()<.7?claimed:goods)||{}).seat;
+ lifePush((E,p)=>gwNightR(E,p,W));gmReplaceBelow(1)}
+function gwNightR(E,p,W){const me=W.me;const r=me.role;const n=W.night;const alive=me.alive;let tip,btn='',canSel=false;
+ if(!alive){tip='你已出局<br>安静等待天亮';btn='继续'}
+ else if(r==='seer'){if(n.check==null){tip='预言家请睁眼<br>选择要查验的玩家';canSel=true;btn=p.sel?`查验 ${p.sel} 号`:'选择一名玩家'}else{const x=W.P[n.check];tip=`${n.check} 号 ${esc(x.name)}<br>是 <b>${x.role==='wolf'?'狼人':'好人'}</b>`;btn='天亮'}}
+ else if(r==='wolf'){tip='狼人请睁眼<br>选择今晚要淘汰的玩家';canSel=true;btn=p.sel?`淘汰 ${p.sel} 号`:'选择一名玩家';if(n.done){tip=`今晚的目标：${n.kill} 号`;btn='天亮';canSel=false}}
+ else if(r==='witch'){if(n.step==='main'){tip=`今晚 ${n.kill?n.kill+' 号 '+esc(W.P[n.kill].name)+' 被袭击':'是平安夜'}${W.potion.save||W.potion.poison?'':'<br>药都用完了'}`;btn=''}else if(n.step==='poison'){tip='选择要毒的玩家';canSel=true;btn=p.sel?`毒 ${p.sel} 号`:'选择一名玩家'}else{tip=n.save?'你用了解药':n.poison?`你毒了 ${n.poison} 号`:'今晚没有用药';btn='天亮'}}
+ else{tip=`${GW_RN[r]}请闭眼<br>等待天亮`;btn='继续'}
+ const recs=W.checks.map(c=>`第 ${c.d} 夜 · ${c.s} 号 ${esc(W.P[c.s].name)} · ${c.wolf?'狼人':'好人'}`).join('<br>');
+ const center=`<div style="height:100%;border:1px solid #ececec;border-radius:18px;display:flex;flex-direction:column;align-items:center;padding:18px 10px 0;text-align:center">
+<svg width="60" height="60" viewBox="0 0 100 100"><path d="M64 14a36 36 0 1 0 20 58a30 30 0 1 1-20-58z" fill="none" stroke="#111" stroke-width="2"/></svg>
+<div class="g-cap" style="margin-top:10px">Night ${W.d}</div><div class="g-ns" style="font-size:19px;margin-top:4px">第 ${W.d} 夜</div>
+<div style="font-size:11.5px;color:#888;margin-top:6px;line-height:1.6">${tip}</div>
+<div class="g-num" style="font-size:34px;margin-top:12px" data-tm>0:${pad(p.left==null?(p.left=20):p.left)}</div>
+<div style="width:100%;height:1px;background:#f0f0f0;margin:14px 0"></div>
+<div style="font-size:10.5px;color:#999;text-align:left;width:100%;line-height:1.8">${r==='seer'?'查验记录<br><span style="color:#111">'+(recs||'还没有')+'</span>':r==='wolf'?'同伴<br><span style="color:#111">'+Object.values(W.P).filter(x=>x.role==='wolf'&&!x.me).map(x=>x.seat+' 号 '+esc(x.name)+(x.alive?'':' · 出局')).join('<br>')+'</span>':r==='witch'?`药剂<br><span style="color:#111">解药 ${W.potion.save?'1':'0'} · 毒药 ${W.potion.poison?'1':'0'}</span>`:'夜晚<br><span style="color:#111">没有可用的技能</span>'}</div>
+<div style="flex:1"></div>
+${r==='witch'&&n.step==='main'&&alive?`<div class="g-row" style="gap:6px;width:100%;margin-bottom:12px">${W.potion.save&&n.kill&&!(n.kill===me.seat&&W.d>1)?'<div class="g-btn d s" style="flex:1" data-save>救</div>':''}${W.potion.poison?'<div class="g-btn o s" style="flex:1" data-poi>毒</div>':''}<div class="g-btn o s" style="flex:1" data-none>不用</div></div>`:btn?`<div class="g-btn d s" style="width:100%;margin-bottom:12px" data-act>${btn}</div>`:''}</div>`;
+ const marks={};W.checks.forEach(c=>marks[c.s]='已验 · '+(c.wolf?'狼人':'好人'));Object.values(W.P).forEach(x=>{if(!x.alive)marks[x.seat]=x.out||'出局';if(r==='wolf'&&x.role==='wolf'&&!x.me)marks[x.seat]=marks[x.seat]||'同伴'});
+ gmPage(E,`${gmNav(`<span class="g-t" style="font-size:15px">${esc(W.title)}</span>`,'back',`<span class="g-ib" data-more>${gic('more')}</span>`)}
+<div class="g-row" style="padding:0 22px 12px;gap:8px;font-size:11px;color:#999"><span class="g-tag" style="border-color:#111;color:#111">${GW_RN[r]}</span><span>${me.seat} 号 · 我${me.alive?'':' · 已出局'}</span><span style="flex:1"></span><span>存活 ${gwAlive(W).length} / ${W.N}</span></div>
+<div class="g-sc" data-sc style="padding-bottom:60px">${gwTable(W,center,{marks,sel:p.sel})}
+<div style="margin:16px 22px 0;padding:11px 14px;background:#f7f7f7;border-radius:14px;font-size:11.5px;color:#888">夜晚只有你能看到这一页。角色们此刻不发言。</div></div>`);
+ $('[data-back]',E).onclick=()=>gwMenu(W);on(E,'[data-more]',()=>gwMenu(W));
+ $$('[data-seat]',E).forEach(b=>b.onclick=()=>{const s=+b.dataset.seat;const x=W.P[s];if(!canSel){gwSeatInfo2(W,s);return}if(!x.alive){toast('TA 已出局');return}if(s===me.seat&&r!=='witch'){toast('不能选自己');return}if(r==='wolf'&&x.role==='wolf'){toast('TA 是你的同伴');return}if(r==='seer'&&W.checks.some(c=>c.s===s)){toast('已经验过了');return}p.sel=s;p.lr()});
+ const done=()=>{gwDawn(W)};
+ const act=()=>{if(!alive||(r!=='seer'&&r!=='wolf'&&r!=='witch'))return done();
+  if(r==='seer'){if(n.check==null){if(!p.sel){toast('先点一名玩家');return}n.check=p.sel;W.checks.push({d:W.d,s:p.sel,wolf:W.P[p.sel].role==='wolf'});p.sel=null;p.lr()}else done()}
+  else if(r==='wolf'){if(!n.done){if(!p.sel){toast('先点一名玩家');return}n.kill=p.sel;n.done=1;p.sel=null;p.lr()}else done()}
+  else if(r==='witch'){if(n.step==='poison'){if(!p.sel){toast('先点一名玩家');return}n.poison=p.sel;W.potion.poison=0;n.step='done';p.sel=null;p.lr()}else done()}};
+ on(E,'[data-act]',act);on(E,'[data-save]',()=>{n.save=true;W.potion.save=0;n.step='done';p.lr()});on(E,'[data-poi]',()=>{n.step='poison';p.lr()});on(E,'[data-none]',()=>{n.step='done';p.lr()});
+ W.auto=()=>{if(r==='seer'&&n.check==null&&alive){p.sel=gmPick(gwAlive(W).filter(x=>!x.me&&!W.checks.some(c=>c.s===x.seat))).seat;act()}else if(r==='wolf'&&!n.done&&alive){p.sel=gmPick(gwAlive(W).filter(x=>x.role!=='wolf')).seat;act()}else if(r==='witch'&&n.step!=='done'){n.step='done';p.lr()}else done()};
+ if(!p.tm)p.tm=setInterval(()=>{if(!E.isConnected){clearInterval(p.tm);return}if(sheets.length)return;p.left--;const t=$('[data-tm]',E);if(t)t.textContent='0:'+pad(Math.max(0,p.left));if(p.left<=0){clearInterval(p.tm);W.auto()}},1000)}
+function gwSeatInfo2(W,s){const x=W.P[s];const L=[];if(x.cid)L.push({t:'查看档案',ic:'file',fn:()=>openContact(x.cid)});if(L.length)actions(L,`${s} 号 · ${x.name}`);else toast(`${s} 号 ${x.name}${x.bot?' · 路人（模拟）':''}${x.alive?'':' · 已出局'}`)}
+function gwMenu(W){actions([{t:'复盘记录',fn:()=>gwReplay(W)},{t:'本局配置',fn:()=>toast(W.N===12?'4 狼 · 4 民 · 预女猎白':'3 狼 · 3 民 · 预女猎',1600)},{t:'退出（按失败结算）',dz:true,fn:()=>confirmSheet('quit','退出这局？','会按失败结算。','退出',()=>{W.quit=1;gwOver(W,gwSide(W.me)==='wolf'?'good':'wolf')})}],W.title)}
+function gwKill(W,s,cause,txt){const x=W.P[s];if(!x||!x.alive)return [];x.alive=false;x.deathDay=W.d;x.cause=cause;x.out=txt;const out=[s];
+ if(x.role==='hunter'&&cause!=='poison'){const tg=x.me?null:gwHunterTarget(W,x);if(x.me){W.pendingShot=true}else if(tg){gwLog(W,{sys:`${s} 号 ${x.name} 是猎人，开枪带走了 ${tg} 号 ${W.P[tg].name}`});x.shot=tg;out.push(...gwKill(W,tg,'shot',`第 ${W.d} ${W.phase==='night'?'夜':'天'} 被枪杀`))}}
+ return out}
+function gwHunterTarget(W,x){const al=gwAlive(W).filter(y=>y.seat!==x.seat);if(!al.length)return null;const acc=Object.entries(W.acc).filter(([s,v])=>W.P[s].alive&&v>0).sort((a,b)=>b[1]-a[1]);if(x.role==='hunter'&&acc.length&&Math.random()<.7)return +acc[0][0];return gmPick(al).seat}
+function gwDawn(W){const n=W.night;const me=W.me;
+ // AI seer / witch
+ const seer=Object.values(W.P).find(x=>x.role==='seer'&&!x.me&&x.alive);if(seer){const c=gmPick(gwAlive(W).filter(x=>x.seat!==seer.seat&&!(seer.known||[]).some(k=>k.s===x.seat)));if(c){seer.known=(seer.known||[]).concat({d:W.d,s:c.seat,wolf:c.role==='wolf'})}}
+ const witch=Object.values(W.P).find(x=>x.role==='witch'&&!x.me&&x.alive);if(witch){if(W.potion.save&&n.kill&&(W.d===1||Math.random()<.3)&&n.kill!==witch.seat){n.save=true;W.potion.save=0}else if(W.potion.poison&&W.d>1&&Math.random()<.35){const acc=Object.entries(W.acc).filter(([s,v])=>W.P[s].alive&&+s!==witch.seat).sort((a,b)=>b[1]-a[1]);const t=acc.length?+acc[0][0]:gmPick(gwAlive(W).filter(x=>x.seat!==witch.seat)).seat;n.poison=t;W.potion.poison=0}}
+ W.phase='day';const dead=[];if(n.kill&&!n.save)dead.push(...gwKill(W,n.kill,'wolf','昨夜出局'));if(n.poison&&W.P[n.poison].alive)dead.push(...gwKill(W,n.poison,'poison','昨夜出局'));
+ gwLog(W,{sys:dead.length?`天亮了。昨夜 ${dead.filter((v,i,a)=>a.indexOf(v)===i).map(s=>s+' 号 '+W.P[s].name).join('、')} 出局。`:'天亮了。昨夜是平安夜。'});
+ if(gwWin(W))return;if(W.pendingShot){W.pendingShot=false;return gwShoot(W,()=>gwDay(W))}gwDay(W)}
+function gwShoot(W,next){const s=openSheet(`<div class="sh"><div class="cap">hunter</div><div class="ns">你是猎人，要开枪吗？</div></div><div class="pad24 gm" style="padding-bottom:6px"><div class="g-row" style="gap:6px;flex-wrap:wrap">${gwAlive(W).map(x=>`<span class="g-chip" data-s="${x.seat}">${x.seat} 号 ${esc(x.name)}</span>`).join('')}</div></div><div class="ft"><div class="btn o" data-no>不开枪</div></div>`);
+ $$('[data-s]',s).forEach(b=>b.onclick=()=>{closeSheet();const t=+b.dataset.s;W.me.shot=t;gwLog(W,{sys:`${W.me.seat} 号 我 是猎人，开枪带走了 ${t} 号 ${W.P[t].name}`});gwKill(W,t,'shot','被枪杀');if(!gwWin(W))next()});$('[data-no]',s).onclick=()=>{closeSheet();next()}}
+function gwWin(W){const al=gwAlive(W);const w=al.filter(x=>x.role==='wolf').length;const v=al.filter(x=>x.role==='vill').length;const gods=al.filter(x=>!['wolf','vill'].includes(x.role)).length;const good=al.length-w;
+ if(w===0){gwOver(W,'good');return true}if(v===0||gods===0||w>=good){gwOver(W,'wolf');return true}return false}
+function gwDay(W){W.speak={order:[],i:0};const al=gwAlive(W).map(x=>x.seat).sort((a,b)=>a-b);const lastDead=Object.values(W.P).filter(x=>!x.alive&&x.deathDay===W.d).map(x=>x.seat)[0];let st=lastDead?al.findIndex(s=>s>lastDead):0;if(st<0)st=0;W.speak.order=[...al.slice(st),...al.slice(0,st)];
+ if(W.d===1&&GS().wolfCfg.sheriff&&W.sheriff==null){const seerC=al.filter(s=>W.P[s].role==='seer');const pickS=seerC.length&&Math.random()<.6?seerC[0]:gmPick(al);W.sheriff=pickS;gwLog(W,{sys:`警长竞选（模拟）：${pickS} 号 ${W.P[pickS].name} 当选警长。`})}
+ lifePush((E,p)=>gwDayR(E,p,W));gmReplaceBelow(1)}
+function gwStanceOf(W,x){/* hidden intent behind a speech; applied as public claims/accusations */const al=gwAlive(W).filter(y=>y.seat!==x.seat);
+ if(x.role==='seer'&&x.known&&x.known.length){const k=x.known[x.known.length-1];return{claim:'seer',target:k.s,wolf:k.wolf}}
+ if(x.role==='wolf'){if(Math.random()<.25&&!Object.values(W.claims).includes('seer'))return{claim:'seer',target:gmPick(al.filter(y=>y.role!=='wolf')).seat,wolf:true};const t=gmPick(al.filter(y=>y.role!=='wolf'));return{target:t&&t.seat,wolf:true,soft:1}}
+ const acc=Object.entries(W.acc).filter(([s,v])=>W.P[s].alive&&+s!==x.seat).sort((a,b)=>b[1]-a[1]);return{target:acc.length?+acc[0][0]:gmPick(al).seat,wolf:true,soft:1}}
+function gwApply(W,x,st){if(!st||!st.target)return;if(st.claim)W.claims[x.seat]=st.claim;W.acc[st.target]=(W.acc[st.target]||0)+(st.wolf?(st.claim?3:1):-2);if(st.claim==='seer'&&!st.wolf)W.trust[st.target]=1}
+function gwTemplate(W,x,st){const tgt=st&&st.target?`${st.target} 号`:'';if(st&&st.claim==='seer')return st.wolf?`我是预言家。昨晚验了 ${tgt}，查杀。今天先出 ${tgt}，好人跟我票。`:`我是预言家，昨晚验 ${tgt} 是金水。后置位的继续听。`;
+ const L=[`我是好人，昨晚没什么信息。${tgt}的状态有点飘，先挂一下。`,`我这边身份干净，${tgt}可以重点听，票先放在 ${tgt}。`,`没什么好说的，我跟预言家走。${tgt}留意一下。`,`我是平民。感觉 ${tgt}在划水，今天可以考虑出。`,`过一下，信息太少了。前面几位都挺正常，${tgt}我保留意见。`,`我是好人。别乱踩，听完再投，我先看 ${tgt}。`,`我底牌是民，${tgt}我不太认，后面再说。`,`我不跳身份。今天如果没人报查验，我票 ${tgt}。`,`我是好人，暂时站边警长，${tgt}可以多聊两句。`];W.tpl=W.tpl||[];let pick=L.filter((x,i)=>!W.tpl.includes(i));if(!pick.length){W.tpl=[];pick=L}const t=gmPick(pick);W.tpl.push(L.indexOf(t));return t}
+function gwDayR(E,p,W){const me=W.me;const sp=W.speak;const cur=sp.order[sp.i];const curP=cur&&W.P[cur];const voting=W.phase==='vote';
+ // strangers auto-speak
+ if(!voting&&curP&&curP.bot&&curP.spoke!==W.d){curP.spoke=W.d;const st=gwStanceOf(W,curP);gwApply(W,curP,st);gwLog(W,{s:cur,txt:gwTemplate(W,curP,st),sim:1});setTimeout(()=>{if(E.isConnected&&sp.order[sp.i]===cur){sp.i++;p.left=null;p.lr()}},window.__gmFast?10:900)}
+ if(!voting&&sp.i>=sp.order.length){W.phase='vote';p.sel=null}
+ {const c0=!voting&&curP&&curP.cid;const k0=c0?`wolf:${W.id}:d${W.d}:s${cur}`:'';if(c0&&!W.log.some(l=>l.key===k0))W.log.push({d:W.d,ph:'day',s:cur,key:k0})}
+ const todays=W.log.filter(l=>l.d===W.d);
+ const log=todays.map(l=>{if(l.sys)return `<div style="font-size:10.5px;color:#999;margin-bottom:10px;line-height:1.5">${esc(l.sys)}</div>`;const x=W.P[l.s];let t=l.txt,meta='';
+  if(l.key){const T=gmT(l.key);if(T&&T.vers.length){t=T.vers[Math.min(T.i,T.vers.length-1)];meta=` · <span style="color:#111">刚刚生成 · ‹ ${Math.min(T.i,T.vers.length-1)+1}/${T.vers.length} ›</span>`}else{t=GMBUSY[l.key]?'正在生成…':'（还没发言 · 点「让 TA 发言」生成，或过麦跳过）';meta=''}}
+  return `<div class="g-row" style="gap:8px;align-items:flex-start;margin-bottom:10px" ${l.key?`data-lk="${l.key}" data-lc="${x.cid}"`:''}>${gmo(x.ch,24,x.me?'k':'',10)}<div style="flex:1"><div style="font-size:10px;color:#999">${l.s} 号 ${esc(x.name)}${x.me?' · <span style="color:#111">'+GW_RN[me.role]+'</span>':''}${meta}${l.sim?' · 模拟':''}${l.skip?' · 过麦':''}</div><div style="font-size:12px;line-height:1.55;margin-top:2px;${l.key&&!(gmT(l.key)||{vers:[]}).vers.length?'color:#bbb':''}">${esc(t)}</div></div></div>`}).join('');
+ const center=`<div style="height:100%;min-height:440px;border:1px solid #ececec;border-radius:18px;padding:14px 12px 0;display:flex;flex-direction:column">
+<div class="g-row" style="gap:6px">${gic(voting?'vote':'sun','s')}<span class="g-ns" style="font-size:14px">第 ${W.d} 天 · ${voting?'投票':'发言'}</span></div>
+<div style="font-size:10.5px;color:#999;margin:4px 0 12px">${voting?(me.alive&&me.vote!==false?'选择要放逐的玩家':'你没有投票权 · 等待结果'):`轮到 ${cur} 号 · 剩 <span data-tm>${gmMS(p.left==null?(p.left=GS().wolfCfg.speak):p.left)}</span>`}</div>
+<div style="flex:1;overflow:auto" data-sc data-log>${log}</div></div>`;
+ const marks={};Object.values(W.P).forEach(x=>{if(!x.alive)marks[x.seat]=x.out||'出局'});W.checks.forEach(c=>{if(W.P[c.s].alive)marks[c.s]=c.wolf?'查杀':'金水'});if(W.sheriff&&W.P[W.sheriff].alive)marks[W.sheriff]=(marks[W.sheriff]?marks[W.sheriff]+' · ':'')+'警长';Object.values(W.P).forEach(x=>{if(x.idiotShown)marks[x.seat]='白痴'});
+ const nxt=!voting&&curP;const isChar=nxt&&curP.cid;const key=isChar?`wolf:${W.id}:d${W.d}:s${cur}`:'';
+ let bar;if(voting)bar=`<div class="g-row" style="gap:8px">${gic('vote','s','#999')}<span style="font-size:12px;color:#999;flex:1">${p.sel?`放逐 ${p.sel} 号 ${esc(W.P[p.sel].name)}？`:'点座位选择放逐对象'}</span></div><div class="g-row" style="gap:10px;margin-top:12px"><div class="g-btn o" style="width:52px;padding:0" data-replay>${gic('list')}</div><div class="g-btn o" style="flex:1" data-abst>弃票</div><div class="g-btn d" style="flex:1.3" data-vote>${gic('vote','s','#fff')}投票放逐${p.sel?' · '+p.sel+' 号':''}</div></div>`;
+ else bar=`<div class="g-row" style="gap:8px">${curP?gmo(curP.ch,28,curP.me?'k':'',11):''}<span style="font-size:12px;color:#999;flex:1">${curP?(curP.me?'轮到你发言 · 点麦克风说话，或过麦':`${isChar?'当前':'下一位'} ${cur} 号 ${esc(curP.name)} · ${isChar?(gmTxt(key)?'已发言':'还没发言'):'路人发言中（模拟）'}`):''}</span>${isChar?`<span class="g-btn s o" data-say>${gmTxt(key)?'重 Roll':'让 TA 发言'}</span>`:''}</div>
+ <div class="g-row" style="gap:10px;margin-top:12px"><div class="g-btn o" style="width:52px;padding:0;${curP&&curP.me?'border-color:#111':''}" data-mic>${gic('mic')}</div><div class="g-btn o" style="flex:1" data-pass>过麦</div><div class="g-btn d" style="flex:1.3" data-tovote>${gic('vote','s','#fff')}投票放逐</div></div>`;
+ gmPage(E,`${gmNav(`<span class="g-t" style="font-size:15px">${esc(W.title)}</span>`,'back',`<span class="g-ib" data-more>${gic('more')}</span>`)}
+<div class="g-row" style="padding:0 22px 12px;gap:8px;font-size:11px;color:#999"><span class="g-tag" style="border-color:#111;color:#111">${GW_RN[me.role]}</span><span>${W.sheriff?`警长 · ${W.sheriff} 号`:me.seat+' 号 · 我'}</span><span style="flex:1"></span><span>存活 ${gwAlive(W).length} / ${W.N}</span></div>
+<div class="g-sc" data-sc style="padding-bottom:140px">${gwTable(W,center,{marks,speak:voting?null:cur,sel:voting?p.sel:null})}</div>
+<div class="g-wbar">${bar}</div>`);
+ const lg=$('[data-log]',E);if(lg)lg.scrollTop=lg.scrollHeight;
+ $('[data-back]',E).onclick=()=>gwMenu(W);on(E,'[data-more]',()=>gwMenu(W));on(E,'[data-replay]',()=>gwReplay(W));
+ const ctxFor=(k,cid)=>{const x=Object.values(W.P).find(y=>y.cid===cid);const known=x.role==='seer'?(x.known||[]).map(k=>`第${k.d}夜验 ${k.s} 号是${k.wolf?'狼人':'好人'}`).join('；'):x.role==='wolf'?'你的狼同伴：'+Object.values(W.P).filter(y=>y.role==='wolf'&&y!==x).map(y=>y.seat+' 号').join('、'):x.role==='witch'?`解药${W.potion.save?'还在':'已用'}，毒药${W.potion.poison?'还在':'已用'}`:'没有夜间信息';
+  const pub=W.log.filter(l=>l.d===W.d).map(l=>l.sys?l.sys:`${l.s} 号：${l.key?(gmTxt(l.key)||'（未发言）'):l.txt}`).join('\n');
+  return{ctx:`狼人杀第 ${W.d} 天白天，轮到你（${x.seat} 号）发言。存活：${gwAlive(W).map(y=>y.seat+' 号'+(y.me?'('+S.me.name+')':'')).join('、')}。\n今天的发言记录：\n${pub}`,game:'wolf',lab:'第 '+W.d+' 天发言',long:true,sys:`你在这局 ${W.N} 人狼人杀里是 ${x.seat} 号，真实身份：${GW_RN[x.role]}（只有你自己知道；如果是狼人，发言时要伪装成好人）。你掌握的信息：${known}。按狼人杀的方式发言：可以报身份、给出查验、怀疑某个号码、表态投票。用“几号”称呼别人。`,
+   done:()=>{if(!x.stance){x.stance=gwStanceOf(W,x);gwApply(W,x,x.stance)}}}};
+ on(E,'[data-say]',()=>{const x=ctxFor(key,curP.cid);gmSay(key,curP.cid,x.ctx,x)});
+ $$('[data-lk]',E).forEach(b=>b.onclick=()=>{const k=b.dataset.lk,c=b.dataset.lc;if(!(gmT(k)||{vers:[]}).vers.length){const x=ctxFor(k,c);gmSay(k,c,x.ctx,x);return}gmTalkSheet(k,c,()=>ctxFor(k,c))});
+ const next=()=>{sp.i++;p.left=null;p.lr()};
+ on(E,'[data-pass]',()=>{if(!curP)return;if(curP.me){gwLog(W,{s:cur,txt:'过。',skip:1})}else if(isChar&&!gmTxt(key)){const l=W.log.find(l=>l.key===key);if(l){l.skip=1}}next()});
+ on(E,'[data-mic]',()=>{if(!curP||!curP.me){toast(me.alive?'还没轮到你':'你已出局，不能发言');return}input1('speech','我的发言','例如：我是预言家，昨晚验了 7 号，查杀。','发言',v=>{gwLog(W,{s:cur,txt:str(v,300)});const m=v.match(/(\d{1,2})\s*号/);const t=m?+m[1]:null;if(t&&W.P[t]){const claim=/预言家/.test(v)?'seer':null;const good=/金水|好人/.test(v)&&!/查杀|狼/.test(v);gwApply(W,me,{claim,target:t,wolf:!good})}next()})});
+ on(E,'[data-tovote]',()=>{confirmSheet('vote','结束发言，进入投票？','还没发言的玩家会被跳过。','进入投票',()=>{W.phase='vote';p.sel=null;p.lr()})});
+ $$('[data-seat]',E).forEach(b=>b.onclick=()=>{const s=+b.dataset.seat;if(!voting){gwSeatInfo2(W,s);return}const x=W.P[s];if(!x.alive){toast('TA 已出局');return}if(!me.alive||me.vote===false){toast('你没有投票权');return}p.sel=s;p.lr()});
+ const vote=mine=>{const tally={};const add=(t,w)=>{if(t)tally[t]=(tally[t]||0)+w};const lines=[];
+  gwAlive(W).forEach(x=>{if(x.vote===false)return;let t;if(x.me)t=mine;else{const al=gwAlive(W).filter(y=>y.seat!==x.seat);
+    if(x.role==='wolf'){const seerC=Object.keys(W.claims).map(Number).filter(s=>W.P[s].alive&&W.P[s].role!=='wolf');const accG=Object.entries(W.acc).filter(([s,v])=>W.P[s].alive&&W.P[s].role!=='wolf'&&v>0).sort((a,b)=>b[1]-a[1]);t=seerC.length&&Math.random()<.6?seerC[0]:accG.length?+accG[0][0]:gmPick(al.filter(y=>y.role!=='wolf')).seat}
+    else{if(x.role==='seer'&&x.known){const k=x.known.filter(k=>k.wolf&&W.P[k.s].alive)[0];if(k)t=k.s}if(!t){const acc=Object.entries(W.acc).filter(([s,v])=>W.P[s].alive&&+s!==x.seat&&!W.trust[s]).sort((a,b)=>b[1]-a[1]);t=acc.length&&acc[0][1]>0&&Math.random()<.8?+acc[0][0]:gmPick(al).seat}}}
+   if(t){add(t,x.seat===W.sheriff?1.5:1);lines.push(`${x.seat}→${t}`)}else lines.push(`${x.seat} 弃票`)});
+  const top=Object.entries(tally).sort((a,b)=>b[1]-a[1]);gwLog(W,{sys:'投票（模拟）：'+lines.join('  ')});
+  if(!top.length||(top[1]&&top[1][1]===top[0][1])){gwLog(W,{sys:'平票，无人出局。'});return gwNight(W)}
+  const ex=+top[0][0];const x=W.P[ex];if(x.role==='idiot'&&!x.idiotShown){x.idiotShown=1;x.vote=false;gwLog(W,{sys:`${ex} 号 ${x.name} 翻牌：白痴，免于放逐，但失去投票权。`});if(!gwWin(W))gwNight(W);return}
+  gwLog(W,{sys:`${ex} 号 ${x.name} 被放逐。`});gwKill(W,ex,'vote',`第 ${W.d} 天 被放逐`);if(gwWin(W))return;if(W.pendingShot){W.pendingShot=false;return gwShoot(W,()=>gwNight(W))}gwNight(W)};
+ on(E,'[data-vote]',()=>{if(me.alive&&me.vote!==false&&!p.sel){toast('先点一名玩家，或弃票');return}vote(me.alive&&me.vote!==false?p.sel:null)});on(E,'[data-abst]',()=>vote(null));
+ W.dayAuto=()=>{if(W.phase==='vote')vote(me.alive&&me.vote!==false?gmPick(gwAlive(W).filter(x=>!x.me)).seat:null);else{if(curP&&curP.me)gwLog(W,{s:cur,txt:'过。',skip:1});next()}};
+ if(!p.tm)p.tm=setInterval(()=>{if(!E.isConnected){clearInterval(p.tm);return}if(W.phase==='vote'||sheets.length||GMBUSY[`wolf:${W.id}:d${W.d}:s${sp.order[sp.i]}`])return;if(p.left==null)return;p.left--;const t=$('[data-tm]',E);if(t)t.textContent=gmMS(p.left);if(p.left<=0){p.left=null;W.dayAuto()}},1000)}
+function gwOver(W,side){if(W.over)return;W.over=1;W.phase='over';const g=GS();const me=W.me;const win=gwSide(me)===side;
+ const score=x=>{let s=0;if(x.role==='seer')s+=(x.me?W.checks:x.known||[]).filter(k=>k.wolf).length*3;if(x.shot&&W.P[x.shot].role==='wolf')s+=3;if(x.role==='witch'){}if(x.alive)s+=1;if(gwSide(x)===side)s+=3;if(x.seat===W.sheriff)s+=1;return s+Math.random()};
+ if(me.role==='witch'){me.bonus=(W.night&&W.night.poison&&W.P[W.night.poison].role==='wolf')?3:0}
+ const all=Object.values(W.P);const mvp=all.filter(x=>gwSide(x)===side).sort((a,b)=>score(b)+(b.bonus||0)-score(a)-(a.bonus||0))[0]||me;
+ const from=g.rank.wolf;const d=W.quit?-15:win?20+(mvp===me?8:0):-(12-(mvp===me?6:0));g.rank.wolf=Math.max(0,from+d);
+ const nights=W.d,days=W.d-(W.phase==='night'?1:0);
+ const reveal=all.slice().sort((a,b)=>(b.me?1:0)-(a.me?1:0)||(a.role==='wolf'?-1:0)-(b.role==='wolf'?-1:0)||a.seat-b.seat).map(x=>({seat:x.seat,n:x.name,ch:x.ch,me:!!x.me,cid:x.cid||null,role:x.role,o:x.alive?('存活'+(x.role==='seer'?` · 验出 ${(x.me?W.checks:x.known||[]).filter(k=>k.wolf).length} 狼`:'')):(x.out||'出局')}));
+ const mline=mvp.role==='seer'?`预言家 · 查验 ${(mvp.me?W.checks:mvp.known||[]).length} 次 · 验出 ${(mvp.me?W.checks:mvp.known||[]).filter(k=>k.wolf).length} 狼${mvp.seat===W.sheriff?' · 当选警长':''}`:`${GW_RN[mvp.role]}${mvp.alive?' · 存活到最后':''}${mvp.seat===W.sheriff?' · 当选警长':''}`;
+ const h={id:W.id,game:'wolf',mode:W.N===12?0:1,modeN:W.N===12?'12 人 · 预女猎白':'9 人 · 简单',ts:Date.now(),dur:Math.round((Date.now()-W.t0)/1000),team:all.filter(x=>x.cid).map(x=>x.cid),win,side,myRole:me.role,mySeat:me.seat,
+  title:side==='good'?'好人阵营胜利':'狼人阵营胜利',sub:`${W.N} 人 · ${W.N===12?'预女猎白':'预女猎'} · ${days} 天 ${nights} 夜 · 用时 ${gmMS((Date.now()-W.t0)/1000)}${W.quit?' · 中途退出':''}`,
+  mvp:{n:`${mvp.seat} 号 · ${mvp.name}`,ch:mvp.ch,me:mvp===me,cid:mvp.cid||null,line:mline},mvpMe:mvp===me,delta:(d>0?'+':'')+d,rk:{from:gmRank('wolf',from).lab,to:gmRank('wolf').lab,delta:(d>0?'+':'')+d},reveal,log:W.log.slice(0,400),room:!!W.room};
+ g.hist.unshift(h);g.hist=g.hist.slice(0,300);gmNote(`月下密语 · ${h.title} · ${h.delta}`);save();setTimeout(()=>{gmResult(h,true)},window.__gmFast?10:300)}
+function gmWolfResult(E,p,h,fresh){const chars=h.reveal.filter(r=>r.cid&&GMC(r.cid));p.spk=chars.some(r=>r.cid===p.spk)?p.spk:chars[0]&&chars[0].cid;const sr=chars.find(r=>r.cid===p.spk);const key='wres:'+h.id+':'+(p.spk||'');
+ const list=(p.all?h.reveal:h.reveal.slice(0,6)).map(r=>`<div class="g-row" style="gap:8px;padding:6px 0;border-bottom:1px solid #f3f3f3" ${r.cid?`data-rs="${r.cid}"`:''}>${gmo(r.ch,28,r.me?'k':'',11)}<span style="font-size:12px;width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.seat} 号 ${esc(r.n)}</span><span class="g-tag" style="${r.role==='wolf'?'background:#111;color:#fff;border-color:#111':''}">${GW_RN[r.role]}</span><span style="flex:1"></span><span style="font-size:10.5px;color:#999">${esc(r.o)}</span></div>`).join('');
+ gmPage(E,`${gmNav('<span class="g-t" style="font-size:15px">战绩</span>','x',`<span class="g-ib" data-share>${gic('share')}</span>`)}
+<div class="g-sc" data-sc style="padding-bottom:110px">
+<div style="text-align:center;padding-top:2px"><div class="g-it" style="font-size:20px;color:#999">${h.side==='good'?'dawn':'midnight'}</div><div class="g-ns" style="font-size:34px;line-height:1.2">${h.title}</div><div style="font-size:11.5px;color:#999;margin-top:6px">${esc(h.sub)}</div></div>
+<div style="margin:16px 22px 0;padding:12px 16px;border:1px solid #111;border-radius:18px" class="g-row">${gmo(h.mvp.ch,50,h.mvp.me?'k':'',20)}<div style="flex:1;margin-left:14px"><div class="g-cap">MVP</div><div class="g-ns" style="font-size:17px;margin-top:2px">${esc(h.mvp.n)}</div><div style="font-size:11px;color:#888;margin-top:3px">${esc(h.mvp.line)}</div></div><div style="text-align:right"><div class="g-num" style="font-size:22px">${esc(h.delta)}</div>${h.mvp.me?'':'<div style="font-size:10px;color:#aaa">我的积分</div>'}</div></div>
+<div style="padding:14px 22px 0" class="g-row"><span class="g-cap">身份揭晓</span><span style="flex:1"></span><span class="g-gr" style="font-size:11px" data-all>${p.all?'收起 ‹':`全部 ${h.reveal.length} 人 ›`}</span></div>
+<div style="padding:0 22px">${list}</div>
+<div style="margin:12px 22px 0">${p.spk?gmTalkCard(key,p.spk,`${sr.seat} 号 · ${GW_RN[sr.role]} · 赛后`,gmNm(GMC(p.spk))+' 还没说话'):`<div class="g-tk e"><span style="font-size:12px;color:#999">这局没有角色在桌上</span></div>`}</div></div>
+<div class="g-foot g-row"><div class="g-btn o" style="flex:1" data-rep>复盘</div><div class="g-btn d" style="flex:1.4;margin-left:10px" data-again>再来一局</div></div>`);
+ gmBindNav(E);on(E,'[data-all]',()=>{p.all=!p.all;p.lr()});on(E,'[data-share]',()=>gmShare('wolf',h));$$('[data-rs]',E).forEach(b=>b.onclick=()=>{p.spk=b.dataset.rs;p.lr()});
+ on(E,'[data-rep]',()=>gwReplay(h));on(E,'[data-again]',()=>{const under=stack[stack.length-2];pop();setTimeout(()=>{if(under&&under.gmK==='wolf')gwRoom(null);else gmWolfLobby()},340)});
+ gmBindTalk(E,(k,cid)=>{const r=h.reveal.find(x=>x.cid===cid);const m=h.reveal.find(x=>x.me);return{ctx:`刚打完一局狼人杀：${h.title}。你是 ${r.seat} 号「${GW_RN[r.role]}」（${r.o}），${S.me.name} 是 ${m.seat} 号「${GW_RN[m.role]}」（${m.o}）。MVP：${h.mvp.n}。赛后身份都公开了，你对 ${S.me.name} 说一句。`,game:'wolf',lab:'赛后'}})}
+function gwReplay(W){const log=W.log||[];const P=W.P;lifePush((E,p)=>{const nm=s=>P?`${s} 号 ${P[s].name}`:(W.reveal||[]).find(r=>r.seat===s)?`${s} 号 ${(W.reveal.find(r=>r.seat===s)).n}`:s+' 号';
+  let lastD=0;const rows=log.map(l=>{let h='';if(l.d!==lastD){lastD=l.d;h=`<div class="g-cap" style="margin:16px 0 6px">第 ${l.d} 天</div>`}return h+(l.sys?`<div style="font-size:12px;color:#888;padding:5px 0;line-height:1.6">${esc(l.sys)}</div>`:`<div style="font-size:12.5px;padding:6px 0;line-height:1.6;border-bottom:1px solid #f5f5f5"><span style="color:#999">${esc(nm(l.s))}${l.sim?' · 模拟':''}：</span>${esc(l.key?(gmTxt(l.key)||'（未发言）'):l.txt)}</div>`)}).join('');
+  gmPage(E,`${gmNav('<span class="g-t" style="font-size:15px">复盘</span>')}<div class="g-sc" data-sc style="padding:0 22px 40px">${rows||'<div class="g-empty">没有记录</div>'}${W.reveal?`<div class="g-cap" style="margin:18px 0 6px">身份</div>${W.reveal.map(r=>`<div style="font-size:12.5px;padding:4px 0">${r.seat} 号 ${esc(r.n)} · ${GW_RN[r.role]} · ${esc(r.o)}</div>`).join('')}`:''}</div>`);gmBindNav(E)})}
+/* ---------- wiring ---------- */
+APPS.game={n:'游戏',ic:'gm_pad',go:()=>gmOpen()};
+(function gmBoot(){const _l=load;load=function(){_l();try{gmEnsure()}catch(e){console.warn(e)}}})();
+window.__gm={gmOpen,gmLobby,gmHud,gmResult,gmWolfLobby,gwRoom,gmInvite,gmWardrobe,cur:()=>GMH.cur,pre:()=>GMH.pre,w:()=>GMH.w,ff(sec){const M=GMH.cur;if(!M)return false;for(let t=0;t<sec&&!M.ended;t+=.1)gmStep(M,.1);M.draw&&!M.ended&&M.draw();return M.ended}};
 
 /* ---- wiring ---- */
 Object.assign(APPS.moments,{go:openMoments});Object.assign(APPS.xhs,{go:openXhs});Object.assign(APPS.video,{go:openVideo});Object.assign(APPS.album,{go:openAlbum});Object.assign(APPS.music,{go:openMusic});
