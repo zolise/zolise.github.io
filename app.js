@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261214m';
+const VER='20261215a';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -68,6 +68,7 @@ const ZO_PROMPT=`你是 zo，zolie. 里内置的使用帮助。zolie. 是一个�
 - 档案：每个角色一份纸质档案夹，点后面的档案夹把它抽到前面，点前面的纸可编辑 姓名/生日/关系/记忆/人设。“记忆”会一起发给 AI，帮助角色记得你们的事。
 - 我：修改自己的名字；API 设置（填 Base URL、API Key、模型名，可拉取模型列表、测试连接，兼容 OpenAI 格式的接口）；壁纸与主题（锁屏图片、主屏照片）；字体（标题宋体或黑体、聊天字号）；消息通知开关；夜间勿扰（22:00–07:00 不弹横幅）；锁屏密码；收藏；备份与导出（导出/导入 JSON 备份）；清除数据。
 - 生活类 app 的内容都由用户自己的 API 围绕角色生成，开始是空的，点“生成”类按钮（或右上角刷新）就会出现；长按一条内容可删除。
+- 世界书（主屏第二页）：把城市、店铺、人物、旧事写成条目，每条有关键词、优先级、插入位置（人设之前/之后），也可设为常驻。书可以全局生效或只绑定某些角色；书设置里有扫描深度、大小写、全词匹配、Token 预算、超出预算时的处理、递归扫描。点「让 TA 回复」或重 Roll 时，常驻条目和最近几条消息里提到关键词的条目会按优先级加进提示词。聊天信息里可以按聊天开关、添加书、看触发预览。支持导入导出 JSON（含 SillyTavern 世界书格式）、分类文件夹。
 - 朋友圈：朋友/最新/特别关心/我的；自己发（多图、视频、位置、@、#话题、可见范围、草稿、定时）；点赞、评论、回复、置顶评论、收藏、转发、编辑、删除。角色不会自动互动：点动态右下 … →「让 CHAR 点赞 / 评论」，或右上 ✦「让 CHAR 发朋友圈」，生成的内容都可以重 Roll。
 - 发现：朋友圈、视频号、扫一扫（模拟）、看一看、搜一搜、附近的人/附近动态（模拟）、游戏中心、小程序（计算器、记账本、番茄钟、抛硬币、倒数日、便签、单位换算、天气）、公众号、服务。
 - 我：个人信息（头像字、名字、微信号、签名、地区、朋友圈封面、二维码）、钱包（模拟钱包：充值、提现、收付款码、转账、账单筛选）、收藏、表情、卡包、文件、通知中心、设置（账号与安全（模拟）、API、消息通知、聊天与 CHAR 回复设置、隐私、通用、备份与恢复）。
@@ -552,7 +553,7 @@ async function gen(task,ask,{max=1500,temp=.95,quiet=false,needRoles=true}={}){
  if(needRoles&&!roles().length){toast('先在 微信 里新建一个角色');return null}
  if(busy[task]){toast('正在生成，请稍等…',1200);return null}
  busy[task]=true;refreshLife();if(!quiet)toast('正在生成…',1600);
- const sys=`【任务:${task}】你在为一个叫 zolie. 的角色扮演“私人手机”应用生成内容。手机主人叫「${S.me.name}」。${roles().length?`以下是 ${S.me.name} 创建的角色，内容要贴合他们的人设、口吻和生活：\n${roleBrief()}`:''}\n现在时间 ${new Date().toLocaleString('zh-CN',{hour12:false})}。\n可用的配图名（只能从中选一个英文名，都是风景或物品照片，没有人物）：${PICK.map(k=>k+'='+PICS[k]).join('；')}。\n只输出严格的 JSON，不要代码块标记，不要任何解释。中文自然、具体、生活化，不要套话。`;
+ const sys=`【任务:${task}】你在为一个叫 zolie. 的角色扮演“私人手机”应用生成内容。手机主人叫「${S.me.name}」。${roles().length?`以下是 ${S.me.name} 创建的角色，内容要贴合他们的人设、口吻和生活：\n${roleBrief()}`:''}\n现在时间 ${new Date().toLocaleString('zh-CN',{hour12:false})}。\n可用的配图名（只能从中选一个英文名，都是风景或物品照片，没有人物）：${PICK.map(k=>k+'='+PICS[k]).join('；')}。\n只输出严格的 JSON，不要代码块标记，不要任何解释。中文自然、具体、生活化，不要套话。`+wbGenText(ask);
  try{const out=await chatAPI([{role:'system',content:sys},{role:'user',content:ask}],{max,temp,timeout:90000});const j=parseJSON(out);if(j==null)throw new Error('格式不对，再试一次');return j}
  catch(e){toast(e.message==='noapi'?'请先在 设置 → API 中连接':'生成失败：'+e.message,3000);return null}
  finally{delete busy[task];setTimeout(refreshLife,0)}}
@@ -3634,10 +3635,10 @@ function replyRules(c){const s=WXS();const len={short:'每条很短，像随手�
 [收下转账] 或 [退还转账]   （处理${S.me.name}发给你的转账）
 [同意收款 金额] 或 [拒绝收款]   （处理${S.me.name}向你发起的收款）
 [文件 文件名 一句话内容]`}
-function roleSys(c,g){const me=S.me.name;const rel=c.relTag||c.rel;let s=`你现在是「${c.name}」${c.note?`（${me}给你的备注是「${c.note}」）`:''}，正在用手机微信${g?`在群聊「${g.name}」里聊天。群成员：${me}（你认识的人）、${gMembers(g).map(m=>dn(m.c)+(m.gnick?'（群昵称 '+m.gnick+'）':'')).join('、')}。${g.notice?'群公告：'+g.notice+'。':''}你只代表 ${c.name} 一个人发言，不要替其他成员说话，不要在开头写自己的名字。`:`和${me}聊天。`}
+function roleSys(c,g,wb){const me=S.me.name;const rel=c.relTag||c.rel;let s=(wb&&wb.before?`【世界书 · 世界设定】\n${wb.before}\n\n`:'')+`你现在是「${c.name}」${c.note?`（${me}给你的备注是「${c.note}」）`:''}，正在用手机微信${g?`在群聊「${g.name}」里聊天。群成员：${me}（你认识的人）、${gMembers(g).map(m=>dn(m.c)+(m.gnick?'（群昵称 '+m.gnick+'）':'')).join('、')}。${g.notice?'群公告：'+g.notice+'。':''}你只代表 ${c.name} 一个人发言，不要替其他成员说话，不要在开头写自己的名字。`:`和${me}聊天。`}
 人设：${c.persona||'（未填写，请根据名字自然地扮演一个真实的人）'}
 ${rel?`你和${me}的关系：${rel}\n`:''}${c.bday?`你的生日：${c.bday}\n`:''}${c.line?`你的签名：${c.line}\n`:''}${c.region?`地区：${c.region}\n`:''}`;
- const mt=memText(c);if(mt)s+=`你记得的事（按重要程度）：\n${mt}\n`;if(c.care)s+=`${me}把你设为了特别关心。\n`;
+ const mt=memText(c);if(mt)s+=`你记得的事（按重要程度）：\n${mt}\n`;if(c.care)s+=`${me}把你设为了特别关心。\n`;if(wb&&wb.after)s+=`【世界书 · 相关设定（你知道这些事）】\n${wb.after}\n`;
  s+=replyRules(c)+`\n现在时间 ${new Date().toLocaleString('zh-CN',{hour12:false})}。`;return s}
 function histLine(m,cid){let t=m.type==='text'?(m.text||''):mText(m);if(m.quote&&m.quote.t)t=`「引用：${m.quote.t}」\n`+t;if(m.type==='tf'){t+=` · ${m.from==='me'?'我':'对方'}转出 · 状态：${{wait:'待收款',got:'已收款',back:'已退还'}[m.tfs]||''}`}if(m.type==='rq')t+=` · 状态：${{wait:'待处理',paid:'已支付',no:'已拒绝'}[m.rqs]||''}`;return t}
 function ctxMsgs(cid,beforeIdx,whoId){const c=C(cid);const g=isGroup(c)?c:null;const tc=g?C(whoId):c;let a=(S.chats[cid]||[]).slice(0,beforeIdx==null?undefined:beforeIdx).filter(m=>!m.recalled&&m.from!=='sys'&&m.st!=='fail'&&m.st!=='sending');
@@ -3666,8 +3667,8 @@ function applyActs(cid,acts,whoId){const a=S.chats[cid]||[];const c=C(whoId||cid
    if(x.act==='rqpay'){const amt=r2(q.amt||x.amt||0);if(!(amt>0)){q.rqs='no';return}q.rqs='paid';q.paid=amt;S.L.wallet.bal=r2(S.L.wallet.bal+amt);walletTx({title:dn(c)+' 向你付款',sub:'模拟钱包 · '+(q.note||'收款'),amt,mono:c.mono||c.name.slice(0,1),cid:c.id,kind:'tf'});addMsg(cid,{from:'sys',text:dn(c)+' 已支付 ¥'+money(amt)+'（模拟钱包）'})}
    else{q.rqs='no';addMsg(cid,{from:'sys',text:dn(c)+' 拒绝了收款'})}}})}
 async function genReply(cid,whoId,beforeIdx){const c=C(cid);const tc=isGroup(c)?C(whoId):c;
- const sys=tc.id==='zo'?ZO_PROMPT.replace('{me}',S.me.name)+'\n'+'一次回复 1 条消息即可。':roleSys(tc,isGroup(c)?c:null);
- let h=ctxMsgs(cid,beforeIdx,whoId);if(!h.length||h[h.length-1].role==='assistant')h.push({role:'user',content:isGroup(c)?'（群里安静了一会儿，请你自然地说点什么）':'（'+S.me.name+'没有说新的话，请你自然地接着聊或主动开个话题）'});
+ let h=ctxMsgs(cid,beforeIdx,whoId);const _wb=tc.id==='zo'?null:wbInject(cid,isGroup(c)?whoId:null,h,tc);
+ const sys=tc.id==='zo'?ZO_PROMPT.replace('{me}',S.me.name)+'\n'+'一次回复 1 条消息即可。':roleSys(tc,isGroup(c)?c:null,_wb);if(!h.length||h[h.length-1].role==='assistant')h.push({role:'user',content:isGroup(c)?'（群里安静了一会儿，请你自然地说点什么）':'（'+S.me.name+'没有说新的话，请你自然地接着聊或主动开个话题）'});
  const out=await chatAPI([{role:'system',content:sys},...h],{max:tc.id==='zo'?900:Math.min(1400,260*(WXS().replyMax||4)),temp:tc.id==='zo'?.5:+WXS().temp||.95});
  if(!out)throw new Error('空回复');
  if(tc.id==='zo')return{msgs:[{type:'text',text:str(out,3000)}],acts:[]};
@@ -4155,9 +4156,9 @@ function openGroupInfo(gid){lifePush((E,p)=>{const g=C(gid);if(!g)return;const m
  <div class="kv" data-a="notice"><span>群公告</span><span>${esc(g.notice||'未设置')}</span></div><div class="kv" data-a="intro"><span>群介绍</span><span>${esc(g.intro||'未设置')}</span></div><div class="kv" data-a="mynick"><span>我在本群的昵称</span><span>${esc(g.myNick||S.me.name)}</span></div>
  <div class="kv" data-a="search"><span>查找聊天记录</span><span>›</span></div><div class="kv" data-a="mem"><span>群成员</span><span>${ms.length+1} 人 ›</span></div>
  <div class="kv"><span>消息免打扰</span>${tg('muted',g.muted)}</div><div class="kv"><span>置顶聊天</span>${tg('pinned',g.pinned)}</div>${adm?`<div class="kv"><span>全员禁言（成员不能被点名回复）</span>${tg('gmute',g.gmute)}</div><div class="kv"><span>进群需验证</span>${tg('joinVerify',g.joinVerify)}</div><div class="kv" data-a="invp"><span>邀请权限</span><span>${g.invite==='all'?'所有人可邀请':'仅群主和管理员'}</span></div>`:''}
- <div class="kv" data-a="bg"><span>设置当前聊天背景</span><span>›</span></div><div class="kv" data-a="exp"><span>导出聊天记录</span><span>›</span></div><div class="kv" data-a="clear"><span>清空聊天记录</span><span>›</span></div><div class="kv" data-a="rep"><span>投诉（模拟）</span><span>›</span></div>
+ </div>${dead?'':wbChatSec(gid)}<div class="pad24"><div class="kv" data-a="bg"><span>设置当前聊天背景</span><span>›</span></div><div class="kv" data-a="exp"><span>导出聊天记录</span><span>›</span></div><div class="kv" data-a="clear"><span>清空聊天记录</span><span>›</span></div><div class="kv" data-a="rep"><span>投诉（模拟）</span><span>›</span></div>
  ${dead?`<div class="kv" data-a="del"><span style="color:#c0392b">删除群聊</span><span></span></div>`:`<div class="kv" data-a="leave"><span style="color:#c0392b">退出群聊</span><span></span></div>${own?`<div class="kv" data-a="dis"><span style="color:#c0392b">解散群聊</span><span></span></div>`:''}`}</div><div class="lend"></div></div>`;
- bindHead(E);$$('[data-t]',E).forEach(t=>t.onclick=()=>{g[t.dataset.t]=!g[t.dataset.t];if(t.dataset.t==='gmute')addMsg(gid,{from:'sys',text:g.gmute?'群主开启了全员禁言':'群主关闭了全员禁言'});save();refreshAll();p.lr()});
+ bindHead(E);if(!dead)wbChatBind(E,gid,p);$$('[data-t]',E).forEach(t=>t.onclick=()=>{g[t.dataset.t]=!g[t.dataset.t];if(t.dataset.t==='gmute')addMsg(gid,{from:'sys',text:g.gmute?'群主开启了全员禁言':'群主关闭了全员禁言'});save();refreshAll();p.lr()});
  const sys=t=>addMsg(gid,{from:'sys',text:t});
  $$('[data-mm]',E).forEach(d=>d.onclick=()=>memberSheet(gid,d.dataset.mm,p));on(E,'[data-me]',openMyCard);
  on(E,'[data-inv]',()=>{if(!adm&&g.invite!=='all'){toast('仅群主和管理员可以邀请');return}const cand=friends().filter(c=>!c.blocked&&!(g.members||[]).some(m=>m.id===c.id));if(!cand.length){toast('没有可以邀请的好友');return}
@@ -4517,6 +4518,378 @@ function renderTab(){const T=$('#win .tabc');if(!T)return;[wxHome,wxContacts,wxD
 function openApp(t){tabIdx=t;stack.splice(0).forEach(p=>p.el.remove());curChat=null;wSel=null;renderWin();$('#win').classList.add('on')}
 APPS.msg.n='微信';APPS.archive.go=()=>{openApp(1);setTimeout(openArchive,60)};
 (function wxBoot(){const _l=load;load=function(){_l();wxEnsure();S.wx.sec.logins.unshift({ts:Date.now(),dev:'iPhone · Safari（本机）'});S.wx.sec.logins=S.wx.sec.logins.slice(0,30);setTimeout(()=>{autoBackup();momSchedTick()},1500)}})();
+
+/* ============ ZOLIE WORLDBOOK · 世界书 (20261215a) ============ */
+Object.assign(ICONS,{wb_book:'<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5v13"/>',
+wb_copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+wb_trash:'<path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13"/>',wb_x:'<path d="M6 6l12 12M18 6L6 18"/>',wb_edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+wb_move:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M10 13.5h6M13.5 11l2.5 2.5-2.5 2.5"/>',
+wb_off:'<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>',wb_on:'<circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+wb_test:'<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="17.5" cy="16.5" r="3"/><path d="M19.7 18.7L21 20"/>',
+wb_set:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+wb_file:'<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4"/>',wb_paste:'<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/><path d="M9 11h6M9 15h4"/>',
+wb_folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',wb_send:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+wb_check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',wb_pin:'<path d="M9 4h6l-1 5 3 3H7l3-3z"/><path d="M12 12v8"/>',wb_sort:'<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>',
+wb_back:'<path d="M15 5l-7 7 7 7"/>',wb_plus:'<path d="M12 5v14M5 12h14"/>',wb_more:'<circle cx="6" cy="12" r=".7"/><circle cx="12" cy="12" r=".7"/><circle cx="18" cy="12" r=".7"/>',
+wb_search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',wb_down:'<path d="M12 4v10M8 10l4 4 4-4M5 18h14"/>',wb_up:'<path d="M12 18V8M8 12l4-4 4 4M5 4h14"/>',
+wb_link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'});
+const WBSET0={depth:4,cs:false,ww:true,budget:2048,over:'trunc',rec:false,recMax:2};
+const WBPAPER=[['plain','素白'],['line','横线'],['sq','方格'],['kraft','米白']];
+const WBOVER={trunc:'按优先级截断',skip:'跳过放不下的条目',all:'全部插入（忽略预算）'};
+const WBSORT={edit:'按最近编辑',name:'按书名',count:'按条目数',created:'按创建时间'};
+const WBCHEV='<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+function wbDef(){return{v:1,books:[],folders:[],chatOff:{},chatAdd:{},sort:'edit',tab:'all',ff:''}}
+function wbNE(e){e=e&&typeof e==='object'?e:{};e.id=e.id||'we'+uid();e.title=str(e.title||'',80);
+ e.keys=(Array.isArray(e.keys)?e.keys:String(e.keys||'').split(/[,，、\n]/)).map(k=>String(k).trim()).filter(Boolean).filter((k,i,a)=>a.indexOf(k)===i).slice(0,60);
+ e.content=String(e.content==null?'':e.content);e.constant=!!e.constant;e.pri=Number.isFinite(+e.pri)?Math.max(0,Math.min(999,Math.round(+e.pri))):50;
+ e.pos=e.pos==='before'?'before':'after';e.on=e.on!==false;e.created=e.created||Date.now();e.updated=e.updated||e.created;return e}
+function wbNB(b){b=b&&typeof b==='object'?b:{};b.id=b.id||'wb'+uid();b.name=str(b.name||'',40)||'未命名';b.desc=str(b.desc||'',300);
+ b.paper=WBPAPER.some(p=>p[0]===b.paper)?b.paper:'plain';b.chars=Array.isArray(b.chars)?b.chars.filter(Boolean):[];b.scope=b.scope==='bound'&&b.chars.length?'bound':(b.scope==='bound'?'bound':'global');
+ b.folder=b.folder||'';b.on=b.on!==false;b.created=b.created||Date.now();b.updated=b.updated||b.created;b.set=Object.assign({},WBSET0,b.set||{});
+ b.set.depth=Math.max(1,Math.min(50,Math.round(+b.set.depth)||4));b.set.budget=Math.max(256,Math.min(8192,Math.round(+b.set.budget)||2048));b.set.recMax=Math.max(1,Math.min(5,Math.round(+b.set.recMax)||2));if(!WBOVER[b.set.over])b.set.over='trunc';
+ b.entries=(Array.isArray(b.entries)?b.entries:[]).map(wbNE);return b}
+function wbEnsure(){const d=wbDef();const old=S.wb&&typeof S.wb==='object'?S.wb:{};S.wb=Object.assign(d,old);const W=S.wb;
+ W.books=(Array.isArray(W.books)?W.books:[]).map(wbNB);W.folders=(Array.isArray(W.folders)?W.folders:[]).filter(f=>f&&f.id).map(f=>({id:f.id,name:str(f.name,20)||'分类'}));
+ if(!W.chatOff||typeof W.chatOff!=='object')W.chatOff={};if(!W.chatAdd||typeof W.chatAdd!=='object')W.chatAdd={};if(!WBSORT[W.sort])W.sort='edit';
+ // migrate any older worldbook-like data so nothing is lost
+ if(!W.migrated){for(const k of ['worldbook','worldbooks','worldBooks','lore','lorebook','wbooks','world']){const v=S[k];if(v==null)continue;try{const bs=wbParseObj(v,'旧世界书');bs.forEach(b=>{b.name=b.name||'旧世界书';W.books.push(wbNB(b))})}catch(e){}}
+  S.contacts.forEach(c=>{for(const k of ['world','worldbook','lore','setting','worldSetting']){const v=c[k];if(v==null||v==='')continue;
+    if(typeof v==='string'){W.books.push(wbNB({name:(c.name||'角色')+' · 设定',desc:'由旧版档案设定迁移',scope:'bound',chars:[c.id],entries:[{title:(c.name||'角色')+'的设定',content:v,constant:true,pri:80,pos:'before'}]}))}
+    else{try{wbParseObj(v,(c.name||'角色')+' · 设定').forEach(b=>{b.scope='bound';b.chars=[c.id];W.books.push(wbNB(b))})}catch(e){}}}});
+  W.migrated=1}
+ W.books.forEach(b=>{if(b.folder&&!W.folders.some(f=>f.id===b.folder))b.folder=''})}
+const WB=()=>S.wb;
+const wbBook=id=>S.wb.books.find(b=>b.id===id);
+function wbTok(t){t=String(t||'');const re=/[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/g;const cjk=(t.match(re)||[]).length;const rest=t.replace(re,' ');const w=(rest.match(/[A-Za-z0-9_]+/g)||[]).length;const p=(rest.match(/[^\sA-Za-z0-9_]/g)||[]).length;return Math.ceil(cjk*1.3+w*1.3+p*.5)}
+const wbETok=e=>wbTok(e.content)+(e.title?wbTok(e.title)+2:0);
+function wbK(n){n=Math.round(+n||0);return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':String(n)}
+const wbBTok=b=>b.entries.reduce((s,e)=>s+wbETok(e),0);
+const wbIsCJK=s=>/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(s);
+const wbEscRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/* keyword match. whole-word: Latin keys need word boundaries; CJK keys don't count when the hit sits inside a longer keyword of the same book (「海」 vs 「海川」). */
+function wbFind(text,key,set,allKeys){if(!key||!text)return false;const cs=!!set.cs;const T=cs?text:text.toLowerCase(),K=cs?key:key.toLowerCase();
+ if(!T.includes(K))return false;if(!set.ww)return true;
+ if(!wbIsCJK(K)){try{return new RegExp('(^|[^\\p{L}\\p{N}_])'+wbEscRe(key)+'(?=$|[^\\p{L}\\p{N}_])','u'+(cs?'':'i')).test(text)}catch(e){return true}}
+ const longer=(allKeys||[]).map(k=>cs?k:k.toLowerCase()).filter(L=>L.length>K.length&&L.includes(K));
+ let i=T.indexOf(K);while(i>=0){let inside=false;for(const L of longer){let j=L.indexOf(K);while(j>=0){if(i-j>=0&&T.substr(i-j,L.length)===L){inside=true;break}j=L.indexOf(K,j+1)}if(inside)break}if(!inside)return true;i=T.indexOf(K,i+1)}return false}
+/* scan: books + function(depth)->text. returns rows sorted for display and the inserted list */
+function wbScan(books,scanText){const rows=[];
+ books.forEach(b=>{const set=b.set;const text=scanText(set.depth,b)||'';const allKeys=b.entries.flatMap(e=>e.keys);const hit=new Map();
+  b.entries.forEach(e=>{if(e.constant){if(e.on)hit.set(e.id,{b,e,kind:'const',keys:[]});return}const mk=e.keys.filter(k=>wbFind(text,k,set,allKeys));if(mk.length){if(e.on)hit.set(e.id,{b,e,kind:'key',keys:mk});else rows.push({b,e,kind:'dis',keys:mk})}});
+  if(set.rec){let front=[...hit.values()];for(let lv=1;lv<=set.recMax&&front.length;lv++){const next=[];
+    b.entries.forEach(e=>{if(!e.on||e.constant||hit.has(e.id))return;const src=front.find(h=>e.keys.some(k=>wbFind(h.e.content,k,set,allKeys)));if(src){const r={b,e,kind:'rec',keys:e.keys.filter(k=>wbFind(src.e.content,k,set,allKeys)),from:src.e.title||'条目',lv};hit.set(e.id,r);next.push(r)}});front=next}}
+  const hs=[...hit.values()].sort((x,y)=>y.e.pri-x.e.pri);let acc=0,stop=false;
+  hs.forEach(h=>{h.tok=wbETok(h.e);if(set.over==='all'){h.in=true;acc+=h.tok}else if(!stop&&acc+h.tok<=set.budget){h.in=true;acc+=h.tok}else{h.in=false;h.kind2='over';if(set.over==='trunc')stop=true}rows.push(h)});
+  b.entries.forEach(e=>{if(!hit.has(e.id)&&!rows.some(r=>r.e===e))rows.push({b,e,kind:e.on?'miss':'off',keys:[]})})});
+ const ins=rows.filter(r=>r.in).sort((x,y)=>y.e.pri-x.e.pri);const rank={const:0,key:0,rec:0,dis:2,off:3,miss:3};
+ const disp=[...ins,...rows.filter(r=>(r.kind==='const'||r.kind==='key'||r.kind==='rec')&&!r.in),...rows.filter(r=>r.kind==='dis').sort((x,y)=>y.e.pri-x.e.pri),...rows.filter(r=>r.kind==='miss'||r.kind==='off').sort((x,y)=>y.e.pri-x.e.pri)];
+ return{rows:disp,ins,tokens:ins.reduce((s,r)=>s+r.tok,0),budget:books.reduce((s,b)=>s+b.set.budget,0)}}
+function wbWhy(r){const pos=r.e.pos==='before'?'人设之前':'人设之后';const ks=r.keys.map(k=>'「'+k+'」').join('');
+ if(r.kind==='dis')return `关键词${ks} · 条目已停用，不会插入`;if(r.kind==='off')return '条目已停用';if(r.kind==='miss')return '未命中';
+ const base=r.kind==='const'?'常驻':r.kind==='rec'?`递归命中 · 由「${r.from}」带出`:`关键词${ks}`;return r.in?`${base} · ${pos}`:`${base} · 超出预算，未插入`}
+/* which books apply to a chat (whoId = speaking member in groups) */
+function wbChatIds(cid,whoId){const c=C(cid);if(!c)return[];if(isGroup(c))return whoId?[whoId]:(c.members||[]).map(m=>m.id);return[cid]}
+function wbChatList(cid){const ids=wbChatIds(cid);const off=S.wb.chatOff[cid]||[],add=S.wb.chatAdd[cid]||[];
+ return S.wb.books.filter(b=>b.on&&(b.scope==='global'||b.chars.some(x=>ids.includes(x))||add.includes(b.id))).map(b=>({b,act:!off.includes(b.id),added:add.includes(b.id)&&!(b.scope==='global'||b.chars.some(x=>ids.includes(x)))}))}
+function wbActive(cid,whoId){const ids=wbChatIds(cid,whoId);const off=S.wb.chatOff[cid]||[],add=S.wb.chatAdd[cid]||[];
+ return S.wb.books.filter(b=>b.on&&!off.includes(b.id)&&(b.scope==='global'||b.chars.some(x=>ids.includes(x))||add.includes(b.id)))}
+function wbSub(t,cname){return String(t||'').replace(/\{\{\s*char\s*\}\}/gi,cname||'角色').replace(/\{\{\s*user\s*\}\}/gi,S.me.name)}
+function wbChatScan(cid,whoId,ctx,extra){const books=wbActive(cid,whoId);if(!books.length)return null;
+ const lines=(ctx||[]).map(m=>typeof m==='string'?m:m.content);if(extra)lines.push(extra);return wbScan(books,d=>lines.slice(-d).join('\n'))}
+/* called by genReply: returns {before,after,tokens,titles} or null */
+function wbInject(cid,whoId,ctx,tc){try{const r=wbChatScan(cid,whoId,ctx);if(!r||!r.ins.length)return null;const nm=tc?tc.name:'';
+  const f=x=>`【${x.e.title||'设定'}】${wbSub(x.e.content,nm)}`;const before=r.ins.filter(x=>x.e.pos==='before').map(f).join('\n'),after=r.ins.filter(x=>x.e.pos!=='before').map(f).join('\n');
+  S.wb.last=S.wb.last||{};S.wb.last[cid]={at:Date.now(),tok:r.tokens,n:r.ins.length};return{before,after,tokens:r.tokens,titles:r.ins.map(x=>x.e.title)}}catch(e){return null}}
+function wbChatText(cid,n){return (S.chats[cid]||[]).filter(m=>!m.recalled&&m.from!=='sys').slice(-(n||50)).map(m=>(typeof mText==='function'?mText(m):m.text)||'')}
+/* for generated app content (gen): books of all current roles, scanning the ask */
+function wbGenText(ask){try{const ids=roles().map(c=>c.id);const books=S.wb.books.filter(b=>b.on&&(b.scope==='global'||b.chars.some(x=>ids.includes(x))));if(!books.length)return '';
+  const r=wbScan(books,()=>String(ask||'')+'\n'+(typeof roleBrief==='function'?roleBrief():''));if(!r.ins.length)return '';
+  return '\n【世界书设定，生成内容要与之相符】\n'+r.ins.map(x=>`【${x.e.title||'设定'}】${wbSub(x.e.content,'角色')}`).join('\n')}catch(e){return ''}}
+/* ---- import / export ---- */
+function wbMapE(x){if(!x||typeof x!=='object')return null;let keys=x.keys||x.key||x.keywords||x.triggers||[];if(typeof keys==='string')keys=keys.split(/[,，、]/);
+ const sec=Array.isArray(x.keysecondary)?[]:[];const ext=x.extensions||{};
+ let pos=x.pos;if(pos!=='before'&&pos!=='after'){const p=x.position!=null?x.position:ext.position;pos=(p===0||p==='0'||p==='before_char'||p==='before')?'before':'after'}
+ let on=x.on;if(on==null)on=x.enabled!=null?!!x.enabled:x.disable!=null?!x.disable:true;
+ const pri=x.pri!=null?x.pri:x.priority!=null?x.priority:x.order!=null?x.order:x.insertion_order!=null?x.insertion_order:50;
+ const content=x.content!=null?x.content:x.text!=null?x.text:x.entry||'';const title=x.title||x.comment||x.name||x.memo||(Array.isArray(keys)&&keys[0])||String(content).slice(0,12)||'条目';
+ return wbNE({title:String(title),keys:(Array.isArray(keys)?keys:[]).concat(sec).map(String),content:String(content),constant:!!x.constant,pri:Math.max(0,Math.min(999,+pri||0)),pos,on})}
+function wbBookFromEntries(name,ents,src){const b={name,entries:ents.map(wbMapE).filter(Boolean)};src=src||{};
+ if(src.desc||src.description)b.desc=String(src.desc||src.description);if(src.paper)b.paper=src.paper;
+ const set={};if(src.set)Object.assign(set,src.set);if(src.scan_depth!=null)set.depth=+src.scan_depth;if(src.token_budget!=null)set.budget=+src.token_budget;if(src.recursive_scanning!=null)set.rec=!!src.recursive_scanning;b.set=set;return b}
+function wbParseObj(j,fname){fname=fname||'导入的世界书';if(j==null)return[];
+ if(typeof j==='string')return wbParseText(j,fname);
+ if(Array.isArray(j)){if(j.length&&j.every(x=>x&&typeof x==='object'&&(x.entries||x.books)))return j.flatMap(x=>wbParseObj(x,fname));return[wbBookFromEntries(fname,j)]}
+ if(typeof j!=='object')return[];
+ if(Array.isArray(j.books))return j.books.flatMap(x=>wbParseObj(x,fname));
+ if(j.data&&j.data.character_book)return wbParseObj(Object.assign({name:j.data.character_book.name||((j.data.name||'角色')+' 的世界书')},j.data.character_book),fname);
+ if(j.character_book)return wbParseObj(Object.assign({name:j.character_book.name||fname},j.character_book),fname);
+ if(j.entries&&!Array.isArray(j.entries)&&typeof j.entries==='object'){const es=Object.values(j.entries).sort((a,b)=>((a&&a.displayIndex)||0)-((b&&b.displayIndex)||0)||((a&&a.uid)||0)-((b&&b.uid)||0));return[wbBookFromEntries(j.name||j.title||fname,es,j)]}
+ if(Array.isArray(j.entries))return[wbBookFromEntries(j.name||j.title||fname,j.entries,j)];
+ if(j.content||j.keys||j.key)return[wbBookFromEntries(fname,[j])];return[]}
+function wbParseText(t,fname){t=String(t||'').trim();if(!t)return[];if(/^[\[{]/.test(t)){const j=parseJSON(t);if(j!=null)return wbParseObj(j,fname)}
+ const paras=t.split(/\n\s*\n+/).map(s=>s.trim()).filter(Boolean);const es=paras.map(p=>{const m=p.match(/^([^：:\n]{1,40})[：:]\s*([\s\S]+)$/);if(m)return{title:m[1].trim(),keys:[m[1].trim()],content:m[2].trim()};return{title:p.slice(0,12),keys:[],content:p}});
+ return es.length?[wbBookFromEntries(fname,es)]:[]}
+function wbParse(text,fname){try{const bs=wbParseText(text,fname).map(b=>wbNB(b)).filter(b=>b.entries.length);return bs}catch(e){return[]}}
+function wbImport(bs,mode,target){let n=0;const W=S.wb;
+ bs.forEach(nb=>{let dst=target?wbBook(target):(mode==='merge'?W.books.find(b=>b.name.trim()===nb.name.trim()):null);
+  if(dst){nb.entries.forEach(e=>{if(dst.entries.some(x=>x.title===e.title&&x.content===e.content))return;e.id='we'+uid();dst.entries.push(e);n++});dst.updated=Date.now()}
+  else{let nm=nb.name,i=2;while(W.books.some(b=>b.name===nm))nm=nb.name+' ('+(i++)+')';nb.name=nm;nb.id='wb'+uid();nb.entries.forEach(e=>e.id='we'+uid());nb.created=nb.updated=Date.now();nb.scope='global';nb.chars=[];nb.folder='';W.books.unshift(nb);n+=nb.entries.length}});
+ save();return n}
+function wbExportZ(books){return JSON.stringify(books.length===1?Object.assign({zolie:'worldbook',v:1},wbPlain(books[0])):{zolie:'worldbooks',v:1,books:books.map(wbPlain)},null,1)}
+function wbPlain(b){return{name:b.name,desc:b.desc,paper:b.paper,set:b.set,entries:b.entries.map(e=>({title:e.title,keys:e.keys,content:e.content,constant:e.constant,pri:e.pri,pos:e.pos,on:e.on}))}}
+function wbExportST(b){const entries={};b.entries.forEach((e,i)=>{entries[i]={uid:i,key:e.keys.slice(),keysecondary:[],comment:e.title,content:e.content,constant:e.constant,vectorized:false,selective:true,selectiveLogic:0,addMemo:true,order:e.pri,position:e.pos==='before'?0:1,disable:!e.on,excludeRecursion:false,preventRecursion:false,delayUntilRecursion:false,probability:100,useProbability:true,depth:4,group:'',groupOverride:false,groupWeight:100,scanDepth:b.set.depth,caseSensitive:b.set.cs,matchWholeWords:b.set.ww,useGroupScoring:null,automationId:'',role:null,sticky:0,cooldown:0,delay:0,displayIndex:i}});
+ return JSON.stringify({name:b.name,description:b.desc,entries},null,2)}
+
+/* ---- worldbook UI ---- */
+function wbCover(t,paper,small){return `<div class="wb-cv ${paper||'plain'}${small?' sm':''}"><div class="wb-cvt ns" style="font-size:${small?13:19}px">${esc(t)}</div>${small?'':'<div class="wb-cvr"></div>'}</div>`}
+function wbTbk(lbl,right){return `<div class="tbk"><div class="bkb tap" data-back>${I('back')}<span>${esc(lbl)}</span></div><div style="flex:1"></div>${right||''}</div>`}
+const wbIb=(n,a)=>`<div class="ib" ${a||''}>${I(n)}</div>`;
+const wbTog=(on,a)=>`<div class="tog${on?' on':''}" ${a||''}></div>`;
+function wbScopeTag(b){if(!b.on)return '已停用';if(b.scope==='global')return '全局';const ns=b.chars.map(id=>C(id)).filter(c=>c&&!c.deleted).map(dn);return ns.length?'绑定 · '+ns.slice(0,2).join('、')+(ns.length>2?' 等':''):'绑定 · 未选角色'}
+function wbOpen(){lifeOpen(wbLib)}
+function wbSorted(list){const s=S.wb.sort;return list.slice().sort((a,b)=>s==='name'?a.name.localeCompare(b.name,'zh'):s==='count'?b.entries.length-a.entries.length:s==='created'?b.created-a.created:b.updated-a.updated)}
+let wbQ='';
+function wbLibList(){const W=S.wb;let L=W.books;const t=W.tab;
+ if(t==='global')L=L.filter(b=>b.on&&b.scope==='global');else if(t==='role')L=L.filter(b=>b.on&&b.scope==='bound');else if(t==='off')L=L.filter(b=>!b.on);
+ if(W.ff)L=L.filter(b=>W.ff==='__none'?!b.folder:b.folder===W.ff);
+ const q=wbQ.trim().toLowerCase();const hits={};if(q){L=L.filter(b=>{const n=b.entries.filter(e=>(e.title+' '+e.keys.join(' ')+' '+e.content).toLowerCase().includes(q)).length;hits[b.id]=n;return (b.name+' '+b.desc).toLowerCase().includes(q)||n>0})}
+ return{L:wbSorted(L),hits}}
+function wbGridHTML(){const {L,hits}=wbLibList();const ents=L.reduce((s,b)=>s+b.entries.length,0);const W=S.wb;const fo=W.ff?(W.ff==='__none'?'未分类':(W.folders.find(f=>f.id===W.ff)||{}).name):'';
+ const sum=`<div class="wb-sum"><span>${fo?`<span class="wb-ffc" data-ffx>${esc(fo)} ${I('x','width:11px;height:11px;vertical-align:-1px')}</span> · `:''}<span class="it">${L.length}</span> 本书 · <span class="it">${ents}</span> 条条目</span><span class="g" data-sort>${WBSORT[W.sort]} ${I('wb_sort','width:14px;height:14px;stroke:#999;vertical-align:-2px')}</span></div>`;
+ const grid=L.length?`<div class="wb-grid">${L.map(b=>`<div class="wb-bk${b.on?'':' off'}" data-b="${b.id}">${wbCover(b.name,b.paper)}<div class="wb-bkn ns">${esc(b.name)}</div><div class="wb-bkm"><span>${esc(wbQ&&hits[b.id]?'命中 '+hits[b.id]+' 条':wbScopeTag(b))}</span><span class="it">${b.entries.length}</span> 条</div></div>`).join('')}</div>`
+  :`<div class="wb-none ns">${wbQ?'没有找到相关的书或条目。':'这里还没有书。'}</div>`;
+ return sum+`<div class="scroll wb-sc" data-sc>${grid}<div class="lend"></div></div>`}
+function wbLib(E,p){const W=S.wb;const tabs=`<div class="seg ul">${[['all','全部'],['global','全局'],['role','角色'],['off','已停用']].map(t=>`<span class="${W.tab===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</span>`).join('')}</div>`;
+ if(!W.books.length){E.innerHTML=appHead('WORLDBOOK','世界书',wbIb('plus','data-new'))+tabs+`<div class="wb-empty"><div class="wb-pp"><div class="wb-pp2"></div><div class="wb-pp1"><div class="l1"></div><div class="l2"></div><div class="l2" style="width:62%"></div></div></div>
+ <div class="ns" style="font-size:20px;margin-top:34px">还没有世界书。</div><p>把城市、店铺、人物的旧事写成条目，<br>聊天时提到关键词，角色就会想起来。</p>
+ <div class="lebt"><div class="btn d" data-new>新建一本</div><div class="btn o" data-imp>导入 JSON</div></div>
+ <div class="wb-tip"><span class="cap">示例</span><div>${['海川市','旧港书店','林一的往事'].map(x=>`<span data-ex="${x}">「${x}」</span>`).join(' · ')}</div></div></div>`;
+  on(E,'[data-closeapp]',closeApp);$$('[data-new]',E).forEach(b=>b.onclick=()=>wbBookForm(null));on(E,'[data-imp]',()=>wbIO('imp'));$$('[data-tab]',E).forEach(t=>t.onclick=()=>{W.tab=t.dataset.tab;save();p.lr()});
+  $$('[data-ex]',E).forEach(x=>x.onclick=()=>wbBookForm(null,{name:x.dataset.ex}));return}
+ E.innerHTML=appHead('WORLDBOOK','世界书',wbIb('wb_folder','data-fold')+wbIb('plus','data-new'))+`<div class="search">${I('search')}<input data-q placeholder="搜索书名、条目或关键词" value="${esc(wbQ)}"></div>${tabs}<div class="wb-gw" data-gw>${wbGridHTML()}</div>`;
+ on(E,'[data-closeapp]',closeApp);on(E,'[data-new]',()=>actions([{t:'新建世界书',ic:'wb_book',fn:()=>wbBookForm(null)},{t:'导入与导出',ic:'wb_down',fn:()=>wbIO('imp')},{t:'新建分类',ic:'wb_folder',fn:()=>wbFolderForm(null,()=>p.lr())}],'世界书'));on(E,'[data-fold]',wbFolders);
+ $$('[data-tab]',E).forEach(t=>t.onclick=()=>{W.tab=t.dataset.tab;save();p.lr()});
+ const q=$('[data-q]',E);q.oninput=()=>{wbQ=q.value;$('[data-gw]',E).innerHTML=wbGridHTML();wbBindGrid(E,p)};
+ wbBindGrid(E,p)}
+function wbBindGrid(E,p){const W=S.wb;on(E,'[data-sort]',()=>actions(Object.keys(WBSORT).map(k=>({t:WBSORT[k]+(W.sort===k?' ✓':''),ic:'wb_sort',fn:()=>{W.sort=k;save();p.lr()}})),'排序'));
+ on(E,'[data-ffx]',()=>{W.ff='';save();p.lr()});
+ $$('[data-b]',E).forEach(d=>{const b=wbBook(d.dataset.b);d.onclick=()=>wbDetail(b.id);longPress(d,()=>wbBookMenu(b.id,p))})}
+function wbBookMenu(id,p,after){const b=wbBook(id);if(!b)return;const re=()=>{p&&p.lr&&p.lr();refreshLife()};
+ actions([{t:'打开',ic:'wb_book',fn:()=>wbDetail(id)},{t:'编辑书名与封面',ic:'wb_edit',fn:()=>wbBookForm(b)},{t:'绑定角色',ic:'user',fn:()=>wbBind(id)},{t:'移动到分类',ic:'wb_folder',fn:()=>wbPickFolder(b,re)},
+  {t:'复制一本',ic:'wb_copy',fn:()=>{const c=wbNB(JSON.parse(JSON.stringify(b)));c.id='wb'+uid();c.name=b.name+' 副本';c.entries.forEach(e=>e.id='we'+uid());c.created=c.updated=Date.now();S.wb.books.unshift(c);save();re();toast('已复制')}},
+  {t:'导出',ic:'wb_down',fn:()=>wbIO('exp',id)},{t:b.on?'停用这本书':'启用这本书',ic:b.on?'wb_off':'wb_on',fn:()=>{b.on=!b.on;b.updated=Date.now();save();re();toast(b.on?'已启用':'已停用',1000)}},
+  {t:'删除',ic:'wb_trash',dz:true,fn:()=>wbDelBook(id,after)}],b.name)}
+function wbDelBook(id,after){const b=wbBook(id);if(!b)return;confirmSheet('delete','删除「'+b.name+'」？','书里的 '+b.entries.length+' 条条目会一起删除，不能撤销。','删除',()=>{const W=S.wb;W.books=W.books.filter(x=>x.id!==id);for(const k in W.chatOff)W.chatOff[k]=W.chatOff[k].filter(x=>x!==id);for(const k in W.chatAdd)W.chatAdd[k]=W.chatAdd[k].filter(x=>x!==id);save();toast('已删除',1000);if(after)after();else refreshLife()})}
+/* new / edit book sheet */
+function wbBookForm(b,pre){const isNew=!b;const d=b?{name:b.name,desc:b.desc,scope:b.scope,folder:b.folder,paper:b.paper}:Object.assign({name:'',desc:'',scope:'global',folder:S.wb.ff&&S.wb.ff!=='__none'?S.wb.ff:'',paper:'plain'},pre||{});
+ const s=openSheet(`<div class="sh"><div class="cap">${isNew?'NEW':'EDIT'}</div><div class="ns">${isNew?'新建世界书':'编辑世界书'}</div></div><div class="sc pad24" data-body></div><div class="ft"><div class="btn o" data-x>取消</div><div class="btn d" data-ok>${isNew?'创建':'保存'}</div></div>`);s.classList.add('wb-sheet');
+ const paint=()=>{const B=$('[data-body]',s);const nm=$('[data-n]',s),ds=$('[data-d]',s);if(nm)d.name=nm.value;if(ds)d.desc=ds.value;
+  B.innerHTML=`<div class="fld"><label>书名</label><input data-n maxlength="40" placeholder="比如：一座城市、一家店、一个人" value="${esc(d.name)}"></div>
+  <div class="fld"><label>简介</label><input data-d maxlength="300" placeholder="一句话说明这本书写的是什么" value="${esc(d.desc)}"></div>
+  <div class="fld"><label>作用范围</label><div class="seg2" style="margin-top:4px"><span class="chip ${d.scope==='global'?'on':''}" data-sc="global">全局 · 所有角色</span><span class="chip ${d.scope==='bound'?'on':''}" data-sc="bound">只绑定角色</span></div></div>
+  <div class="fld"><label>分类</label><div class="seg2" style="margin-top:4px">${S.wb.folders.map(f=>`<span class="chip ${d.folder===f.id?'on':''}" data-f="${f.id}">${esc(f.name)}</span>`).join('')}<span class="chip w-chip-add" data-nf>+ 新分类</span></div></div>
+  <div class="fld" style="border:none"><label>封面纸张</label><div class="wb-papers">${WBPAPER.map(x=>`<div class="${d.paper===x[0]?'on':''}" data-pp="${x[0]}"><div class="wb-cv ${x[0]} sm"></div><span>${x[1]}</span></div>`).join('')}</div></div>`;
+  $$('[data-sc]',B).forEach(c=>c.onclick=()=>{d.scope=c.dataset.sc;paint()});$$('[data-f]',B).forEach(c=>c.onclick=()=>{d.folder=d.folder===c.dataset.f?'':c.dataset.f;paint()});
+  $$('[data-pp]',B).forEach(c=>c.onclick=()=>{d.paper=c.dataset.pp;paint()});on(B,'[data-nf]',()=>wbFolderForm(null,f=>{if(f)d.folder=f.id;paint()}))};
+ paint();if(isNew)setTimeout(()=>{const i=$('[data-n]',s);i&&!d.name&&i.focus()},350);
+ $('[data-x]',s).onclick=closeSheet;
+ $('[data-ok]',s).onclick=()=>{d.name=$('[data-n]',s).value.trim();d.desc=$('[data-d]',s).value.trim();if(!d.name){toast('先写一个书名');return}
+  if(isNew){const nb=wbNB({name:d.name,desc:d.desc,scope:d.scope,folder:d.folder,paper:d.paper});S.wb.books.unshift(nb);save();closeSheet();wbDetail(nb.id);if(d.scope==='bound')setTimeout(()=>wbBind(nb.id),420);else toast('已创建',1000)}
+  else{const sc0=b.scope;Object.assign(b,{name:d.name,desc:d.desc,folder:d.folder,paper:d.paper,scope:d.scope,updated:Date.now()});if(d.scope==='global')b.chars=b.chars;save();closeSheet();refreshLife();if(d.scope==='bound'&&sc0!=='bound'&&!b.chars.length)setTimeout(()=>wbBind(b.id),380)}}}
+/* folders */
+function wbFolderForm(f,cb){form({cap:f?'rename':'new folder',title:f?'重命名分类':'新建分类',okT:f?'保存':'创建',fields:[{k:'n',label:'分类名',val:f?f.name:'',ph:'比如：地点、人物、店铺',max:20}],onok:v=>{if(!v.n){toast('写一个名字');return false}
+ if(f){f.name=v.n;save();cb&&cb(f);refreshLife()}else{if(S.wb.folders.some(x=>x.name===v.n)){toast('已有同名分类');return false}const nf={id:'wf'+uid(),name:v.n};S.wb.folders.push(nf);save();cb&&cb(nf);refreshLife()}}})}
+function wbPickFolder(b,cb){const W=S.wb;actions([...W.folders.map(f=>({t:f.name+(b.folder===f.id?' ✓':''),ic:'wb_folder',fn:()=>{b.folder=f.id;b.updated=Date.now();save();cb&&cb();toast('已移到「'+f.name+'」',1000)}})),{t:'未分类'+(!b.folder?' ✓':''),ic:'wb_folder',fn:()=>{b.folder='';save();cb&&cb()}},{t:'新建分类…',ic:'plus',fn:()=>wbFolderForm(null,f=>{b.folder=f.id;save();cb&&cb()})}],'移动到分类')}
+function wbFolders(){lifePush((E,p)=>{const W=S.wb;const fs=W.folders.map(f=>({f,bs:W.books.filter(b=>b.folder===f.id)}));const none=W.books.filter(b=>!b.folder);if(none.length)fs.push({f:{id:'__none',name:'未分类'},bs:none,pseudo:true});
+ const n=W.folders.length;const H=Math.max(560,30+fs.length*120+170);
+ E.innerHTML=SB()+wbTbk('世界书',wbIb('plus','data-nf'))+`<div class="ttl"><div><div class="cap" style="margin-bottom:6px">FOLDERS</div><h1>分类</h1></div><div class="tr"></div></div>
+ <div class="ar"><div class="sub">${n} 个分类${n>1?' · 拖动纸夹可排序':''}</div></div>
+ ${fs.length?`<div class="scroll wb-sc" data-sc><div class="stack wb-stack" style="height:${H}px;flex:none">${fs.map((x,i)=>`<div class="fold wb-fold" data-fo="${x.f.id}" style="top:${30+i*120}px;z-index:${i+1}"><div class="tb wb-tb ns" data-tb="${x.f.id}">${esc(x.f.name)}</div><div class="edge"></div><div class="wb-fin"><span class="g">${x.bs.length} 本 · ${x.bs.reduce((s,b)=>s+b.entries.length,0)} 条</span><div>${x.bs.length?x.bs.map(b=>`<span data-ob="${b.id}">${esc(b.name)}</span>`).join(''):'<em class="g" style="font-style:normal;font-size:12px">还没有书 · 在书的 … 里移动进来</em>'}</div></div></div>`).join('')}</div></div>`
+  :`<div class="wb-none ns" style="padding-top:120px">还没有分类。<br><span class="g" style="font-size:13px">轻点右上角 + 新建一个。</span></div>`}`;
+ bindHead(E);on(E,'[data-nf]',()=>wbFolderForm(null,()=>p.lr()));
+ $$('[data-ob]',E).forEach(s=>s.onclick=ev=>{ev.stopPropagation();wbDetail(s.dataset.ob)});
+ $$('[data-fo]',E).forEach(fo=>fo.onclick=ev=>{if(ev.target.closest('[data-tb],[data-ob]'))return;W.ff=fo.dataset.fo;save();pop();setTimeout(refreshLife,50)});
+ $$('[data-tb]',E).forEach(tb=>{const id=tb.dataset.tb;const f=W.folders.find(x=>x.id===id);let y0=null,dy=0,moved=false;const fo=tb.closest('.fold');const top0=parseFloat(fo.style.top);
+  tb.style.touchAction='none';
+  tb.onpointerdown=e=>{if(!f)return;y0=e.clientY;dy=0;moved=false;tb.setPointerCapture(e.pointerId)};
+  tb.onpointermove=e=>{if(y0==null)return;dy=e.clientY-y0;if(Math.abs(dy)>6){moved=true;fo.style.transition='none';fo.style.top=(top0+dy)+'px';fo.style.zIndex=99}};
+  tb.onpointerup=e=>{if(y0==null)return;y0=null;fo.style.transition='';if(moved){const i0=W.folders.indexOf(f);let i1=Math.max(0,Math.min(W.folders.length-1,Math.round((top0+dy-30)/120)));W.folders.splice(i0,1);W.folders.splice(i1,0,f);save();p.lr();return}
+   if(!f){W.ff='__none';save();pop();setTimeout(refreshLife,50);return}
+   actions([{t:'打开这个分类',ic:'wb_folder',fn:()=>{W.ff=id;save();pop();setTimeout(refreshLife,50)}},{t:'重命名',ic:'wb_edit',fn:()=>wbFolderForm(f,()=>p.lr())},{t:'上移',ic:'wb_up',fn:()=>{const i=W.folders.indexOf(f);if(i>0){W.folders.splice(i,1);W.folders.splice(i-1,0,f);save();p.lr()}}},{t:'下移',ic:'wb_down',fn:()=>{const i=W.folders.indexOf(f);if(i<W.folders.length-1){W.folders.splice(i,1);W.folders.splice(i+1,0,f);save();p.lr()}}},
+    {t:'删除分类（书移到未分类）',ic:'wb_trash',dz:true,fn:()=>confirmSheet('folder','删除分类「'+f.name+'」？','分类里的书不会被删除，会移到「未分类」。','删除',()=>{W.folders=W.folders.filter(x=>x!==f);W.books.forEach(b=>{if(b.folder===id)b.folder=''});if(W.ff===id)W.ff='';save();p.lr()})}],f.name)};
+  tb.onpointercancel=()=>{y0=null;fo.style.transition='';fo.style.top=top0+'px'}})})}
+/* book detail */
+function wbDetail(id){let flt='all';lifePush((E,p)=>{const b=wbBook(id);if(!b){E.innerHTML=SB()+wbTbk('世界书')+`<div class="wb-none ns">这本书已删除。</div>`;bindHead(E);return}
+ const chars=b.chars.map(x=>C(x)).filter(c=>c&&!c.deleted);const cst=b.entries.filter(e=>e.constant).length;
+ let L=b.entries.slice().sort((x,y)=>y.pri-x.pri);if(flt==='const')L=L.filter(e=>e.constant);else if(flt==='key')L=L.filter(e=>!e.constant);else if(flt==='off')L=L.filter(e=>!e.on);
+ const right=b.scope==='global'?'全局 · 所有角色':chars.length?chars.map(dn).join('、'):'未选择角色';
+ E.innerHTML=SB()+wbTbk('世界书',wbIb('wb_test','data-test')+wbIb('wb_set','data-set')+wbIb('more','data-more'))+`<div class="scroll wb-sc" data-sc>
+ <div class="wb-dh">${wbCover(b.name,b.paper)}<div class="wb-dhr" data-info><div class="cap">${b.scope==='global'?'全局':'绑定角色'} · ${b.on?'已启用':'已停用'}</div><div class="ns wb-dht">${esc(b.name)}</div><p>${b.desc?esc(b.desc):'<span class="g">轻点添加简介</span>'}</p></div></div>
+ <div class="wb-bind" data-bind><span class="g">绑定角色</span><div class="wb-mons">${chars.slice(0,3).map((c,i)=>mono(c,'',`width:30px;height:30px;font-size:13px;${i?'margin-left:-8px;box-shadow:0 0 0 2px #fff':''}`)).join('')}<div class="mono wb-addm" style="width:30px;height:30px${chars.length?'':';margin-left:0'}">${I('plus','width:14px;height:14px')}</div></div><span class="g">${esc(right)} ${WBCHEV}</span></div>
+ <div class="wb-stat"><div><b class="it">${b.entries.length}</b><span>条目</span></div><div><b class="it">${cst}</b><span>常驻</span></div><div><b class="it">${wbK(wbBTok(b))}</b><span>tokens</span></div><div data-dep><b class="it">${b.set.depth}</b><span>扫描深度</span></div></div>
+ <div class="wb-lh"><div class="chips" style="display:flex;gap:8px">${[['all','全部'],['const','常驻'],['key','关键词'],['off','已停用']].map(c=>`<span class="chip ${flt===c[0]?'on':''}" data-fl="${c[0]}">${c[1]}</span>`).join('')}</div>${wbIb('plus','data-ne')}</div>
+ <div class="wb-list">${L.length?L.map(e=>wbEntryRow(e)).join(''):`<div class="wb-none2">${b.entries.length?'这个筛选下没有条目。':`<div class="ns" style="font-size:16px;color:#111">还没有条目。</div><div style="margin-top:8px">写下一个地点、一个人或一段旧事，<br>设置关键词，聊天提到时就会被想起。</div><div class="lebt"><div class="btn d s" data-ne2>写第一条</div><div class="btn o s" data-imp2>导入条目</div></div>`}</div>`}</div><div class="lend"></div></div>`;
+ bindHead(E);on(E,'[data-test]',()=>wbTest(id));on(E,'[data-set]',()=>wbSet(id));on(E,'[data-more]',()=>wbBookMenu(id,p,()=>pop()));on(E,'[data-info]',()=>wbBookForm(b));on(E,'[data-bind]',()=>wbBind(id));on(E,'[data-dep]',()=>wbSet(id));
+ $$('[data-fl]',E).forEach(c=>c.onclick=()=>{flt=c.dataset.fl;p.lr()});on(E,'[data-ne]',()=>wbEditor(id,null));on(E,'[data-ne2]',()=>wbEditor(id,null));on(E,'[data-imp2]',()=>wbIO('imp',id));
+ $$('[data-e]',E).forEach(r=>{const e=b.entries.find(x=>x.id===r.dataset.e);if(!e)return;r.onclick=ev=>{if(ev.target.closest('.tog'))return;wbEditor(id,e.id)};
+  const t=$('.tog',r);t.onclick=ev=>{ev.stopPropagation();e.on=!e.on;e.updated=b.updated=Date.now();save();t.classList.toggle('on',e.on);r.classList.toggle('dis',!e.on);setTimeout(()=>p.lr(),180)};
+  longPress(r,()=>wbMenu(id,e.id,r,p))})})}
+function wbEntryRow(e,lift){return `<div class="wb-en${e.on?'':' dis'}${lift?' lift':''}" data-e="${e.id}"><div class="wb-enl"><div class="wb-ent"><b>${esc(e.title||'未命名条目')}</b>${e.constant?'<span class="wb-md on">常驻</span>':'<span class="wb-md">关键词</span>'}</div><div class="wb-kcs">${e.keys.slice(0,3).map(k=>`<span class="wb-kc">${esc(k)}</span>`).join('')}${!e.keys.length&&!e.constant?'<span class="wb-kc" style="color:#bbb">没有关键词</span>':''}</div><div class="wb-enm"><span class="it">${e.pri}</span> 优先级 · ${e.pos==='before'?'人设之前':'人设之后'} · <span class="it">${wbETok(e)}</span> tokens</div></div>${wbTog(e.on)}</div>`}
+/* long-press menu */
+function wbMenu(bid,eid,row,p){const b=wbBook(bid),e=b&&b.entries.find(x=>x.id===eid);if(!e)return;const E=p.el;const pr=E.getBoundingClientRect(),rr=row.getBoundingClientRect();
+ const ov=el(`<div class="wb-mov"><div class="wb-blur" data-cl></div><div class="wb-pop"><div class="wb-lift">${wbEntryRow(e,true)}</div><div class="wb-cm">${[['edit','wb_edit','编辑'],['dup','wb_copy','复制一份'],['mv','wb_move','移动到其他书…'],['const','wb_pin',e.constant?'改为关键词触发':'设为常驻'],['on',e.on?'wb_off':'wb_on',e.on?'停用':'启用'],['del','wb_trash','删除']].map(m=>`<div data-m="${m[0]}" class="${m[0]==='del'?'dz':''}">${I(m[1],'width:19px;height:19px')}<span>${m[2]}</span></div>`).join('')}</div></div></div>`);
+ E.appendChild(ov);const pop_=$('.wb-pop',ov);const h=pop_.offsetHeight||380;let top=rr.top-pr.top-0;top=Math.max(60,Math.min(top,pr.height-h-34));pop_.style.top=top+'px';
+ requestAnimationFrame(()=>ov.classList.add('on'));const close=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),180)};
+ $('[data-cl]',ov).onclick=close;$('.wb-lift',ov).onclick=close;
+ $$('[data-m]',ov).forEach(m=>m.onclick=()=>{close();const k=m.dataset.m;const done=()=>{b.updated=Date.now();save();p.lr()};
+  if(k==='edit')wbEditor(bid,eid);
+  else if(k==='dup'){const c=wbNE(JSON.parse(JSON.stringify(e)));c.id='we'+uid();c.title=e.title+' 副本';c.created=c.updated=Date.now();b.entries.splice(b.entries.indexOf(e)+1,0,c);done();toast('已复制一份',1000)}
+  else if(k==='mv'){const others=S.wb.books.filter(x=>x.id!==bid);if(!others.length){toast('还没有其他书');return}actions(others.map(o=>({t:o.name,ic:'wb_book',fn:()=>{b.entries=b.entries.filter(x=>x!==e);e.updated=Date.now();o.entries.push(e);o.updated=Date.now();done();toast('已移到「'+o.name+'」',1200)}})),'移动到其他书')}
+  else if(k==='const'){e.constant=!e.constant;e.updated=Date.now();done();toast(e.constant?'已设为常驻':'已改为关键词触发',1000)}
+  else if(k==='on'){e.on=!e.on;e.updated=Date.now();done()}
+  else if(k==='del')confirmSheet('delete','删除「'+(e.title||'这条条目')+'」？','不能撤销。','删除',()=>{b.entries=b.entries.filter(x=>x!==e);done();toast('已删除',900)})})}
+/* entry editor */
+function wbEditor(bid,eid){const b=wbBook(bid);if(!b)return;const e0=eid?b.entries.find(x=>x.id===eid):null;const d=e0?JSON.parse(JSON.stringify(e0)):wbNE({title:'',keys:[],content:'',pri:50,pos:'after',on:true});const snap=JSON.stringify(d);
+ lifePush((E,p)=>{E.innerHTML=SB()+`<div class="wb-bar"><span data-x>取消</span><b class="cap" style="font-size:11px">${e0?'EDIT ENTRY':'NEW ENTRY'}</b><span class="wb-save" data-ok>保存</span></div>
+ <div class="scroll wb-sc" data-sc><div class="pad24 wb-ed">
+ <div class="fld"><label>标题</label><input data-t maxlength="80" placeholder="比如：旧港书店" value="${esc(d.title)}"></div>
+ <div class="fld"><label>关键词 · 触发词</label><div class="wb-kin" data-kin></div></div>
+ <div class="fld"><label>内容</label><textarea class="wb-ta" data-c rows="5" placeholder="写下角色应该知道的事。可以用 {{char}} 指代角色，{{user}} 指代你。">${esc(d.content)}</textarea><div class="wb-cnt"><span>支持 {{char}} {{user}}</span><span data-cnt></span></div></div>
+ <div class="wb-row"><span class="k">触发方式</span><div class="wb-sg" data-mode><span data-v="1">常驻</span><span data-v="0">关键词</span></div></div>
+ <div class="wb-row"><span class="k">优先级 <span class="g" style="font-size:11.5px">数字越大越先插入</span></span><div class="wb-step"><span data-pm="-1">−</span><b class="it" data-pv></b><span data-pm="1">+</span></div></div>
+ <div class="wb-row"><span class="k">插入位置</span><div class="wb-sg" data-pos><span data-v="before">人设之前</span><span data-v="after">人设之后</span></div></div>
+ <div class="wb-row"><span class="k">启用</span>${wbTog(d.on,'data-on')}</div>
+ ${e0?`<div class="wb-row" style="border:none" data-del><span class="k g" style="font-size:13px">删除这条条目</span>${I('wb_trash','width:18px;height:18px;stroke:#999')}</div>`:''}
+ </div><div class="lend"></div></div>`;
+ const ta=$('[data-c]',E),ti=$('[data-t]',E);const fit=()=>{ta.style.height='auto';ta.style.height=Math.max(96,ta.scrollHeight)+'px'};
+ const cnt=()=>{$('[data-cnt]',E).innerHTML=`<span class="it">${[...ta.value].length}</span> 字 · 约 <span class="it">${wbTok(ta.value)+(ti.value?wbTok(ti.value)+2:0)}</span> tokens`};
+ ta.oninput=()=>{d.content=ta.value;fit();cnt()};ti.oninput=()=>{d.title=ti.value;cnt()};setTimeout(fit,0);cnt();
+ const kin=$('[data-kin]',E);const paintK=(focus)=>{kin.innerHTML=d.keys.map((k,i)=>`<span class="wb-kx">${esc(k)} <i data-kx="${i}">${I('wb_x','width:12px;height:12px')}</i></span>`).join('')+`<input class="wb-kph" data-ki placeholder="添加，回车确认" enterkeyhint="done">`;
+  $$('[data-kx]',kin).forEach(x=>x.onclick=()=>{d.keys.splice(+x.dataset.kx,1);paintK(true)});const ki=$('[data-ki]',kin);
+  const add=()=>{const v=ki.value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);let n=0;v.forEach(k=>{if(!d.keys.includes(k)&&d.keys.length<60){d.keys.push(k);n++}});ki.value='';if(v.length)paintK(true)};
+  ki.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();add()}else if(ev.key==='Backspace'&&!ki.value&&d.keys.length){d.keys.pop();paintK(true)}};ki.oninput=()=>{if(/[,，、]/.test(ki.value))add()};ki.onblur=()=>{if(ki.value.trim())add()};if(focus)ki.focus()};
+ paintK(false);kin.onclick=ev=>{if(ev.target===kin)$('[data-ki]',kin).focus()};
+ const paintS=()=>{$$('[data-mode] span',E).forEach(s=>s.classList.toggle('on',(s.dataset.v==='1')===d.constant));$$('[data-pos] span',E).forEach(s=>s.classList.toggle('on',s.dataset.v===d.pos));$('[data-pv]',E).textContent=d.pri};paintS();
+ $$('[data-mode] span',E).forEach(s=>s.onclick=()=>{d.constant=s.dataset.v==='1';paintS()});$$('[data-pos] span',E).forEach(s=>s.onclick=()=>{d.pos=s.dataset.v;paintS()});
+ $$('[data-pm]',E).forEach(s=>s.onclick=()=>{d.pri=Math.max(0,Math.min(999,d.pri+(+s.dataset.pm)*10));paintS()});
+ on(E,'[data-pv]',()=>form({cap:'priority',title:'优先级',fields:[{k:'v',label:'0–999 · 数字越大越先插入',type:'number',val:String(d.pri)}],onok:v=>{const n=Math.round(+v.v);if(!Number.isFinite(n)){toast('写一个数字');return false}d.pri=Math.max(0,Math.min(999,n));paintS()}}));
+ const tg=$('[data-on]',E);tg.onclick=()=>{d.on=!d.on;tg.classList.toggle('on',d.on)};
+ const collect=()=>{const ki=$('[data-ki]',E);if(ki&&ki.value.trim()){ki.value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean).forEach(k=>{if(!d.keys.includes(k))d.keys.push(k)});ki.value=''}d.title=ti.value.trim();d.content=ta.value};
+ $('[data-x]',E).onclick=()=>{collect();if(JSON.stringify(d)!==snap&&(d.title||d.content||d.keys.length))confirmSheet('discard','放弃这次修改？','还没有保存。','放弃',pop);else pop()};
+ $('[data-ok]',E).onclick=()=>{collect();if(!d.title&&!d.content.trim()){toast('写一个标题或内容');return}if(!d.constant&&!d.keys.length){toast('关键词触发需要至少一个关键词，或改为常驻');return}
+  if(!d.title)d.title=d.keys[0]||d.content.trim().slice(0,12);d.updated=Date.now();
+  if(e0)Object.assign(e0,wbNE(d));else b.entries.push(wbNE(d));b.updated=Date.now();save();pop();toast('已保存',900)};
+ on(E,'[data-del]',()=>confirmSheet('delete','删除「'+(e0.title||'这条条目')+'」？','不能撤销。','删除',()=>{b.entries=b.entries.filter(x=>x!==e0);b.updated=Date.now();save();pop();toast('已删除',900)}))})}
+/* bind sheet */
+function wbBind(id){const b=wbBook(id);if(!b)return;const sel=new Set(b.chars);let q='';
+ const s=openSheet(`<div class="sh"><div class="cap">BIND</div><div class="ns">绑定到角色</div><div class="g" style="font-size:12.5px;margin-top:6px">绑定后，这本书只在与这些角色聊天时生效。</div></div>
+ <div class="search" style="margin:6px 24px 4px">${I('search')}<input data-q placeholder="搜索角色"></div><div class="sc pad24" data-l></div>
+ <div class="ft"><div class="btn o" data-all>全部角色</div><div class="btn d" data-ok></div></div>`);s.classList.add('wb-sheet');
+ const paint=()=>{const all=friends();const L=all.filter(c=>!q||(c.name+dn(c)+(c.rel||'')).includes(q));const nb=c=>S.wb.books.filter(x=>x.scope==='bound'&&x.chars.includes(c.id)).length;
+  $('[data-l]',s).innerHTML=all.length?L.map(c=>`<div class="zs-urow" data-c="${c.id}">${mono(c,'',`width:42px;height:42px;font-size:17px`)}<div style="flex:1;min-width:0"><b style="font-size:15px;font-weight:500">${esc(dn(c))}</b><div class="g" style="font-size:12px;margin-top:2px">${esc(str(c.rel||c.relTag||c.line||'角色',16))} · ${nb(c)?'已绑定 '+nb(c)+' 本':'未绑定'}</div></div><div class="w-ck${sel.has(c.id)?' on':''}">${I('wb_check','width:12px;height:12px;stroke:#fff;stroke-width:2')}</div></div>`).join('')||'<div class="g" style="padding:20px 0;font-size:13px">没有找到</div>'
+   :`<div class="g ns" style="padding:24px 0;font-size:14px;line-height:1.8">还没有角色。<br>先在 微信 里新建一个角色，再回来绑定。</div>`;
+  $$('[data-c]',s).forEach(r=>r.onclick=()=>{const id=r.dataset.c;sel.has(id)?sel.delete(id):sel.add(id);paint()});$('[data-ok]',s).textContent='完成 · 已选 '+sel.size};
+ paint();$('[data-q]',s).oninput=e=>{q=e.target.value.trim();paint()};
+ $('[data-all]',s).onclick=()=>{b.scope='global';b.chars=[];b.updated=Date.now();save();closeSheet();refreshLife();toast('已设为全局 · 所有角色',1200)};
+ $('[data-ok]',s).onclick=()=>{b.chars=[...sel].filter(x=>C(x));b.scope=b.chars.length?'bound':'global';b.updated=Date.now();save();closeSheet();refreshLife();toast(b.chars.length?'已绑定 '+b.chars.length+' 个角色':'未选角色 · 已设为全局',1200)}}
+
+/* trigger preview: book mode (bid) or chat mode (cid) */
+function wbTest(bid,cid){const st={text:'',edit:true,role:'',ran:false};const b0=bid?wbBook(bid):null;if(b0&&b0.testText){st.text=b0.testText;st.edit=false;st.ran=true}
+ if(cid){const c=C(cid);st.role=isGroup(c)?'':cid}else if(b0&&b0.chars.length)st.role=b0.chars[0];else if(friends().length)st.role=friends()[0].id;
+ lifePush((E,p)=>{const b=bid?wbBook(bid):null;if(bid&&!b){pop();return}const c=cid?C(cid):null;
+  const books=b?[b]:(c?wbActive(cid):[]);const depth=b?b.set.depth:Math.max(1,...books.map(x=>x.set.depth));const ctx=c?wbChatText(cid,60):[];
+  const r=books.length&&st.ran?wbScan(books,d=>[...ctx,st.text].slice(-d).join('\n')):null;const role=st.role&&C(st.role);
+  let hl=esc(st.text);if(r){const ks=[...new Set(r.rows.filter(x=>x.kind==='key'||x.kind==='dis').flatMap(x=>x.keys))].sort((a,b)=>b.length-a.length);if(ks.length){const re=new RegExp('('+ks.map(k=>wbEscRe(esc(k))).join('|')+')',(books.every(x=>x.set.cs)?'g':'gi'));hl=hl.replace(re,'<u>$1</u>')}}
+  E.innerHTML=SB()+wbTbk(b?b.name:'聊天信息')+`<div class="ttl"><div><div class="cap" style="margin-bottom:6px">PREVIEW</div><h1>触发预览</h1></div><div class="tr"></div></div>
+  <div class="scroll wb-sc" data-sc><div class="wb-tbox"><div class="cap">${c?'模拟下一句消息 · 连同最近聊天一起扫描':'模拟一句消息'}</div>
+  ${st.edit?`<textarea class="wb-msg wb-mi" data-t rows="2" placeholder="输入一句话，看看角色会想起哪些设定">${esc(st.text)}</textarea>`:`<div class="wb-msg" data-ed>${hl||'<span class="g">轻点输入一句话</span>'}</div>`}
+  <div class="wb-topt"><span data-role>扮演 · ${esc(role?dn(role):c&&isGroup(c)?'群成员':'不指定')}</span><span data-dep>扫描最近 <span class="it">${depth}</span> 条</span><span class="wb-run" data-run>测试 ${I('wb_send','width:14px;height:14px;stroke:#fff;transform:rotate(90deg)')}</span></div></div>
+  ${!books.length?`<div class="wb-none2" style="padding:40px 24px">${c?'这个聊天还没有启用的世界书。':'这本书已停用。'}</div>`:r?`<div class="wb-sec"><span class="cap">命中 · ${r.ins.length} 条</span><span class="g" style="font-size:12px">按优先级插入</span></div>
+  <div class="pad24">${r.rows.length?r.rows.map(x=>`<div class="wb-fr${x.in?'':' no'}" data-fe="${x.b.id}|${x.e.id}"><div class="wb-frd"></div><div style="flex:1;min-width:0"><b>${esc(x.e.title||'条目')}${books.length>1?`<em class="wb-frb">${esc(x.b.name)}</em>`:''}</b><span>${esc(wbWhy(x))}</span></div><span class="it wb-tk">${x.in?x.tok:'—'}</span></div>`).join(''):'<div class="wb-none2">这本书还没有条目。</div>'}</div>`
+   :`<div class="wb-none2" style="padding:40px 24px">输入一句话后点「测试」。<br>常驻条目总会插入，关键词条目在最近 ${depth} 条消息里出现关键词时插入。</div>`}<div style="height:16px"></div></div>
+  ${r?`<div class="wb-budget"><div class="wb-bt"><span>预计插入</span><span><b class="it" style="font-size:20px">${r.tokens.toLocaleString('en-US')}</b> <span class="g">/ ${r.budget.toLocaleString('en-US')} tokens</span></span></div><div class="wb-bar2"><i style="width:${Math.min(100,r.budget?r.tokens/r.budget*100:0)}%"></i></div></div>`:''}`;
+  bindHead(E);const t=$('[data-t]',E);if(t){t.oninput=()=>{st.text=t.value};if(!st.text)setTimeout(()=>t.focus(),350)}
+  on(E,'[data-ed]',()=>{st.edit=true;p.lr();setTimeout(()=>{const x=$('[data-t]',E);if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},30)});
+  on(E,'[data-run]',()=>{if(t)st.text=t.value.trim();if(!st.text&&!c){toast('先输入一句话');return}st.edit=false;st.ran=true;if(b){b.testText=st.text;save()}p.lr()});
+  on(E,'[data-role]',()=>{if(c){toast(isGroup(c)?'群聊里按每位成员各自的书触发':'聊天预览固定为当前角色');return}const rs=friends();if(!rs.length){toast('还没有角色');return}actions([{t:'不指定',ic:'user',fn:()=>{st.role='';p.lr()}},...rs.map(x=>({t:dn(x),ic:'user',fn:()=>{st.role=x.id;p.lr()}}))],'扮演哪个角色（替换 {{char}}）')});
+  on(E,'[data-dep]',()=>{if(b)wbSet(b.id);else toast('扫描深度在每本书的设置里调整')});
+  $$('[data-fe]',E).forEach(x=>x.onclick=()=>{const [bb,ee]=x.dataset.fe.split('|');wbEditor(bb,ee)})})}
+/* settings */
+function wbSet(id){lifePush((E,p)=>{const b=wbBook(id);if(!b){pop();return}const s=b.set;const pct=(s.budget-256)/(8192-256)*100;
+ const srow=(k,right,sub,a)=>`<div class="r" ${a||''}><div class="k">${k}${sub?`<div class="g" style="font-size:11.5px;margin-top:3px">${sub}</div>`:''}</div>${right}</div>`;
+ const step=(k,v)=>`<div class="wb-step sm"><span data-st="${k}|-1">−</span><b class="it" data-sv="${k}">${v}</b><span data-st="${k}|1">+</span></div>`;
+ E.innerHTML=SB()+wbTbk(b.name)+`<div class="ttl"><div><div class="cap" style="margin-bottom:6px">SETTINGS</div><h1>书设置</h1></div><div class="tr"></div></div><div class="scroll wb-sc" data-sc>
+ <div class="cap wb-gc">扫描</div><div class="grp">${srow('扫描深度',step('depth',s.depth),'读取最近几条消息找关键词')}${srow('大小写敏感',wbTog(s.cs,'data-tg="cs"'))}${srow('全词匹配',wbTog(s.ww,'data-tg="ww"'),'「海」不会命中「海川」')}</div>
+ <div class="cap wb-gc">预算</div><div class="grp"><div class="r" style="display:block;cursor:default"><div style="display:flex;justify-content:space-between"><span>Token 预算</span><span><b class="it" style="font-size:18px" data-bv>${s.budget.toLocaleString('en-US')}</b></span></div><div class="wb-sl" data-sl><i style="width:${pct}%"></i><em style="left:${pct}%"></em></div><div class="g" style="font-size:11.5px;display:flex;justify-content:space-between"><span>256</span><span>当前书约 ${wbK(wbBTok(b))}</span><span>8,192</span></div></div>${srow('超出预算时',`<span class="v">${WBOVER[s.over]}</span>${WBCHEV}`,'','data-over')}</div>
+ <div class="cap wb-gc">递归</div><div class="grp">${srow('递归扫描',wbTog(s.rec,'data-tg="rec"'),'命中条目的内容可再触发其他条目')}${srow('最大递归层数',step('recMax',s.recMax),'',s.rec?'':'style="opacity:.45"')}</div>
+ <div class="grp" style="margin-top:14px"><div class="r dz" data-del><div class="k">删除这本书</div>${I('wb_trash','width:18px;height:18px')}</div></div><div class="lend"></div></div>`;
+ bindHead(E);const touch=()=>{b.updated=Date.now();save()};
+ $$('[data-tg]',E).forEach(t=>t.onclick=()=>{const k=t.dataset.tg;s[k]=!s[k];touch();p.lr()});
+ $$('[data-st]',E).forEach(x=>x.onclick=()=>{const [k,d]=x.dataset.st.split('|');const lim=k==='depth'?[1,50]:[1,5];if(k==='recMax'&&!s.rec){toast('先打开递归扫描');return}s[k]=Math.max(lim[0],Math.min(lim[1],s[k]+(+d)));touch();$(`[data-sv="${k}"]`,E).textContent=s[k]});
+ const sl=$('[data-sl]',E);const setB=ev=>{const r=sl.getBoundingClientRect();const f=Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width));s.budget=Math.round((256+f*(8192-256))/128)*128;s.budget=Math.max(256,Math.min(8192,s.budget));const q=(s.budget-256)/(8192-256)*100;$('i',sl).style.width=q+'%';$('em',sl).style.left=q+'%';$('[data-bv]',E).textContent=s.budget.toLocaleString('en-US')};
+ sl.style.touchAction='none';sl.onpointerdown=ev=>{sl.setPointerCapture(ev.pointerId);setB(ev);sl.onpointermove=setB};sl.onpointerup=sl.onpointercancel=()=>{sl.onpointermove=null;touch()};
+ on(E,'[data-over]',()=>actions(Object.keys(WBOVER).map(k=>({t:WBOVER[k]+(s.over===k?' ✓':''),ic:'wb_set',fn:()=>{s.over=k;touch();p.lr()}})),'超出预算时'));
+ on(E,'[data-del]',()=>wbDelBook(id,()=>{pop();setTimeout(()=>{const top=stack[stack.length-1];if(top&&top.el&&$('.wb-dh',top.el))pop();setTimeout(refreshLife,60)},120)}))})}
+/* import / export sheet */
+function wbIO(tab,bid){const st={tab:tab||'imp',mode:'paste',text:'',fname:'',merge:'merge',fmt:'z',sel:new Set(bid?[bid]:S.wb.books.map(b=>b.id))};const target=tab==='imp'&&bid?bid:null;
+ const s=openSheet(`<div class="sh"><div class="cap">IMPORT · EXPORT</div><div class="ns">导入与导出</div></div><div class="seg ul" style="padding-top:0" data-tabs><span data-tb="imp">导入</span><span data-tb="exp">导出</span></div><div class="sc pad24" data-b></div><div class="ft"><div class="btn o" data-x>取消</div><div class="btn d" data-ok></div></div>`);s.classList.add('wb-sheet');
+ let parsed=[];const reparse=()=>{parsed=st.text.trim()?wbParse(st.text,st.fname||'导入的世界书'):[];const n=parsed.reduce((a,b)=>a+b.entries.length,0);const tk=parsed.reduce((a,b)=>a+wbBTok(b),0);
+  const P=$('[data-parse]',s);if(P)P.innerHTML=st.text.trim()?(n?`${I('wb_check','width:16px;height:16px')}<span>识别到 ${parsed.length} 本书 · <span class="it">${n}</span> 条条目 · 约 <span class="it">${tk.toLocaleString('en-US')}</span> tokens</span>`:`${I('alert','width:16px;height:16px')}<span>没有识别到条目。支持 zolie / SillyTavern 世界书 JSON，或每段一条「标题：内容」。</span>`):'';
+  const ok=$('[data-ok]',s);if(st.tab==='imp'){ok.textContent=n?'导入 '+n+' 条':'导入';ok.classList.toggle('dis',!n)}};
+ const paint=()=>{$$('[data-tb]',s).forEach(t=>t.classList.toggle('on',t.dataset.tb===st.tab));const B=$('[data-b]',s);const ok=$('[data-ok]',s);ok.classList.remove('dis');
+  if(st.tab==='imp'){const tb=target&&wbBook(target);
+   B.innerHTML=`<div class="wb-opt" data-file><div class="w-eic">${I('wb_file')}</div><div style="flex:1"><b>从文件导入</b><span>${st.fname?esc(st.fname):'.json · 支持 SillyTavern 世界书格式'}</span></div>${st.mode==='file'?`<div class="w-ck on">${I('wb_check','width:12px;height:12px;stroke:#fff;stroke-width:2')}</div>`:WBCHEV}</div>
+   <div class="wb-opt${st.mode==='paste'?' on':''}" data-paste><div class="w-eic">${I('wb_paste')}</div><div style="flex:1"><b>粘贴文本</b><span>JSON，或每段一条「标题：内容」</span></div>${st.mode==='paste'?`<div class="w-ck on">${I('wb_check','width:12px;height:12px;stroke:#fff;stroke-width:2')}</div>`:WBCHEV}</div>
+   <textarea class="wb-code" data-tx rows="5" placeholder='{ "name": "书名",&#10;  "entries": [&#10;    { "title": "条目标题",&#10;      "keys": ["关键词"],&#10;      "content": "内容…" } ] }'>${esc(st.text)}</textarea>
+   <div class="wb-parse" data-parse></div>
+   ${tb?`<div class="wb-row" style="padding:12px 0"><span class="k">导入到</span><span class="g" style="font-size:13px">「${esc(tb.name)}」· 合并条目</span></div>`:`<div class="wb-row" style="padding:12px 0"><span class="k">同名书时</span><div class="wb-sg"><span class="${st.merge==='merge'?'on':''}" data-mg="merge">合并</span><span class="${st.merge==='new'?'on':''}" data-mg="new">另存一本</span></div></div>`}`;
+   const tx=$('[data-tx]',s);tx.oninput=()=>{st.text=tx.value;if(st.mode!=='paste'){st.mode='paste';st.fname='';}reparse()};
+   on(B,'[data-paste]',async()=>{st.mode='paste';st.fname='';if(!st.text&&navigator.clipboard&&navigator.clipboard.readText){try{const t=await navigator.clipboard.readText();if(t&&t.trim()){st.text=t}}catch(e){}}paint();const x=$('[data-tx]',s);x&&x.focus()});
+   on(B,'[data-file]',async()=>{const f=await pickFile('.json,application/json,text/plain,.txt');if(!f)return;try{st.text=await f.text();st.fname=f.name.replace(/\.(json|txt)$/i,'');st.mode='file';paint()}catch(e){toast('读取文件失败')}});
+   $$('[data-mg]',B).forEach(x=>x.onclick=()=>{st.merge=x.dataset.mg;paint()});reparse()}
+  else{const bs=S.wb.books;
+   B.innerHTML=bs.length?`<div class="wb-row" style="padding:10px 0"><span class="k">格式</span><div class="wb-sg"><span class="${st.fmt==='z'?'on':''}" data-fm="z">zolie JSON</span><span class="${st.fmt==='st'?'on':''}" data-fm="st">SillyTavern</span></div></div>
+   ${bs.map(b=>`<div class="wb-opt" data-eb="${b.id}">${wbCover(b.name.slice(0,1),b.paper,true)}<div style="flex:1;min-width:0"><b>${esc(b.name)}</b><span>${b.entries.length} 条 · 约 ${wbK(wbBTok(b))} tokens</span></div><div class="w-ck${st.sel.has(b.id)?' on':''}">${I('wb_check','width:12px;height:12px;stroke:#fff;stroke-width:2')}</div></div>`).join('')}
+   <div class="wb-opt" data-cp><div class="w-eic">${I('wb_copy')}</div><div style="flex:1"><b>复制到剪贴板</b><span>${st.fmt==='st'?'SillyTavern 格式一次复制一本':'复制选中的书'}</span></div>${WBCHEV}</div>
+   <div class="g" style="font-size:11.5px;line-height:1.7;margin-top:10px">${st.fmt==='st'?'SillyTavern 世界书：每本书单独一个 .json 文件，可在 SillyTavern 的 World Info 里导入。':'zolie JSON 保留封面、分类外的全部设置，可在这里再导入。'}</div>`:`<div class="wb-none2" style="padding:30px 0">还没有可以导出的书。</div>`;
+   $$('[data-fm]',B).forEach(x=>x.onclick=()=>{st.fmt=x.dataset.fm;paint()});$$('[data-eb]',B).forEach(x=>x.onclick=()=>{const id=x.dataset.eb;st.sel.has(id)?st.sel.delete(id):st.sel.add(id);paint()});
+   on(B,'[data-cp]',()=>{const sel=bs.filter(b=>st.sel.has(b.id));if(!sel.length){toast('先选择要导出的书');return}if(st.fmt==='st'&&sel.length>1){toast('SillyTavern 格式一次复制一本');return}copyText(st.fmt==='st'?wbExportST(sel[0]):wbExportZ(sel))});
+   const n=bs.filter(b=>st.sel.has(b.id)).length;ok.textContent=n?'导出 '+n+' 本':'导出';ok.classList.toggle('dis',!n)}};
+ $$('[data-tb]',s).forEach(t=>t.onclick=()=>{st.tab=t.dataset.tb;paint()});$('[data-x]',s).onclick=closeSheet;
+ $('[data-ok]',s).onclick=()=>{if(st.tab==='imp'){if(!parsed.length){toast(st.text.trim()?'没有识别到条目':'先选择文件或粘贴文本');return}const n=wbImport(parsed,st.merge,target);closeSheet();refreshLife();toast(n?'已导入 '+n+' 条':'没有新的条目（都已存在）',1600)}
+  else{const sel=S.wb.books.filter(b=>st.sel.has(b.id));if(!sel.length){toast('先选择要导出的书');return}const safe=n=>n.replace(/[\\/:*?"<>|]/g,'_');
+   if(st.fmt==='st')sel.forEach((b,i)=>setTimeout(()=>dl(safe(b.name)+'.json',wbExportST(b),'application/json'),i*400));else dl(sel.length===1?safe(sel[0].name)+'.zolie.json':'zolie-世界书.json',wbExportZ(sel),'application/json');closeSheet()}};
+ paint()}
+/* chat info section (private + group) */
+function wbChatSec(cid){const L=wbChatList(cid);const r=wbChatScan(cid,null,wbChatText(cid,60));const tok=r?r.tokens:0;
+ const sub=x=>{const b=x.b;const cst=b.entries.filter(e=>e.constant).length;if(x.added)return `手动添加 · ${b.entries.length} 条`;if(b.scope==='global')return `全局 · ${b.entries.length} 条${cst?' · 常驻 '+cst:''}`;return `绑定${b.chars.map(id=>C(id)).filter(c=>c&&!c.deleted).map(dn).slice(0,2).join('、')} · ${b.entries.length} 条`};
+ return `<div class="wb-wsec"><span>世界书</span><span class="g" style="font-size:12px">本次对话共 <span class="it">${wbK(tok)}</span> tokens</span></div>
+ <div class="pad24 wb-wbs">${L.map(x=>`<div class="wb-wb" data-wbb="${x.b.id}">${wbCover(x.b.name.slice(0,1),x.b.paper,true)}<div style="flex:1;min-width:0"><b>${esc(x.b.name)}</b><span>${esc(sub(x))}</span></div>${wbTog(x.act,'data-wbt="'+x.b.id+'"')}</div>`).join('')||`<div class="wb-wb g" style="font-size:12.5px">还没有对这个聊天生效的世界书。</div>`}
+ <div class="wb-wadd"><span data-wbadd style="display:flex;align-items:center;gap:8px">${I('plus','width:16px;height:16px')}<span style="font-size:13.5px;color:#111">添加世界书</span></span><span style="flex:1"></span><span class="g" data-wbprev>触发预览 ${WBCHEV}</span></div></div>`}
+function wbChatBind(E,cid,p){const W=S.wb;
+ $$('[data-wbt]',E).forEach(t=>t.onclick=ev=>{ev.stopPropagation();const id=t.dataset.wbt;const off=W.chatOff[cid]=W.chatOff[cid]||[];const i=off.indexOf(id);if(i>=0)off.splice(i,1);else off.push(id);save();p.lr()});
+ $$('[data-wbb]',E).forEach(r=>{const id=r.dataset.wbb;r.onclick=ev=>{if(ev.target.closest('.tog'))return;wbDetail(id)};
+  longPress(r,()=>{const add=W.chatAdd[cid]||[];const a=[{t:'打开这本书',ic:'wb_book',fn:()=>wbDetail(id)}];if(add.includes(id))a.push({t:'从这个聊天移除',ic:'wb_trash',dz:true,fn:()=>{W.chatAdd[cid]=add.filter(x=>x!==id);save();p.lr()}});actions(a,(wbBook(id)||{}).name)})});
+ on(E,'[data-wbadd]',()=>{const have=wbChatList(cid).map(x=>x.b.id);const cand=W.books.filter(b=>!have.includes(b.id));
+  const a=cand.map(b=>({t:b.name+(b.on?'':'（已停用）'),ic:'wb_book',fn:()=>{if(!b.on){b.on=true}W.chatAdd[cid]=[...new Set([...(W.chatAdd[cid]||[]),b.id])];W.chatOff[cid]=(W.chatOff[cid]||[]).filter(x=>x!==b.id);save();p.lr();toast('已添加「'+b.name+'」',1000)}}));
+  a.push({t:'新建世界书…',ic:'plus',fn:()=>wbBookForm(null)});actions(a,cand.length?'添加到这个聊天':'没有其他书了')});
+ on(E,'[data-wbprev]',()=>wbTest(null,cid))}
+
+/* chat info (private / file helper) — 20261215a layout with 世界书 section */
+function openChatInfo(cid){lifePush((E,p)=>{const c=C(cid);if(!c)return;const role=c.kind==='role';
+ const wr=(k,a,v,right)=>`<div class="wb-wr" ${a?`data-a="${a}"`:''}><span>${k}</span>${right!=null?right:`<span class="v">${v||''}</span>${WBCHEV}`}</div>`;
+ const tg=(k,v)=>`<div class="tog ${v?'on':''}" data-t="${k}"></div>`;
+ E.innerHTML=SB()+`<div class="wb-wh"><div class="ib" data-back>${I('back')}</div><span class="cap" style="font-size:11px;letter-spacing:2.6px">CHAT INFO</span><div style="width:40px"></div></div><div class="scroll wb-sc" data-sc>
+ ${c.kind==='file'?'':`<div class="wb-wmem"><div data-c>${mono(c,'','width:46px;height:46px;border-radius:14px;font-size:19px')}<span>${esc(dn(c))}</span></div><div data-ng><div class="mono wb-dash" style="width:46px;height:46px;border-radius:14px">${I('plus')}</div><span>发起群聊</span></div></div>`}
+ <div class="pad24">${wr('查找聊天记录','search')}${wr('消息免打扰','','',tg('muted',c.muted))}${wr('置顶聊天','','',tg('pinned',c.pinned))}${role?wr('记忆与上下文','mem',(c.mems||[]).length+' 条'):''}</div>
+ ${role?wbChatSec(cid):''}
+ <div class="pad24">${wr('导出聊天记录','exp')}${wr('清空聊天记录','clear')}${wr('按日期删除','bydate')}${role?wr('提醒 · 特别关心','','',tg('care',c.care)):''}${wr('设置当前聊天背景','bg')}${role?wr(c.blocked?'移出黑名单':'加入黑名单','block')+wr('投诉（模拟）','rep'):''}</div><div class="lend"></div></div>`;
+ bindHead(E);$$('[data-t]',E).forEach(t=>t.onclick=()=>{c[t.dataset.t]=!c[t.dataset.t];save();refreshAll();p.lr()});on(E,'[data-c]',()=>openContact(cid));on(E,'[data-ng]',()=>newGroup([cid]));
+ $$('[data-a]',E).forEach(r=>r.onclick=()=>({search:()=>chatSearch(cid),bg:()=>bgPicker(cid),mem:()=>openMemory(cid),exp:()=>exportChat(cid),bydate:()=>delByDate(cid),clear:()=>confirmSheet('clear','清空和 '+dn(c)+' 的聊天记录？','不能撤销。','清空',()=>clearChat(cid)),block:()=>toggleBlock(cid),rep:()=>reportSheet(dn(c))}[r.dataset.a]()));
+ if(role)wbChatBind(E,cid,p)})}
+APPS.wb={n:'世界书',ic:'wb_book',go:()=>wbOpen()};
+(function wbBoot(){const _l=load;load=function(){_l();wbEnsure()}})();
+window.__wb={wbScan,wbParse,wbImport,wbExportST,wbExportZ,wbInject,wbActive,wbFind,wbTok,wbOpen,wbDetail,wbEditor,wbTest,wbSet,wbIO,wbFolders,wbBind,wbBookForm,wbMenu};
 
 /* ---- wiring ---- */
 Object.assign(APPS.moments,{go:openMoments});Object.assign(APPS.xhs,{go:openXhs});Object.assign(APPS.video,{go:openVideo});Object.assign(APPS.album,{go:openAlbum});Object.assign(APPS.music,{go:openMusic});
