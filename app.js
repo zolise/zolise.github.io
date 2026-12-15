@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261215f';
+const VER='20261215g';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -7058,9 +7058,9 @@ const zlOk=()=>!!ZLS.act;
 async function zlCopy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();return ok}catch(e2){return false}}}
 const zlCodeUrl=()=>{const u=new URL('code.html',location.href);u.search='?m='+encodeURIComponent(ZLS.mid);return u.href};
 async function zlGate(){try{await zlInit()}catch(e){ZLS.mid=ZLS.mid||zlNewMid()}if(zlOk())return;
- const G=document.createElement('div');G.id='zlgate';G.innerHTML=`<div class="zlg-in"><div class="zlg-top"><div class="zlg-cap">activation</div><div class="zlg-wm">zolie<span>.</span></div><div class="zlg-t">激活这台设备</div><div class="zlg-s">免费 · 一个机器码对应一个激活码<br>激活后不会再出现，你的数据不受任何影响。</div></div>
+ const G=document.createElement('div');G.id='zlgate';G.innerHTML=`<div class="zlg-in"><div class="zlg-top"><div class="zlg-cap">activation</div><div class="zlg-wm">zolie<span>.</span></div><div class="zlg-t">激活这台设备</div><div class="zlg-s">免费 · 在这里直接领取，每台设备 2 次<br>激活后不会再出现，你的数据不受任何影响。</div></div>
  <div class="zlg-blk"><div class="zlg-l">机器码</div><div class="zlg-mid"><b data-mid>${ZLS.mid}</b><div class="zlg-b o" data-cp>复制</div></div></div>
- <a class="zlg-b d zlg-wide" data-get href="${zlCodeUrl()}" target="_blank" rel="noopener">免费获取激活码</a>
+ <div class="zlg-blk"><div class="zlg-l">领取激活码</div><div class="zlg-b d zlg-wide" data-claim>领取激活码</div><div class="zlg-cres" data-cres><b class="zlg-cv" data-cv></b><div class="zlg-btns"><div class="zlg-b o" data-ccp>复制</div><div class="zlg-b d" data-cfill>一键填入</div></div></div></div>
  <div class="zlg-blk"><div class="zlg-l">激活码</div><input data-code class="zlg-inp" placeholder="XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="23"><div class="zlg-err" data-err></div></div>
  <div class="zlg-b d zlg-wide" data-go>激活</div><div class="zlg-ft">激活码只对这台设备的机器码有效</div></div>`;
  ($('#phone')||document.body).appendChild(G);const err=$('[data-err]',G),inp=$('[data-code]',G),say=(t,ok)=>{err.textContent=t;err.classList.toggle('ok',!!ok)};
@@ -7070,9 +7070,24 @@ async function zlGate(){try{await zlInit()}catch(e){ZLS.mid=ZLS.mid||zlNewMid()}
   busy=true;let ok=false;try{ok=await zlCheck(ZLS.mid,c)}catch(e){say(e.message||'无法验证');busy=false;return}busy=false;
   if(!ok){say('激活码不正确，或不是这台设备的机器码生成的。请确认机器码 '+ZLS.mid+' 后重新获取');return}
   const a=c.slice(0,5)+'-'+c.slice(5,10)+'-'+c.slice(10);ZLS.act=a;zlLS.set(ZL_LK.act,a);await ZLDB.put('act',a);say('激活成功',1);G.classList.add('bye');setTimeout(()=>G.remove(),450);try{toast('zolie. 已激活',1600)}catch(e){}};
- $('[data-go]',G).onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()}}
+ $('[data-go]',G).onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};try{await sgWire(G,inp,say)}catch(e){}}
 function pageAct(){wxPage('activation','激活信息',()=>`<div class="zlg-blk" style="margin-top:6px"><div class="zlg-l">机器码</div><div class="zlg-mid"><b>${esc(ZLS.mid||'—')}</b><div class="zlg-b o" data-cp>复制</div></div></div>
- <div class="zlg-blk"><div class="zlg-l">状态</div><div class="zlg-st">${zlOk()?'已激活':'未激活'}</div></div><div style="font-size:12px;color:#aaa;line-height:1.7;margin-top:18px">机器码保存在这台设备的浏览器里。清除 Safari 网站数据后会生成新的机器码，需要重新免费获取激活码。</div>`,E=>{$('[data-cp]',E).onclick=async()=>toast(await zlCopy(ZLS.mid)?'机器码已复制':'复制失败',1400)})}
+ <div class="zlg-blk"><div class="zlg-l">状态</div><div class="zlg-st">${zlOk()?'已激活':'未激活'}</div></div><div style="font-size:12px;color:#aaa;line-height:1.7;margin-top:18px">机器码保存在这台设备的浏览器里。清除 Safari 网站数据后会生成新的机器码，需要在激活页重新领取（每台设备 2 次）。</div>`,E=>{$('[data-cp]',E).onclick=async()=>toast(await zlCopy(ZLS.mid)?'机器码已复制':'复制失败',1400)})}
+
+/* ============ SG (20261215g): 应用内领取激活码，每台设备 2 次 (count kept in localStorage + IndexedDB + cookie, max wins) ============ */
+const ZL_CMAX=2,ZL_CK='zolie.claims';
+const zlCkGet=()=>{try{const m=document.cookie.match(/(?:^|;\s*)zlc=(\d+)/);return m?+m[1]:0}catch(e){return 0}};
+const zlCkSet=n=>{try{document.cookie='zlc='+n+';max-age=315360000;path=/;SameSite=Lax'}catch(e){}};
+async function zlClaims(){await ZLDB.open();const a=parseInt(zlLS.get(ZL_CK)||'0',10)||0,b=parseInt(await ZLDB.get('claims')||0,10)||0,c=zlCkGet();return Math.min(ZL_CMAX,Math.max(a,b,c,0))}
+async function zlSetClaims(n){zlLS.set(ZL_CK,String(n));await ZLDB.put('claims',n);zlCkSet(n)}
+async function sgWire(G,inp,say){const btn=$('[data-claim]',G),res=$('[data-cres]',G),cv=$('[data-cv]',G);
+ const paint=n=>{const left=ZL_CMAX-n;if(left<=0){btn.textContent='领取次数已用完';btn.classList.add('off');btn.setAttribute('aria-disabled','true')}else{btn.textContent='领取激活码（剩余 '+left+' 次）';btn.classList.remove('off');btn.removeAttribute('aria-disabled')}};
+ let n=await zlClaims();await zlSetClaims(n);paint(n);let busy=false;
+ btn.onclick=async()=>{if(busy)return;busy=true;try{n=await zlClaims();if(n>=ZL_CMAX){paint(n);say('领取次数已用完（每台设备 2 次）');return}
+  let code='';try{code=await zlCode(ZLS.mid)}catch(e){say(e.message||'领取失败');return}if(!code){say('机器码异常，无法领取');return}
+  n++;await zlSetClaims(n);paint(n);cv.textContent=code;res.classList.add('on');say('已领取，复制后粘贴到下方，或点「一键填入」',1)}finally{busy=false}};
+ $('[data-ccp]',G).onclick=async()=>{const t=cv.textContent;if(!t)return;say(await zlCopy(t)?'激活码已复制':'复制失败，请长按激活码手动复制',1)};
+ $('[data-cfill]',G).onclick=()=>{const t=cv.textContent;if(!t)return;inp.value=t;say('已填入，点「激活」完成',1)}}
 
 /* ---- wiring ---- */
 Object.assign(APPS.moments,{go:openMoments});Object.assign(APPS.xhs,{go:openXhs});Object.assign(APPS.video,{go:openVideo});Object.assign(APPS.album,{go:openAlbum});Object.assign(APPS.music,{go:openMusic});

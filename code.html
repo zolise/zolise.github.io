@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>zolie. · 免费获取激活码</title>
+<title>zolie. · 激活说明</title>
 <link rel="icon" href="icon.png">
 <style>
 @font-face{font-family:Inter;src:url(inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
@@ -34,36 +34,8 @@ input:focus{border-color:#111}
 a{color:#111}
 </style>
 </head><body><main>
-<div><div class="cap">activation code</div><div class="wm">zolie.</div><h1>免费获取激活码</h1><div class="s">在 zolie. 的激活页复制「机器码」，粘贴到下面，就能得到这台设备的激活码。</div></div>
-<div class="blk"><div class="l">机器码</div><input id="m" placeholder="ZL-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"><div class="err" id="e"></div>
-<button class="b d wide" id="g" style="margin-top:6px">生成激活码</button></div>
-<div class="blk res" id="r"><div class="l">激活码 · <span id="rm"></span></div><div class="row"><span class="code" id="c"></span><button class="b" id="cp">复制</button></div><div class="msg" id="cm"></div>
-<div class="s" style="margin-top:12px">回到 zolie.，把激活码粘贴到激活页，点「激活」。</div></div>
-<div class="note">免费 · 一个机器码对应一个激活码</div>
-<div class="ft">激活码只对生成它的机器码有效<br><a href="./">打开 zolie.</a></div>
-</main>
-<script>
-/* zl core: 机器码 / 激活码 (shared by app.js and code.html) */
-const ZLA='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-const zlMap=t=>t.replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V');const zlNorm=s=>zlMap(String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,''))
-function zlMidFmt(s){let t=String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');if(t.startsWith('ZL'))t=t.slice(2);t=zlMap(t);if(t.length!==12||[...t].some(c=>ZLA.indexOf(c)<0))return '';return 'ZL-'+t.slice(0,4)+'-'+t.slice(4,8)+'-'+t.slice(8)}
-function zlNewMid(){const b=new Uint8Array(12);crypto.getRandomValues(b);return zlMidFmt('ZL'+[...b].map(x=>ZLA[x&31]).join(''))}
-const zlK=()=>{const a=[87, 81, 13, 49, 22, 60, 46, 7, 34, 31, 41, 241, 191, 196, 160, 251, 194, 228, 128, 139, 200, 141, 133, 187, 237, 138, 170, 135, 192, 136, 53, 67];return a.map((c,i)=>String.fromCharCode(c^((51+i*7)&255))).join('')};
-async function zlCode(mid){mid=zlMidFmt(mid);if(!mid)return '';if(!(window.crypto&&crypto.subtle))throw new Error('这个浏览器不支持安全计算，请用 Safari 打开 https 页面');
- const te=new TextEncoder();const key=await crypto.subtle.importKey('raw',te.encode('zolie.'+zlK()),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const b=new Uint8Array(await crypto.subtle.sign('HMAC',key,te.encode('act1|'+mid)));let bits=0,v=0,o='';for(let i=0;i<10&&o.length<15;i++){v=((v<<8)|b[i])&0xffff;bits+=8;while(bits>=5&&o.length<15){o+=ZLA[(v>>(bits-5))&31];bits-=5}}
- return o.slice(0,5)+'-'+o.slice(5,10)+'-'+o.slice(10,15)}
-async function zlCheck(mid,code){const c=zlNorm(code);if(c.length!==15)return false;const r=zlNorm(await zlCode(mid));let d=0;for(let i=0;i<15;i++)d|=r.charCodeAt(i)^c.charCodeAt(i);return d===0}
-
-(function(){
-const $=id=>document.getElementById(id),m=$('m'),e=$('e'),r=$('r');
-async function gen(){e.textContent='';r.classList.remove('on');const raw=m.value.trim();if(!raw){e.textContent='请先粘贴机器码';return}
- const mid=zlMidFmt(raw);if(!mid){e.textContent='机器码格式不对，应为 ZL-XXXX-XXXX-XXXX（12 位字母数字）';return}
- m.value=mid;try{const c=await zlCode(mid);$('c').textContent=c;$('rm').textContent=mid;$('cm').textContent='';r.classList.add('on')}catch(x){e.textContent=x.message||'生成失败'}}
-async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(x){try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:-9999px';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();return ok}catch(y){return false}}}
-$('g').onclick=gen;m.onkeydown=x=>{if(x.key==='Enter')gen()};
-$('cp').onclick=async()=>{$('cm').textContent=await copy($('c').textContent)?'已复制':'复制失败，请长按激活码手动复制'};
-const q=new URLSearchParams(location.search).get('m');if(q){m.value=q;gen()}
-})();
-</script>
-</body></html>
+<div><div class="cap">activation</div><div class="wm">zolie.</div><h1>请在 App 内领取</h1><div class="s">激活码现在直接在 zolie. 的激活页领取：点「领取激活码」，复制或一键填入即可。</div></div>
+<div class="blk"><div class="l">说明</div><div class="s" style="margin-top:0">请在 App 内领取，每台设备 2 次。<br>这个页面不再生成激活码。</div></div>
+<a class="b d wide" href="./" style="text-decoration:none">打开 zolie.</a>
+<div class="ft">免费 · 每台设备 2 次</div>
+</main></body></html>
