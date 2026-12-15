@@ -2396,3 +2396,8 @@ body.frame .zv-land .zv-lr{width:844px}
 body.mobile.kb #phone{--sbot:0px}
 body.kb .hiz{pointer-events:none}
 body.mobile #zlgate{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+/* q: iOS standalone full-height fix */
+html.zl-sa{min-height:var(--zlfh,100%)}
+html.zl-sa body:not(.kb) #phone{top:0;bottom:auto;height:var(--zlfh,100vh)!important}
+html.zl-night{background:#1a1a1a}
+html.zl-night body{background:#fff}
