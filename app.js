@@ -1,5 +1,5 @@
 'use strict';
-const VER='20261215e';
+const VER='20261215f';
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -75,6 +75,7 @@ const ZO_PROMPT=`你是 zo，zolie. 里内置的使用帮助。zolie. 是一个�
 - 导入角色卡：通讯录右上 + → 导入角色卡（SillyTavern PNG / JSON），或 我 → 导入角色卡；自带世界书会绑定到这个角色。资料页可导出角色卡 JSON。
 - 表情包：我 → 表情包，可一次导入多张（含 GIF）、图片链接、「名称：链接」列表，分组、改名、排序、删除；聊天信息里设置 TA 能发哪些组。
 - 分段发送：聊天信息里打开后（默认开），TA 的回复会拆成几条依次出现，可调速度和最多段数。
+- 表情包导入文件：我 → 表情包 →「导入文件」，可选 .docx（读取里面的图片，按旁边的文字命名）、.txt / .md / .csv（「名称：链接」、链接、base64 图片）、.json（各种常见格式，文件里的分组会变成表情包）。导入前可勾选、改名、选放到哪个表情包，重复的自动跳过。
 - 文件导入：导入角色卡、世界书、人设、表情列表都可以直接选手机「文件」里的 .docx / .txt / .md / .json / .csv / .html，自动识别 UTF-8 或 GBK，确认前会预览。纯文本导入角色卡会新建一个联系人。
 - 我的资料与人设：我 → 我的资料，可改头像、昵称、性别、年龄、生日、签名，并保存多个「我的人设」；聊天信息 →「TA 看到的我」可为每个聊天单独选择。人设可导入导出 txt / docx / json。
 - 游戏（主屏第二页）：游戏中心，有峡湾（5v5 推塔）、零点协议（战术射击）、孤岛余烬（百人生存）、软糖乐园（派对闯关）、月下密语（狼人杀）。可以拉通讯录里的角色组队开黑，对局是本地模拟的轻量玩法（摇杆移动、技能冷却、结算 KDA/MVP/段位），战绩和段位保存在本机。角色只有在你点「让 TA 说一句 / 说话 / 报点 / 发言」时才会用你的 API 说话，可以 ‹ › 切换版本、重 Roll、编辑、删除。
@@ -4404,8 +4405,8 @@ function openMyCard(){wxPage('my qr code','我的二维码',()=>`<div class="w-q
 function openWxSet(){wxPage('settings','设置',()=>`<div class="grp" style="margin:0">${[['key','账号与安全（模拟）','sec'],['star','API 设置','api',apiReady()?'已连接':'未连接']].map(meRow).join('')}</div>
  <div class="grp" style="margin:12px 0 0">${[['bell','消息通知','ntf'],['chat','聊天','chat'],['shield','隐私','priv'],['sun','通用','gen']].map(meRow).join('')}</div>
  <div class="grp" style="margin:12px 0 0">${[['img','壁纸与主题','wall'],['font','字体','font'],['lock','锁屏密码','pass',S.set.pass?'已开启':'关闭'],['down','聊天记录备份与恢复','bak']].map(meRow).join('')}</div>
- <div class="grp" style="margin:12px 0 0">${[['info','关于 Zolie','about'],['trash','清除全部数据','clear']].map(meRow).join('')}</div>`,E=>{
- $$('[data-r]',E).forEach(r=>r.onclick=()=>({sec:setSec,api:pageAPI,ntf:setNotify,chat:setChat,priv:setPriv,gen:setGen,wall:pageWall,font:pageFont,pass:passSetup,bak:setBackup,about:pageAbout,
+ <div class="grp" style="margin:12px 0 0">${[['key','激活信息','act',zlOk()?'已激活':'未激活'],['info','关于 Zolie','about'],['trash','清除全部数据','clear']].map(meRow).join('')}</div>`,E=>{
+ $$('[data-r]',E).forEach(r=>r.onclick=()=>({sec:setSec,api:pageAPI,ntf:setNotify,chat:setChat,priv:setPriv,gen:setGen,wall:pageWall,font:pageFont,pass:passSetup,bak:setBackup,about:pageAbout,act:pageAct,
   clear:()=>confirmSheet('clear data','清除所有数据？','角色、聊天、档案、图片和设置都会被删除，并恢复到初始状态。建议先导出备份。','清除',async()=>{localStorage.removeItem(KEY);localStorage.removeItem('zolie.autobak');await IDB.clear();location.reload()})}[r.dataset.r]()))})}
 function togRow(label,get,set,sub){return{label,get,set,sub}}
 function setPage(cap,title,rows,extra,bindX){wxPage(cap,title,()=>rows.map((r,i)=>r.h?`<div class="cap w-sec">${esc(r.h)}</div>`:r.sel?`<div class="kv" data-s="${i}"><span style="color:#111">${esc(r.label)}${r.sub?`<br><span class="g" style="font-size:11px">${esc(r.sub)}</span>`:''}</span><span>${esc(r.show())} ›</span></div>`:r.go?`<div class="kv" data-g="${i}"><span style="color:#111">${esc(r.label)}</span><span>${esc(r.v?r.v():'')} ›</span></div>`:`<div class="kv" data-t="${i}"><span style="color:#111">${esc(r.label)}${r.sub?`<br><span class="g" style="font-size:11px">${esc(r.sub)}</span>`:''}</span><div class="tog ${r.get()?'on':''}"></div></div>`).join('')+(extra?extra():''),E=>{
@@ -6791,13 +6792,13 @@ async function adStkImg(f){if(f.type==='image/gif'&&f.size<1.6e6)return await ad
 function adPickMany(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept=accept;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{res([...i.files]);i.remove()};i.click()})}
 async function adStkFiles(pk,after){const fs=await adPickMany('image/*');if(!fs.length)return;const K=adStk();let n=0;toast('正在导入 '+fs.length+' 张…',1500);for(const f of fs){try{const k=await putImg(await adStkImg(f));K.custom.push({id:uid(),img:k,cap:(f.name||'表情').replace(/\.[^.]+$/,'').slice(0,12)||'表情',pk});n++}catch(e){}}save();toast('已导入 '+n+' 个表情');after&&after()}
 function adStkLines(t,pk){const K=adStk();let n=0;String(t||'').split(/\n+/).forEach(l=>{const m=l.trim().match(/^(.+?)\s*[：:]\s*(https?:\/\/\S+)$/)||l.trim().match(/^()(https?:\/\/\S+)$/);if(!m)return;K.custom.push({id:uid(),url:m[2],cap:(m[1]||'表情').slice(0,12),pk});n++});save();return n}
-function adStkMgr(){lifePush((E,p)=>{const K=adStk();E.innerHTML=subHead('sticker library',`<div class="ib" data-add>${I('plus')}</div>`)+`<div class="scroll lsc" data-sc><div class="pad24"><div class="ns w-pt">表情包</div><div class="g" style="font-size:12px;margin:6px 0 14px;line-height:1.7">导入自己的表情包（支持 GIF），按组整理。角色能发哪些组，在聊天信息里设置。</div>${K.upk.map((pk,i)=>{const its=K.custom.filter(x=>x.pk===pk.id);return `<div class="ad-pk" data-pk="${pk.id}"><div class="ad-pkc">${its.slice(0,4).map(x=>stkHTML('c:'+x.id)).join('')||'<span class="g" style="font-size:12px">空</span>'}</div><div style="flex:1;min-width:0"><b>${esc(pk.name)}</b><div class="g" style="font-size:12px">${its.length} 个</div></div><span class="ad-mv" data-up="${i}">↑</span><span class="ad-mv" data-dn="${i}">↓</span></div>`}).join('')}</div></div>`;
+function adStkMgr(){lifePush((E,p)=>{const K=adStk();E.innerHTML=subHead('sticker library',`<div class="ib" data-add>${I('plus')}</div>`)+`<div class="scroll lsc" data-sc><div class="pad24"><div class="ns w-pt">表情包</div><div class="ad-btns" style="margin:10px 0 0"><div class="btn d s" data-imf>导入文件</div></div><div class="g" style="font-size:12px;margin:6px 0 14px;line-height:1.7">导入自己的表情包（支持 GIF），按组整理。角色能发哪些组，在聊天信息里设置。</div>${K.upk.map((pk,i)=>{const its=K.custom.filter(x=>x.pk===pk.id);return `<div class="ad-pk" data-pk="${pk.id}"><div class="ad-pkc">${its.slice(0,4).map(x=>stkHTML('c:'+x.id)).join('')||'<span class="g" style="font-size:12px">空</span>'}</div><div style="flex:1;min-width:0"><b>${esc(pk.name)}</b><div class="g" style="font-size:12px">${its.length} 个</div></div><span class="ad-mv" data-up="${i}">↑</span><span class="ad-mv" data-dn="${i}">↓</span></div>`}).join('')}</div></div>`;
  on(E,'[data-back]',pop);on(E,'[data-add]',()=>form({cap:'pack',title:'新建表情包',fields:[{k:'n',label:'名字',ph:'比如：猫猫'}],onok:v=>{if(!v.n)return false;K.upk.push({id:'u'+uid(),name:v.n.slice(0,16)});save();p.lr()}}));
  $$('[data-up],[data-dn]',E).forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+(b.dataset.up??b.dataset.dn),j=i+(b.dataset.up!=null?-1:1);if(j<0||j>=K.upk.length)return;[K.upk[i],K.upk[j]]=[K.upk[j],K.upk[i]];save();p.lr()});
- $$('[data-pk]',E).forEach(d=>d.onclick=()=>adPack(d.dataset.pk))})}
+ on(E,'[data-imf]',()=>afImport('',p.lr));$$('[data-pk]',E).forEach(d=>d.onclick=()=>adPack(d.dataset.pk))})}
 function adPack(id){lifePush((E,p)=>{const K=adStk();const pk=K.upk.find(x=>x.id===id);if(!pk){pop();return}const its=K.custom.filter(x=>x.pk===id);
- E.innerHTML=subHead('sticker pack',`<div class="ib" data-m>${I('more')}</div>`)+`<div class="scroll lsc" data-sc><div class="pad24"><div class="ns w-pt">${esc(pk.name)}</div><div class="ad-btns"><div class="btn o s" data-f>从相册导入</div><div class="btn o s" data-u>图片链接</div><div class="btn o s" data-l>导入列表</div></div><div class="w-sg">${its.map(x=>`<div data-s="${x.id}">${stkHTML('c:'+x.id)}<i class="ad-cap">${esc(x.cap||'')}</i></div>`).join('')}</div>${its.length?'':'<div class="g" style="padding:20px 0;font-size:13px">还没有表情。可以一次选多张图片导入。</div>'}</div></div>`;
- on(E,'[data-back]',pop);on(E,'[data-f]',()=>adStkFiles(id,p.lr));
+ E.innerHTML=subHead('sticker pack',`<div class="ib" data-m>${I('more')}</div>`)+`<div class="scroll lsc" data-sc><div class="pad24"><div class="ns w-pt">${esc(pk.name)}</div><div class="ad-btns"><div class="btn o s" data-f>从相册导入</div><div class="btn o s" data-u>图片链接</div><div class="btn o s" data-l>导入列表</div><div class="btn d s" data-imf>导入文件</div></div><div class="w-sg">${its.map(x=>`<div data-s="${x.id}">${stkHTML('c:'+x.id)}<i class="ad-cap">${esc(x.cap||'')}</i></div>`).join('')}</div>${its.length?'':'<div class="g" style="padding:20px 0;font-size:13px">还没有表情。可以一次选多张图片导入。</div>'}</div></div>`;
+ on(E,'[data-back]',pop);on(E,'[data-f]',()=>adStkFiles(id,p.lr));on(E,'[data-imf]',()=>afImport(id,p.lr));
  on(E,'[data-u]',()=>form({cap:'url',title:'用图片链接添加',fields:[{k:'c',label:'名称',ph:'比如：开心'},{k:'u',label:'图片链接',ph:'https://…'}],onok:v=>{if(!/^https?:\/\//.test(v.u)){toast('请填写 http(s) 链接');return false}K.custom.push({id:uid(),url:v.u,cap:(v.c||'表情').slice(0,12),pk:id});save();p.lr()}}));
  on(E,'[data-l]',()=>{const s=form({cap:'list',title:'导入表情列表',fields:[{k:'t',label:'每行一个「名称：链接」',type:'area',rows:6,ph:'开心：https://…\n晚安：https://…'}],extra:'<div class="btn o s" data-file style="margin-top:4px">选择 JSON / txt 文件</div>',onok:v=>{const n=adStkLines(v.t,id);toast(n?'已导入 '+n+' 个':'没有识别到「名称：链接」');p.lr();return n?undefined:false}});
   on(s,'[data-file]',async()=>{const f=await pickFile('.txt,.json,text/plain,application/json');if(!f)return;let t=await f.text();try{const j=JSON.parse(t);const arr=Array.isArray(j)?j:Object.entries(j).map(([k,v])=>({name:k,url:v}));t=arr.map(x=>typeof x==='string'?x:(x.name||x.cap||'表情')+'：'+(x.url||x.src||'')).join('\n')}catch(e){}$('[data-k=t]',s).value=t})});
@@ -6957,6 +6958,122 @@ let aeT=0;try{new MutationObserver(()=>{clearTimeout(aeT);aeT=setTimeout(aeDeco,
 try{aeMe()}catch(e){}
 window.__ae={aeDecode,aeDocx,aeHtml,aeFileText,aeDocxOut,aeMeBlock,aeMe,aeTextContact};
 
+/* ============ AF (20261215f): 表情包 · 导入文件 (docx 图片 / txt md csv / json / base64) ============ */
+const AF_ACC='.docx,.txt,.md,.markdown,.csv,.json,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const AF_MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp'};
+/* list every zip entry, lazy read */
+function afZip(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}if(e<0)throw new Error('不是有效的 docx 文件');
+ const cnt=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const td=new TextDecoder(),out={};
+ for(let k=0;k<cnt;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);const name=td.decode(u.subarray(p+46,p+46+nl));
+  out[name]=async()=>{const ln=dv.getUint16(lo+26,true),lx=dv.getUint16(lo+28,true);const d=u.subarray(lo+30+ln+lx,lo+30+ln+lx+csz);return meth===0?d.slice():await aeInflate(d)};p+=46+nl+xl+cl}return out}
+const afClean=s=>String(s||'').replace(/^[\s"'“”「『【\[(（*\-•·#>\d.、)）]+/,'').replace(/[\s"'“”」』】\])）:：,，;；|\-—]+$/,'').trim();
+const afUrlRe=/(data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]{16,}|https?:\/\/[^\s"'<>，,）)\]]+)/i;
+/* one line → item or null */
+function afLine(l){l=String(l||'').trim();if(!l)return null;let m=l.match(/!\[([^\]]*)\]\(\s*(\S+?)\s*\)/);if(m&&/^(https?:|data:image)/i.test(m[2]))return {name:afClean(m[1]),url:m[2].replace(/\s+/g,'')};
+ m=l.match(afUrlRe);if(!m)return null;const url=m[1].replace(/\s+/g,'');const rest=(l.slice(0,m.index)+' '+l.slice(m.index+m[0].length)).replace(/[,，\t]+/g,' ');return {name:afClean(rest).slice(0,24),url}}
+function afLines(t){const out=[];String(t||'').replace(/\r\n?/g,'\n').split('\n').forEach(l=>{const it=afLine(l);if(it)out.push(it)});return out}
+/* json → packs */
+const AF_UK=['url','src','link','href','image','img','uri','data','path','file'],AF_NK=['name','cap','title','label','alt','desc','keyword','key','text'];
+function afJson(j,root){const packs=[{name:root,items:[]}];
+ const isU=v=>typeof v==='string'&&/^(https?:\/\/|data:image\/)/i.test(v.trim());
+ const nm=o=>{for(const k of AF_NK)if(typeof o[k]==='string'&&o[k].trim())return o[k].trim();return ''};
+ const walk=(v,pk,key)=>{if(v==null)return;if(typeof v==='string'){if(isU(v))pk.items.push({name:key||'',url:v.trim().replace(/\s+/g,'')});else afLines(v).forEach(x=>pk.items.push(x));return}
+  if(Array.isArray(v)){v.forEach(x=>walk(x,pk,''));return}if(typeof v!=='object')return;
+  const uk=AF_UK.find(k=>isU(v[k]));if(uk){pk.items.push({name:nm(v)||key||'',url:v[uk].trim().replace(/\s+/g,'')});return}
+  const grp=['packs','groups','categories','collections','sets'].find(k=>Array.isArray(v[k])||(v[k]&&typeof v[k]==='object'));if(grp){const g=v[grp];(Array.isArray(g)?g:Object.entries(g).map(([n,s])=>Array.isArray(s)?{name:n,stickers:s}:Object.assign({name:n},s))).forEach(x=>{const np={name:(x&&typeof x==='object'&&nm(x))||'表情包',items:[]};packs.push(np);walk(x&&typeof x==='object'?(x.stickers||x.items||x.list||x.emojis||x.images||x.data||x):x,np,'')});return}
+  const lk=['stickers','items','list','emojis','emoticons','images','data'].find(k=>Array.isArray(v[k])||(v[k]&&typeof v[k]==='object'));
+  if(lk){const n=nm(v);if(n&&pk===packs[0]&&pk.items.length+packs.length>1){const np={name:n,items:[]};packs.push(np);walk(v[lk],np,'')}else{if(n&&pk===packs[0]&&!pk.items.length)pk.name=n;walk(v[lk],pk,'')}return}
+  Object.entries(v).forEach(([k,x])=>{if(isU(x))pk.items.push({name:k,url:x.trim().replace(/\s+/g,'')});else if(x&&typeof x==='object'&&pk===packs[0]){const np={name:k,items:[]};packs.push(np);walk(x,np,'')}})};
+ walk(j,packs[0],'');return packs.filter(p=>p.items.length)}
+/* docx → images (named by nearest paragraph) + text lines */
+async function afDocx(buf,base){const Z=afZip(buf);if(!Z['word/document.xml'])throw new Error('docx 里没有正文');const td=new TextDecoder();
+ const x=td.decode(await Z['word/document.xml']()),rels={};if(Z['word/_rels/document.xml.rels']){td.decode(await Z['word/_rels/document.xml.rels']()).replace(/<Relationship\b[^>]*>/g,r=>{const id=(r.match(/Id="([^"]+)"/)||[])[1],t=(r.match(/Target="([^"]+)"/)||[])[1];if(id&&t)rels[id]=t.replace(/^\/?(word\/)?/,'word/').replace(/^word\/\.\.\//,'');return ''})}
+ const paras=(x.match(/<w:body[\s\S]*<\/w:body>/)||[x])[0].split(/<\/w:p>/).map(p=>{let t='';p.replace(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g,(m,s)=>{t+=s;return ''});const em=[];p.replace(/r:(?:embed|id)="([^"]+)"/g,(m,id)=>{if(rels[id]&&/media\//.test(rels[id]))em.push(rels[id]);return ''});return {t:afClean(aeXmlEnt(t)),em}});
+ const items=[],used=new Set();let n=0;const short=t=>t&&t.length<=24&&!afUrlRe.test(t);
+ for(let i=0;i<paras.length;i++){for(const path of paras[i].em){if(used.has(path))continue;used.add(path);let name='';if(short(paras[i].t))name=paras[i].t;else{for(let d=1;d<=3&&!name;d++){const a=paras[i-d],b=paras[i+d];if(a&&!a.em.length&&short(a.t))name=a.t;else if(b&&!b.em.length&&short(b.t))name=b.t}}if(name){const c=items.filter(x=>x.name===name||x.name.startsWith(name+' ')).length;if(c)name=name+' '+(c+1)}items.push({name,path})}}
+ Object.keys(Z).filter(k=>/^word\/media\//.test(k)&&!used.has(k)).sort().forEach(k=>items.push({name:'',path:k}));
+ const out=[];for(const it of items){const ext=(it.path.match(/\.([a-z0-9]+)$/i)||['',''])[1].toLowerCase();if(!AF_MIME[ext]||!Z[it.path])continue;n++;const bytes=await Z[it.path]();out.push({name:it.name||(base+' '+n),blob:new Blob([bytes],{type:AF_MIME[ext]})})}
+ return out.concat(afLines(paras.map(p=>p.t).join('\n')))}
+async function afParse(f){const base=aeBase(f.name)||'表情包',ext=((f.name||'').match(/\.([^.]+)$/)||['',''])[1].toLowerCase();const buf=await f.arrayBuffer();
+ if(ext==='docx'||/wordprocessingml/.test(f.type)){if(typeof DecompressionStream==='undefined')throw new Error('这台设备的浏览器不支持读取 docx，请更新 iOS');return [{name:base,items:await afDocx(buf,base)}]}
+ if(ext==='doc')throw new Error('不支持旧版 .doc，请另存为 .docx');
+ const t=aeDecode(buf).replace(/\r\n?/g,'\n').trim();if(ext==='json'||/^[\[{]/.test(t)){try{return afJson(JSON.parse(t),base)}catch(e){}}return [{name:base,items:afLines(t)}]}
+async function afHash(b){try{const d=await crypto.subtle.digest('SHA-1',b instanceof Blob?await b.arrayBuffer():new TextEncoder().encode(b));return [...new Uint8Array(d)].slice(0,10).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}}
+/* main entry: pick files → preview → import */
+async function afImport(curPk,after){const fs=await adPickMany(AF_ACC);if(!fs.length)return;toast('正在读取…',1200);const groups=[];
+ for(const f of fs){try{const ps=await afParse(f);const fb=aeBase(f.name)||'表情包';ps.forEach((p,i)=>groups.push({name:(p.name||fb).slice(0,16),items:p.items}))}catch(e){toast((f.name||'')+'：'+(e.message||'读取失败'),2600)}}
+ const all=[];groups.forEach((g,gi)=>g.items.forEach(it=>{it.g=gi;it.on=true;it.name=String(it.name||'').slice(0,12);if(it.blob)it.th=URL.createObjectURL(it.blob);else it.th=it.url;all.push(it)}));
+ if(!all.length){toast('文件里没有找到表情图片或链接',2600);return}
+ const K=adStk();const haveU=new Set(K.custom.map(x=>x.url).filter(Boolean)),haveH=new Set(K.custom.map(x=>x.h).filter(Boolean));
+ for(const it of all){if(it.url&&!/^data:/i.test(it.url))it.dup=haveU.has(it.url);else{it.h=await afHash(it.blob||it.url);it.dup=!!it.h&&haveH.has(it.h)}if(it.dup)it.on=false}
+ const multi=groups.length>1;const opts=[`<option value="new">新建表情包${multi?'（按文件分组）':''}</option>`].concat(K.upk.map(p=>`<option value="${p.id}"${p.id===curPk&&false?' selected':''}>放进「${esc(p.name)}」</option>`)).join('');
+ const s=openSheet(`<div class="sh"><div class="cap">import stickers</div><div class="ns">导入表情</div></div><div class="sc pad24"><div class="fld"><label>放到哪里</label><select data-tg class="af-sel">${opts}</select></div><div class="fld" data-nf><label>${multi?'表情包名字（每组一个）':'新表情包名字'}</label>${groups.map((g,i)=>`<input data-gn="${i}" value="${esc(g.name)}" maxlength="16" style="margin-bottom:6px">`).join('')}</div>
+  <div class="af-bar"><span data-sum></span><span class="af-lk" data-all>全选</span><span class="af-lk" data-none>全不选</span></div>
+  ${groups.map((g,gi)=>`${multi?`<div class="cap af-gc">${esc(g.name)}</div>`:''}<div class="af-grid">${all.map((it,i)=>it.g!==gi?'':`<div class="af-it${it.on?' on':''}${it.dup?' dup':''}" data-i="${i}"><div class="af-th" data-tg2="${i}" style="background-image:url('${esc(it.th)}')"><i class="af-ck">${it.on?'✓':''}</i>${it.dup?'<b class="af-dp">已有</b>':''}</div><input data-nm="${i}" value="${esc(it.name)}" maxlength="12" placeholder="名称"></div>`).join('')}</div>`).join('')}
+  <div class="g" style="font-size:12px;margin-top:12px;line-height:1.7">文件里的图片会压缩后存在本机（GIF 保持原样）；链接表情直接用链接。已经有的会自动跳过。</div></div><div class="ft"><div class="btn o" data-x>取消</div><div class="btn d" data-ok>导入</div></div>`);
+ const sum=()=>{const n=all.filter(x=>x.on).length;$('[data-sum]',s).textContent='已选 '+n+' / '+all.length+(all.some(x=>x.dup)?' · '+all.filter(x=>x.dup).length+' 个重复':'');$('[data-ok]',s).textContent=n?'导入 '+n+' 个':'导入'};
+ const paint=i=>{const d=$(`[data-i="${i}"]`,s);d.classList.toggle('on',all[i].on);$('.af-ck',d).textContent=all[i].on?'✓':''};
+ $$('[data-tg2]',s).forEach(d=>d.onclick=()=>{const i=+d.dataset.tg2;all[i].on=!all[i].on;paint(i);sum()});
+ $$('[data-nm]',s).forEach(d=>d.oninput=()=>{all[+d.dataset.nm].name=d.value});
+ $('[data-all]',s).onclick=()=>{all.forEach((x,i)=>{x.on=true;paint(i)});sum()};$('[data-none]',s).onclick=()=>{all.forEach((x,i)=>{x.on=false;paint(i)});sum()};
+ const tg=$('[data-tg]',s);tg.onchange=()=>{$('[data-nf]',s).style.display=tg.value==='new'?'':'none'};
+ $('[data-x]',s).onclick=()=>{closeSheet();all.forEach(x=>{if(x.blob)URL.revokeObjectURL(x.th)})};sum();
+ $('[data-ok]',s).onclick=async()=>{const pick=all.filter(x=>x.on);if(!pick.length){toast('先勾选要导入的表情');return}const ok=$('[data-ok]',s);if(ok.dataset.busy)return;ok.dataset.busy=1;ok.textContent='导入中…';
+  const pid={};if(tg.value==='new'){groups.forEach((g,i)=>{if(!pick.some(x=>x.g===i))return;const nmv=($(`[data-gn="${i}"]`,s).value||g.name||'表情包').trim().slice(0,16);const p={id:'u'+uid(),name:nmv};K.upk.push(p);pid[i]=p.id})}
+  let n=0,sk=0;const seenU=new Set(haveU),seenH=new Set(haveH);
+  for(const it of pick){const pk=tg.value==='new'?pid[it.g]:tg.value;const cap=(String(it.name||'').trim()||'表情').slice(0,12);try{
+   if(it.url&&!/^data:/i.test(it.url)){if(seenU.has(it.url)){sk++;continue}seenU.add(it.url);K.custom.push({id:uid(),url:it.url,cap,pk});n++;continue}
+   if(it.h&&seenH.has(it.h)){sk++;continue}const b=it.blob||await (await fetch(it.url)).blob();const f=new File([b],'s.'+((b.type.split('/')[1])||'png'),{type:b.type||'image/png'});
+   const k=await putImg(await adStkImg(f));if(it.h)seenH.add(it.h);K.custom.push({id:uid(),img:k,cap,pk,h:it.h||undefined});n++}catch(e){sk++}}
+  save();closeSheet();all.forEach(x=>{if(x.blob)URL.revokeObjectURL(x.th)});toast('已导入 '+n+' 个表情'+(sk?' · 跳过 '+sk+' 个':''),2200);after&&after()}}
+
+/* zl core: 机器码 / 激活码 (shared by app.js and code.html) */
+const ZLA='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const zlMap=t=>t.replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V');const zlNorm=s=>zlMap(String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,''))
+function zlMidFmt(s){let t=String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');if(t.startsWith('ZL'))t=t.slice(2);t=zlMap(t);if(t.length!==12||[...t].some(c=>ZLA.indexOf(c)<0))return '';return 'ZL-'+t.slice(0,4)+'-'+t.slice(4,8)+'-'+t.slice(8)}
+function zlNewMid(){const b=new Uint8Array(12);crypto.getRandomValues(b);return zlMidFmt('ZL'+[...b].map(x=>ZLA[x&31]).join(''))}
+const zlK=()=>{const a=[87, 81, 13, 49, 22, 60, 46, 7, 34, 31, 41, 241, 191, 196, 160, 251, 194, 228, 128, 139, 200, 141, 133, 187, 237, 138, 170, 135, 192, 136, 53, 67];return a.map((c,i)=>String.fromCharCode(c^((51+i*7)&255))).join('')};
+async function zlCode(mid){mid=zlMidFmt(mid);if(!mid)return '';if(!(window.crypto&&crypto.subtle))throw new Error('这个浏览器不支持安全计算，请用 Safari 打开 https 页面');
+ const te=new TextEncoder();const key=await crypto.subtle.importKey('raw',te.encode('zolie.'+zlK()),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const b=new Uint8Array(await crypto.subtle.sign('HMAC',key,te.encode('act1|'+mid)));let bits=0,v=0,o='';for(let i=0;i<10&&o.length<15;i++){v=((v<<8)|b[i])&0xffff;bits+=8;while(bits>=5&&o.length<15){o+=ZLA[(v>>(bits-5))&31];bits-=5}}
+ return o.slice(0,5)+'-'+o.slice(5,10)+'-'+o.slice(10,15)}
+async function zlCheck(mid,code){const c=zlNorm(code);if(c.length!==15)return false;const r=zlNorm(await zlCode(mid));let d=0;for(let i=0;i<15;i++)d|=r.charCodeAt(i)^c.charCodeAt(i);return d===0}
+
+/* ============ SF (20261215f): 一机一码 免费激活 (overlay only, never touches app data) ============ */
+const ZL_LK={mid:'zolie.mid',act:'zolie.act'};
+const ZLDB={db:null,open(){if(this.db)return Promise.resolve();return new Promise(res=>{try{const r=indexedDB.open('zolie_lic',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>res();r.onblocked=()=>res()}catch(e){res()}})},
+ get(k){return new Promise(r=>{try{if(!this.db){r(null);return}const q=this.db.transaction('k','readonly').objectStore('k').get(k);q.onsuccess=()=>r(q.result==null?null:q.result);q.onerror=()=>r(null)}catch(e){r(null)}})},
+ put(k,v){return new Promise(r=>{try{if(!this.db){r();return}const q=this.db.transaction('k','readwrite').objectStore('k').put(v,k);q.onsuccess=q.onerror=()=>r()}catch(e){r()}})}};
+const zlLS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let ZLS={mid:'',act:''};
+async function zlInit(){await ZLDB.open();const lm=zlMidFmt(zlLS.get(ZL_LK.mid)),im=zlMidFmt(await ZLDB.get('mid'));const la=zlLS.get(ZL_LK.act)||'',ia=(await ZLDB.get('act'))||'';
+ let mid=lm||im,act='';
+ // prefer the pair that is actually activated (if the two stores ever disagree)
+ for(const [m,a] of [[lm,la],[lm,ia],[im,ia],[im,la]]){if(m&&a){try{if(await zlCheck(m,a)){mid=m;act=a;break}}catch(e){}}}
+ if(!mid)mid=zlNewMid();
+ if(zlLS.get(ZL_LK.mid)!==mid)zlLS.set(ZL_LK.mid,mid);if(im!==mid)await ZLDB.put('mid',mid);
+ if(act){if(la!==act)zlLS.set(ZL_LK.act,act);if(ia!==act)await ZLDB.put('act',act)}
+ ZLS={mid,act};return ZLS}
+const zlOk=()=>!!ZLS.act;
+async function zlCopy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();return ok}catch(e2){return false}}}
+const zlCodeUrl=()=>{const u=new URL('code.html',location.href);u.search='?m='+encodeURIComponent(ZLS.mid);return u.href};
+async function zlGate(){try{await zlInit()}catch(e){ZLS.mid=ZLS.mid||zlNewMid()}if(zlOk())return;
+ const G=document.createElement('div');G.id='zlgate';G.innerHTML=`<div class="zlg-in"><div class="zlg-top"><div class="zlg-cap">activation</div><div class="zlg-wm">zolie<span>.</span></div><div class="zlg-t">激活这台设备</div><div class="zlg-s">免费 · 一个机器码对应一个激活码<br>激活后不会再出现，你的数据不受任何影响。</div></div>
+ <div class="zlg-blk"><div class="zlg-l">机器码</div><div class="zlg-mid"><b data-mid>${ZLS.mid}</b><div class="zlg-b o" data-cp>复制</div></div></div>
+ <a class="zlg-b d zlg-wide" data-get href="${zlCodeUrl()}" target="_blank" rel="noopener">免费获取激活码</a>
+ <div class="zlg-blk"><div class="zlg-l">激活码</div><input data-code class="zlg-inp" placeholder="XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="23"><div class="zlg-err" data-err></div></div>
+ <div class="zlg-b d zlg-wide" data-go>激活</div><div class="zlg-ft">激活码只对这台设备的机器码有效</div></div>`;
+ ($('#phone')||document.body).appendChild(G);const err=$('[data-err]',G),inp=$('[data-code]',G),say=(t,ok)=>{err.textContent=t;err.classList.toggle('ok',!!ok)};
+ $('[data-cp]',G).onclick=async()=>{say(await zlCopy(ZLS.mid)?'机器码已复制':'复制失败，请长按机器码手动复制',1)};
+ inp.oninput=()=>{say('');const c=zlNorm(inp.value).slice(0,15);const f=c.replace(/(.{5})(?=.)/g,'$1-');if(inp.value!==f&&zlNorm(inp.value).length<=15)inp.value=f};
+ let busy=false;const go=async()=>{if(busy)return;const c=zlNorm(inp.value);if(!c){say('请先输入激活码');return}if(c.length!==15){say('激活码应为 15 位（XXXXX-XXXXX-XXXXX），请检查是否输完整');return}
+  busy=true;let ok=false;try{ok=await zlCheck(ZLS.mid,c)}catch(e){say(e.message||'无法验证');busy=false;return}busy=false;
+  if(!ok){say('激活码不正确，或不是这台设备的机器码生成的。请确认机器码 '+ZLS.mid+' 后重新获取');return}
+  const a=c.slice(0,5)+'-'+c.slice(5,10)+'-'+c.slice(10);ZLS.act=a;zlLS.set(ZL_LK.act,a);await ZLDB.put('act',a);say('激活成功',1);G.classList.add('bye');setTimeout(()=>G.remove(),450);try{toast('zolie. 已激活',1600)}catch(e){}};
+ $('[data-go]',G).onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()}}
+function pageAct(){wxPage('activation','激活信息',()=>`<div class="zlg-blk" style="margin-top:6px"><div class="zlg-l">机器码</div><div class="zlg-mid"><b>${esc(ZLS.mid||'—')}</b><div class="zlg-b o" data-cp>复制</div></div></div>
+ <div class="zlg-blk"><div class="zlg-l">状态</div><div class="zlg-st">${zlOk()?'已激活':'未激活'}</div></div><div style="font-size:12px;color:#aaa;line-height:1.7;margin-top:18px">机器码保存在这台设备的浏览器里。清除 Safari 网站数据后会生成新的机器码，需要重新免费获取激活码。</div>`,E=>{$('[data-cp]',E).onclick=async()=>toast(await zlCopy(ZLS.mid)?'机器码已复制':'复制失败',1400)})}
+
 /* ---- wiring ---- */
 Object.assign(APPS.moments,{go:openMoments});Object.assign(APPS.xhs,{go:openXhs});Object.assign(APPS.video,{go:openVideo});Object.assign(APPS.album,{go:openAlbum});Object.assign(APPS.music,{go:openMusic});
 Object.assign(APPS.shop,{go:openShop});Object.assign(APPS.food,{go:openFood});Object.assign(APPS.cal,{go:openCal});Object.assign(APPS.map,{go:openMap});Object.assign(APPS.memo,{go:openMemo});Object.assign(APPS.wallet,{go:openWallet});
@@ -6968,7 +7085,7 @@ async function checkUpdate(manual){try{const r=await fetch('version.txt?t='+Date
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkUpdate();tick();if(S.set.pass&&hiddenAt&&Date.now()-hiddenAt>5*60e3)lockNow()}else{hiddenAt=Date.now();saveNow()}});
 let hiddenAt=0;setInterval(checkUpdate,5*60e3);setInterval(tick,1000*15);
 /* ============ boot ============ */
-(async function boot(){load();applyFont();await IDB.open();IMG=await IDB.all();renderLock();renderHome();tick();
+(async function boot(){load();applyFont();await IDB.open();IMG=await IDB.all();renderLock();renderHome();tick();await zlGate();
  const _q=location.search.includes('v=');if(_q)history.replaceState(null,'',location.pathname);
  const sp=$('#splash');const quick=_q;const endSp=()=>{sp.style.opacity=0;setTimeout(()=>sp.remove(),520)};if(!window.zSplash)setTimeout(endSp,300);else window.zSplash().then(endSp);
  checkUpdate();weather();genQuote(false);
