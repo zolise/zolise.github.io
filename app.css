@@ -1708,3 +1708,16 @@ textarea.wb-code{width:100%;resize:none;outline:none;display:block;height:126px}
 .cp-ex{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f3f3f3;cursor:pointer}.cp-ex>i{width:7px;height:7px;border-radius:50%;background:#111;flex:none}.cp-ex>div{flex:1;min-width:0}.cp-ex b{display:block;font-size:14px;font-weight:400;line-height:1.5}.cp-ex span{font-size:11.5px;color:#aaa}
 .cp-ex.sg b{color:#555}.cp-ex em{font-style:normal;font-size:12px;padding:5px 10px;border-radius:13px;border:1px solid #e4e4e4;flex:none}.cp-ex em[data-ok]{background:#111;color:#fff;border-color:#111}
 .cp-tm{border:1px solid #e6e6e6;border-radius:10px;padding:8px 10px;font-size:14px;width:120px}
+
+/* AD 20261215d */
+.mono.ad-avi{background-size:cover;background-position:center;background-color:#fff;color:transparent!important;font-size:0!important}
+.ad-crop{width:240px;height:240px;border-radius:50%;overflow:hidden;position:relative;border:1px solid #e6e6e6;touch-action:none;background:#fafafa}
+.ad-crop img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-drag:none}
+.ad-pv{margin:16px 0 10px;border-top:1px solid #eee}.ad-pv .cap{margin-top:12px}.ad-pv p{font-size:13px;line-height:1.7;color:#333;margin:4px 0 0;white-space:pre-wrap}
+.ad-pk{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f0f0f0}.ad-pk b{font-weight:500;font-size:15px}
+.ad-pkc{width:96px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}.ad-pkc .w-stk{width:22px;height:22px;font-size:6px}
+.ad-mv{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:1px solid #e6e6e6;border-radius:50%;font-size:12px;color:#555}
+.ad-btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}
+.ad-cap{display:block;font-style:normal;font-size:10.5px;color:#999;text-align:center;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-eh{display:flex;gap:8px;padding:8px 12px 0}
+.ad-pav{display:flex;gap:10px;margin-top:10px}.ad-pav .btn{flex:1}
